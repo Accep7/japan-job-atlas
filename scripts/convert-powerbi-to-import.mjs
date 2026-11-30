@@ -21,9 +21,9 @@ const sourceText=read('data/clean/postings.csv'), skillText=read('data/clean/pos
 const {rows:postings,fields:sourceFields}=csv(sourceText);
 const {rows:skills,fields:skillFields}=csv(skillText);
 const guide=read('web/templates/IMPORT-GUIDE.md').split(/^## 7\./m)[0];
-// Import the current geography implementation read-only; never invoke a build script.
-const logicText=read('web/assets/logic.js');
-const logic=await import('data:text/javascript;base64,'+Buffer.from(logicText).toString('base64'));
+// Uses the app's geography module read-only; never invoke a build script.
+const logicText=read('web/src/data/geography.js');
+const logic=await import(new URL('../web/src/data/geography.js',import.meta.url));
 const lookup=json('web/data/municipalities.json'), index=json('web/data/location-index.json');
 const names=json('web/geo/metro-names.json');
 names.wards=lookup.municipalities.filter(m=>m.parent_city);
@@ -258,7 +258,7 @@ SHA-256 posting_skills.csv: ${hash(skillText)}
 
 SHA-256 guide sections 1–6: ${hash(guide)}
 
-SHA-256 logic.js: ${hash(logicText)}
+SHA-256 geography.js: ${hash(logicText)}
 
 SHA-256 municipalities.json: ${hash(read('web/data/municipalities.json'))}
 

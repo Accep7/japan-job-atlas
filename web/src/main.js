@@ -1,0 +1,946 @@
+// Application entrypoint: initializes state, loads geography + built-in demo dataset,
+// and coordinates the map controller, filter sidebar, details panel, and modal dialogs.
+
+import { APP_NAME, DEFAULT_SUBJECT, POSTINGS_PAGE_SIZE } from './config.js';
+import { filterPostings, groupCounts, sourceStats } from './data/analytics.js';
+import { createGeography, quickAreaNames } from './data/geography.js';
+import { importDualCsv, importSingleCsv } from './data/importer.js';
+import { createTranslator, formatUploadError, translateCategory } from './i18n.js';
+import { createMapController } from './map/map-controller.js';
+import { createAppState, createDefaultFilters, storage } from './state.js';
+import { renderDetailsPanel } from './ui/details.js';
+import {
+  buildAboutDialog,
+  buildSchemaTable,
+  syncUploadFileNames,
+  wireDialogLightDismiss,
+  wireUploadModeToggle,
+} from './ui/dialogs.js';
+import { el, qs, qsa } from './ui/dom.js';
+import { buildFilterControls, updateFilterSummary } from './ui/filters.js';
+
+const state = createAppState();
+const topologies = {};
+let t = createTranslator(state.lang);
+let cachedFullGeography = null;
+let jaGeoNameMap = null;
+let demoMetaSnapshot = null;
+
+const isMobile = () => matchMedia('(max-width: 760px)').matches;
+
+async function loadJson(url) {
+  const response = await fetch(url, { cache: 'no-cache' });
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  return response.json();
+}
+
+async function loadOptionalJson(url) {
+  try {
+    const response = await fetch(url, { cache: 'no-cache' });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function loadText(url) {
+  const response = await fetch(url, { cache: 'no-cache' });
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  return response.text();
+}
+
+function getSubject() {
+  return state.meta?.subject || DEFAULT_SUBJECT;
+}
+
+function getSubjectLabel() {
+  const subj = getSubject();
+  return subj.label?.[state.lang] || subj.label?.en || DEFAULT_SUBJECT.label[state.lang];
+}
+
+function translateCat(value) {
+  if (state.lang === 'ja' && jaGeoNameMap?.has(value)) {
+    return jaGeoNameMap.get(value);
+  }
+  return translateCategory(value, state.lang);
+}
+
+function getSystemScheme() {
+  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function getRenderedScheme() {
+  return state.theme === 'system' ? getSystemScheme() : state.theme;
+}
+
+function applyTheme() {
+  const metaEl = qs('meta[name="color-scheme"]');
+  if (metaEl) {
+    metaEl.content = state.theme === 'system' ? 'light dark' : state.theme;
+  }
+  const rendered = getRenderedScheme();
+  document.documentElement.dataset.theme = rendered;
+  const label = t(rendered === 'dark' ? 'switchToLight' : 'switchToDark');
+  const btn = qs('#theme');
+  if (btn) {
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    const labelSpan = btn.querySelector('.theme-label');
+    if (labelSpan) labelSpan.textContent = label;
+  }
+}
+
+function toggleTheme() {
+  const target = getRenderedScheme() === 'dark' ? 'light' : 'dark';
+  if (target === getSystemScheme()) {
+    state.theme = 'system';
+    storage.remove('atlas-color-scheme');
+  } else {
+    state.theme = target;
+    storage.set('atlas-color-scheme', target);
+  }
+  applyTheme();
+  map.updateData();
+}
+
+function closeSources(restoreFocus = false) {
+  const pop = qs('#source-popover');
+  const btn = qs('#sources-more');
+  if (!pop) return;
+  pop.hidden = true;
+  btn?.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) btn?.focus();
+}
+
+function renderSources() {
+  const root = qs('#dataset-source');
+  if (!root) return;
+  root.replaceChildren();
+  const stats = sourceStats(state.postings);
+
+  const leadText = state.localSource
+    ? t('uploadSource')
+    : state.meta?.demo
+      ? t('demoSource', { date: state.meta.date })
+      : t('updated', { date: state.meta?.date || '' });
+  root.append(el('span', { text: leadText }));
+
+  for (const s of stats.slice(0, 3)) {
+    root.append(el('span', { text: ` · ${s.name}` }));
+  }
+  if (stats.length <= 3) return;
+
+  const button = el('button', {
+    id: 'sources-more',
+    type: 'button',
+    text: t('sourcesMore', { n: stats.length - 3 }),
+    'aria-expanded': 'false',
+    'aria-haspopup': 'dialog',
+    'aria-controls': 'source-popover',
+  });
+
+  const popover = el(
+    'span',
+    { id: 'source-popover', role: 'dialog', 'aria-labelledby': 'source-heading', tabindex: '-1' },
+    [el('strong', { id: 'source-heading', text: t('sourcesHelp') })]
+  );
+  popover.hidden = true;
+
+  const list = el('span', { class: 'source-list', role: 'list' });
+  for (const s of stats) {
+    list.append(
+      el('span', { role: 'listitem' }, [
+        el('span', { text: s.name }),
+        el('span', { text: `${s.count} · ${s.share.toFixed(1)}%` }),
+      ])
+    );
+  }
+  popover.append(list, el('button', { type: 'button', text: t('close'), onclick: () => closeSources(true) }));
+
+  button.addEventListener('click', () => {
+    const opening = popover.hidden;
+    popover.hidden = !opening;
+    button.setAttribute('aria-expanded', String(opening));
+    if (opening) popover.focus();
+  });
+
+  root.append(button, popover);
+}
+
+function syncHeader() {
+  const button = qs('#header-toggle');
+  const label = t(state.headerExpanded ? 'collapseHeader' : 'expandHeader');
+  const card = qs('.map-card');
+  card.classList.toggle('header-collapsed', !state.headerExpanded);
+  if (card.classList.contains('no-anim')) {
+    setTimeout(() => card.classList.remove('no-anim'), 60);
+  }
+  button.setAttribute('aria-expanded', String(state.headerExpanded));
+  button.setAttribute('aria-label', label);
+  button.title = label;
+
+  for (const id of ['header-eyebrow', 'header-content']) {
+    const section = qs(`#${id}`);
+    section.inert = !state.headerExpanded;
+    section.setAttribute('aria-hidden', String(!state.headerExpanded));
+  }
+
+  const viewBadge = qs('#header-view');
+  viewBadge.hidden = state.headerExpanded;
+  viewBadge.textContent = t(state.view);
+
+  const titleEl = qs('#dataset-title');
+  titleEl.title = titleEl.textContent;
+}
+
+function toggleHeader() {
+  state.headerExpanded = !state.headerExpanded;
+  if (!state.headerExpanded) {
+    closeSources();
+    if (qs('#header-content').contains(document.activeElement)) {
+      qs('#header-toggle').focus({ preventScroll: true });
+    }
+  }
+  storage.set('atlas-header-expanded', String(state.headerExpanded));
+  syncHeader();
+  map.refreshOverlays();
+}
+
+function syncMobileSheetInert() {
+  const filtersOpen = isMobile() && document.body.classList.contains('mobile-filters');
+  qs('.map-stage').inert = filtersOpen;
+  qs('.app-header').inert = filtersOpen;
+  const aside = qs('#filters');
+  if (filtersOpen) {
+    aside.setAttribute('role', 'dialog');
+    aside.setAttribute('aria-modal', 'true');
+  } else {
+    aside.removeAttribute('role');
+    aside.removeAttribute('aria-modal');
+  }
+}
+
+function closeDetails(restoreFocus = false) {
+  map.stopCamera();
+  const detailsEl = qs('#details');
+  const wasClosed = detailsEl.hidden && !state.selection && !state.autoCollapsedFilters;
+  detailsEl.hidden = true;
+  state.selection = null;
+  if (state.autoCollapsedFilters) {
+    state.autoCollapsedFilters = false;
+    document.body.classList.remove('filters-collapsed');
+  }
+  if (wasClosed) return;
+  map.syncSelectionHighlight();
+  if (restoreFocus) {
+    const target = state.returnFocus?.isConnected ? state.returnFocus : qs('#map');
+    target.focus({ preventScroll: true });
+  }
+  map.refreshOverlays();
+}
+
+function selectArea(name, city = state.drill, selectionView = state.view, code = null, whole = false, focus = true) {
+  if (!isMobile() && innerWidth < 1280 && !document.body.classList.contains('filters-collapsed')) {
+    state.autoCollapsedFilters = true;
+    document.body.classList.add('filters-collapsed');
+  }
+  const resolvedCode = map.selectionCode(name, city, selectionView, code);
+  state.returnFocus = document.activeElement;
+  state.postingsVisibleLimit = POSTINGS_PAGE_SIZE;
+  state.selection = {
+    view: city ? 'ward' : selectionView,
+    name,
+    ...(city ? { city } : {}),
+    ...(resolvedCode ? { code: resolvedCode } : {}),
+    ...(whole || selectionView === 'city' ? { whole: true } : {}),
+  };
+
+  document.body.classList.remove('mobile-filters');
+  syncMobileSheetInert();
+  const detailsEl = qs('#details');
+  detailsEl.hidden = false;
+  detailsEl.dataset.snap = 'half';
+  renderDetails();
+  if (focus) qs('#detail-title').focus({ preventScroll: true });
+  map.syncSelectionHighlight();
+  map.refreshOverlays();
+}
+
+function selectWholeArea(area, focus = true) {
+  map.stopCamera();
+  if (state.drill) {
+    state.drill = null;
+    map.render();
+  }
+  selectArea(area.name, null, area.view, area.code || null, true, focus);
+  map.fitSelection(state.selection);
+}
+
+async function startDrill(city) {
+  if (!topologies[city]) {
+    const loaded = await map.ensureCity(city);
+    if (!loaded) return;
+  }
+  closeDetails(false);
+  state.drill = city;
+  map.render();
+  map.zoomToData(false);
+  qs('#back')?.focus();
+}
+
+function regionBreakdownNote() {
+  const counts = groupCounts(state.filtered, 'prefecture', state.filters.location, state.geography);
+  const parts = state.names.prefectures
+    .filter((p) => p.region === 'Kyushu-Okinawa' && counts[p.en])
+    .map((p) => `${map.areaName(p.en)} ${counts[p.en]}`);
+  return parts.length ? ` · ${t('regionBreakdown')}: ${parts.join(', ')}` : '';
+}
+
+function openDialog(id) {
+  document.body.classList.remove('menu-open');
+  qs('#menu-toggle').setAttribute('aria-expanded', 'false');
+  if (isMobile()) document.body.classList.remove('mobile-filters');
+  closeDetails(false);
+  syncMobileSheetInert();
+  qs(`#${id}`)?.showModal();
+}
+
+function showFilters() {
+  state.autoCollapsedFilters = false;
+  closeDetails(false);
+  document.body.classList.remove('filters-collapsed');
+  if (isMobile()) document.body.classList.add('mobile-filters');
+  setTimeout(() => qs('#filters-close')?.focus(), 0);
+  syncMobileSheetInert();
+  map.refreshOverlays();
+}
+
+function hideFilters() {
+  state.autoCollapsedFilters = false;
+  document.body.classList.remove('mobile-filters');
+  if (!isMobile()) document.body.classList.add('filters-collapsed');
+  syncMobileSheetInert();
+  map.refreshOverlays();
+  (isMobile() ? qs('#filters-open') : qs('#filter-rail'))?.focus();
+}
+
+function renderDetails() {
+  renderDetailsPanel({
+    state,
+    topologies,
+    map,
+    t,
+    translateCat,
+    getSubject,
+    regionBreakdownNote,
+    onSelectWholeArea: selectWholeArea,
+    onStartDrill: startDrill,
+  });
+}
+
+// Quick jumps select the whole area and fly the camera to it, like the place-title links.
+// Inside a drilled city they select the ward. Focus stays on the button.
+function quickJump(event) {
+  const name = event.currentTarget.dataset.area;
+  if (state.drill) {
+    selectArea(state.names.wards.find((w) => w.code === name)?.en || name, state.drill, state.view, name, false, false);
+    return;
+  }
+  selectWholeArea({ name, view: state.view, code: map.selectionCode(name, null, state.view, null) }, false);
+}
+
+function updateQuickAreas(quickTotals, parentTotals) {
+  const quickNames = state.drill
+    ? Object.keys(parentTotals)
+        .sort((a, b) => parentTotals[b] - parentTotals[a])
+        .slice(0, 3)
+    : quickAreaNames(state.view, state.geography, state.names);
+
+  // Reuse button nodes across redraws so keyboard focus stays on the button after a quick jump.
+  const container = qs('#quick-areas');
+  const previous = new Map(qsa('#quick-areas button').map((b) => [b.dataset.area, b]));
+  const buttons = quickNames.map((name) => {
+    const label = state.drill ? map.areaName(null, state.drill, name) : map.mapName(name);
+    const count = quickTotals[name] || 0;
+    const button =
+      previous.get(name) ||
+      el('button', { type: 'button', 'data-area': name }, [
+        el('span', { class: 'quick-name' }),
+        ' ',
+        el('span', { class: 'quick-count' }),
+      ]);
+    button.title = `${label} ${count}`;
+    button.querySelector('.quick-name').textContent = label;
+    button.querySelector('.quick-count').textContent = String(count);
+    button.onclick = quickJump;
+    return button;
+  });
+  if (buttons.length !== container.children.length || buttons.some((b, i) => b !== container.children[i])) {
+    container.replaceChildren(...buttons);
+  }
+
+  map.setQuickChipsUpdater(() => {
+    for (const button of qsa('#quick-areas button')) {
+      const name = button.dataset.area;
+      const label = state.drill ? map.mapName(null, state.drill, name) : map.mapName(name);
+      const count = quickTotals[name] || 0;
+      const nameSpan = button.querySelector('.quick-name');
+      if (nameSpan) nameSpan.textContent = label;
+      button.title = `${label} ${count}`;
+    }
+  });
+}
+
+const map = createMapController({
+  state,
+  topologies,
+  loadJson,
+  t: (key, args) => t(key, args),
+  isMobile,
+  onSelectArea: selectArea,
+  onCloseDetails: closeDetails,
+  onDetailsRefresh: renderDetails,
+  onQuickAreasUpdate: updateQuickAreas,
+  regionBreakdownNote,
+});
+
+function update() {
+  if (getSubject().type === 'occupation') state.filters.direct = false;
+  state.filtered = filterPostings(state.postings, state.filters, state.geography);
+  updateFilterSummary({ state, t });
+  map.updateData();
+  if (state.selection) renderDetails();
+}
+
+function syncSubjectForm() {
+  const type = qs('#subject-type [aria-pressed="true"]')?.dataset.type || 'occupation';
+  const example =
+    type === 'keyword'
+      ? getSubject().type === 'keyword'
+        ? getSubjectLabel()
+        : DEFAULT_SUBJECT.label[state.lang]
+      : t('occupationExample');
+  qs('#subject-label').placeholder = t('subjectExample', { example });
+  qs('#subject-type').setAttribute('aria-label', t('subjectQuestion'));
+}
+
+function getUploadSubject() {
+  const type = qs('#subject-type [aria-pressed="true"]')?.dataset.type || 'occupation';
+  const raw = qs('#subject-label').value.trim();
+  const label = raw || (type === 'occupation' ? t('occupationExample') : getSubjectLabel());
+  return { type, label: { en: label, ja: label } };
+}
+
+function syncStaticText() {
+  const distinctSkills = new Set(state.skills.map((s) => s.skill)).size;
+  t = createTranslator(state.lang, {
+    subject: getSubjectLabel(),
+    n: state.postings.length,
+    skills: distinctSkills,
+  });
+
+  document.documentElement.lang = state.lang;
+  document.title = `${APP_NAME} · ${getSubjectLabel()}`;
+  qs('#app-name').textContent = APP_NAME;
+
+  for (const node of qsa('[data-t]')) {
+    node.textContent = t(node.dataset.t);
+  }
+
+  const langBtn = qs('#language');
+  langBtn.textContent = state.lang === 'en' ? '日本語' : 'EN';
+  langBtn.lang = state.lang === 'en' ? 'ja' : 'en';
+  langBtn.setAttribute('aria-label', state.lang === 'en' ? '日本語に切り替え' : 'Switch to English');
+
+  const ariaMappings = [
+    ['zoom-in', 'zoomIn'],
+    ['zoom-out', 'zoomOut'],
+    ['zoom-reset', 'zoomReset'],
+    ['zoom-data', 'zoomData'],
+    ['menu-toggle', 'menu'],
+    ['filters-open', 'filterOpen'],
+    ['filter-rail', 'filterOpen'],
+    ['filters-close', 'filterClose'],
+    ['details-close', 'detailClose'],
+    ['sheet-handle', 'resizeDetails'],
+    ['map', 'mapAria'],
+    ['views', 'viewAria'],
+  ];
+  for (const [id, key] of ariaMappings) {
+    qs(`#${id}`)?.setAttribute('aria-label', t(key));
+  }
+  for (const btn of qsa('.map-zoom button')) {
+    btn.title = btn.getAttribute('aria-label');
+  }
+
+  const legendInfo = qs('#legend-info');
+  legendInfo.setAttribute('aria-label', t('legendInfoAria'));
+  legendInfo.title = t('legendInfoAria');
+
+  for (const btn of qsa('.dialog-close')) {
+    btn.setAttribute('aria-label', t('close'));
+  }
+
+  qs('.header-actions').setAttribute('aria-label', t('appControlsAria'));
+  qs('.map-stage').setAttribute('aria-label', t('mapAria'));
+  qs('#quick-areas').setAttribute('aria-label', t('topAreasAria'));
+  qs('.map-zoom').setAttribute('aria-label', t('mapZoomAria'));
+
+  const titleTemplate = state.localSource
+    ? t('uploadTitle')
+    : (state.meta?.title?.[state.lang] || state.meta?.title?.en || t('postings')).replaceAll(
+        '{subject}',
+        getSubjectLabel()
+      );
+  qs('#dataset-title').textContent = titleTemplate;
+
+  applyTheme();
+  syncHeader();
+  renderSources();
+  syncSubjectForm();
+  syncUploadFileNames(t);
+
+  qs('#upload-raw-note').textContent = state.ignoredRawColumns ? t('rawIgnored', { n: state.ignoredRawColumns }) : '';
+
+  qs('#views').replaceChildren(
+    ...['prefecture', 'region', 'metro_area'].map((v) =>
+      el('button', {
+        type: 'button',
+        text: t(v),
+        'aria-pressed': String(state.view === v),
+        onclick: () => {
+          closeDetails(false);
+          state.view = v;
+          state.drill = null;
+          state.selection = null;
+          syncStaticText();
+          update();
+        },
+      })
+    )
+  );
+
+  buildFilterControls({
+    state,
+    t,
+    translateCat,
+    getSubject,
+    onFilterChange: update,
+    onOpenDialog: openDialog,
+  });
+  buildAboutDialog({ state, t });
+  buildSchemaTable({ state, t, translateCat });
+}
+
+async function getFullGeography() {
+  if (!cachedFullGeography) {
+    const lookup = await loadJson('data/municipalities.json');
+    cachedFullGeography = createGeography(lookup, state.names, state.names.remainders);
+  }
+  return cachedFullGeography;
+}
+
+async function loadDemoDataset(preloadedCsv = null) {
+  const [csvText, fullGeo] = await Promise.all([
+    preloadedCsv != null ? Promise.resolve(preloadedCsv) : loadText(demoMetaSnapshot.dataset_url || 'data/demo-sales.csv'),
+    getFullGeography(),
+  ]);
+  const result = importSingleCsv(csvText, fullGeo, Papa);
+  if (result.errors.length) {
+    throw new Error(result.errors[0].message);
+  }
+  state.geography = fullGeo;
+  state.postings = result.postings;
+  state.skills = result.skills;
+  state.meta = { ...demoMetaSnapshot };
+  state.localSource = null;
+  state.ignoredRawColumns = 0;
+  state.filters = createDefaultFilters();
+  state.drill = null;
+}
+
+async function handleImport(mode, files) {
+  const errorsEl = qs('#upload-errors');
+  const statusEl = qs('#upload-status');
+  errorsEl.replaceChildren();
+  statusEl.textContent = '';
+
+  const texts = await Promise.all(files.map((f) => f.text()));
+  const uploadGeo = await getFullGeography();
+  const result =
+    mode === 'single'
+      ? importSingleCsv(texts[0], uploadGeo, Papa)
+      : importDualCsv(texts[0], texts[1], { ...state.schema, geography: uploadGeo }, Papa);
+
+  if (result.errors.length) {
+    const list = el('ul');
+    for (const err of result.errors) {
+      list.append(el('li', { text: formatUploadError(err, state.lang) }));
+    }
+    errorsEl.append(el('p', { text: t('errors', { n: result.errors.length }) }), list);
+    return false;
+  }
+
+  state.geography = uploadGeo;
+  state.ignoredRawColumns = result.ignoredRawColumns;
+  state.postings = result.postings;
+  state.skills = result.skills;
+  state.meta = {
+    ...state.meta,
+    demo: false,
+    subject: getUploadSubject(),
+  };
+  state.localSource = { mode, files };
+  state.filters = createDefaultFilters();
+  state.drill = null;
+  closeDetails(false);
+  syncStaticText();
+  update();
+
+  statusEl.textContent = `${t('loadSuccess', { n: state.postings.length })} ${t('locationReport', {
+    guesses: result.bestGuessMatches,
+    warnings: result.warnings.length,
+  })}`;
+  for (const w of result.warnings) {
+    errorsEl.append(el('p', { class: 'muted', text: t('locationWarning', { row: w.row, value: w.value }) }));
+  }
+  return true;
+}
+
+function wireMobileSheetDrag() {
+  const handle = qs('#sheet-handle');
+  const panel = qs('#details');
+  if (!handle || !panel) return;
+
+  let startY = 0;
+  let startHeight = 0;
+  let moved = false;
+  const snaps = ['peek', 'half', 'full'];
+
+  handle.addEventListener('click', () => {
+    if (moved) return;
+    const current = panel.dataset.snap || 'half';
+    panel.dataset.snap = snaps[(snaps.indexOf(current) + 1) % snaps.length];
+  });
+
+  handle.addEventListener('pointerdown', (e) => {
+    startY = e.clientY;
+    startHeight = panel.offsetHeight;
+    moved = false;
+    handle.setPointerCapture(e.pointerId);
+  });
+
+  handle.addEventListener('pointermove', (e) => {
+    if (!handle.hasPointerCapture(e.pointerId)) return;
+    const delta = startY - e.clientY;
+    if (Math.abs(delta) > 6) moved = true;
+    if (moved) {
+      panel.style.transition = 'none';
+      panel.style.height = `${Math.max(110, Math.min(innerHeight * 0.9, startHeight + delta))}px`;
+    }
+  });
+
+  const endDrag = () => {
+    if (!moved) return;
+    const ratio = panel.offsetHeight / innerHeight;
+    panel.style.height = '';
+    panel.style.transition = '';
+    panel.dataset.snap = ratio < 0.38 ? 'peek' : ratio > 0.72 ? 'full' : 'half';
+  };
+
+  handle.addEventListener('pointerup', endDrag);
+  handle.addEventListener('pointercancel', () => {
+    panel.style.height = '';
+    panel.style.transition = '';
+  });
+}
+
+function wireEvents(getUploadMode) {
+  document.documentElement.setAttribute('data-focus-input', 'pointer');
+  document.addEventListener('pointerdown', () => document.documentElement.setAttribute('data-focus-input', 'pointer'), true);
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Tab') document.documentElement.setAttribute('data-focus-input', 'keyboard');
+    },
+    true
+  );
+
+  qs('#header-toggle').addEventListener('click', toggleHeader);
+  qs('#theme').addEventListener('click', toggleTheme);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
+    if (state.theme === 'system') {
+      applyTheme();
+      map.updateData();
+    }
+  });
+
+  // Sync color-scheme changes from other browser tabs.
+  window.addEventListener('storage', (event) => {
+    if (event.key !== 'atlas-color-scheme') return;
+    state.theme = event.newValue === 'light' || event.newValue === 'dark' ? event.newValue : 'system';
+    applyTheme();
+    map.updateData();
+  });
+
+  qs('#language').addEventListener('click', () => {
+    state.lang = state.lang === 'en' ? 'ja' : 'en';
+    storage.set('atlas-language', state.lang);
+    syncStaticText();
+    update();
+  });
+
+  qs('#filters-open').addEventListener('click', showFilters);
+  qs('#filter-rail').addEventListener('click', showFilters);
+  qs('#filters-close').addEventListener('click', hideFilters);
+  qs('#filters-apply').addEventListener('click', hideFilters);
+  qs('#reset-filters').addEventListener('click', () => {
+    state.filters = createDefaultFilters();
+    buildFilterControls({
+      state,
+      t,
+      translateCat,
+      getSubject,
+      onFilterChange: update,
+      onOpenDialog: openDialog,
+    });
+    update();
+  });
+  qs('#details-close').addEventListener('click', () => closeDetails(true));
+
+  qs('#back').addEventListener('click', () => {
+    closeDetails(false);
+    state.drill = null;
+    map.render();
+    qs('#views button[aria-pressed="true"]')?.focus();
+  });
+
+  qs('#elsewhere').addEventListener('click', () => {
+    if (!isMobile() && innerWidth < 1280 && !document.body.classList.contains('filters-collapsed')) {
+      state.autoCollapsedFilters = true;
+      document.body.classList.add('filters-collapsed');
+    }
+    state.returnFocus = document.activeElement;
+    state.postingsVisibleLimit = POSTINGS_PAGE_SIZE;
+    state.selection = { view: 'elsewhere', city: state.drill, code: map.coreCode(state.drill) };
+    map.syncSelectionHighlight();
+    const detailsEl = qs('#details');
+    detailsEl.hidden = false;
+    detailsEl.dataset.snap = 'half';
+    renderDetails();
+    qs('#detail-title').focus();
+    map.refreshOverlays();
+  });
+
+  qs('#zoom-in').addEventListener('click', () => map.zoomBy(1.5));
+  qs('#zoom-out').addEventListener('click', () => map.zoomBy(1 / 1.5));
+  qs('#zoom-reset').addEventListener('click', () => map.resetCamera());
+  qs('#zoom-data').addEventListener('click', () => map.zoomToData());
+
+  // Legend controls refresh label occlusions only (no full SVG teardown).
+  qs('#legend-toggle').addEventListener('click', () => {
+    const btn = qs('#legend-toggle');
+    btn.setAttribute('aria-expanded', String(btn.getAttribute('aria-expanded') !== 'true'));
+    map.refreshOverlays();
+  });
+  qs('#legend-info').addEventListener('click', () => {
+    const note = qs('#legend-explanation');
+    note.hidden = !note.hidden;
+    qs('#legend-info').setAttribute('aria-expanded', String(!note.hidden));
+    map.refreshOverlays();
+  });
+
+  qs('#menu-toggle').addEventListener('click', () => {
+    const open = document.body.classList.toggle('menu-open');
+    qs('#menu-toggle').setAttribute('aria-expanded', String(open));
+  });
+
+  qs('#about-open').addEventListener('click', () => openDialog('about-dialog'));
+  qs('#upload-open').addEventListener('click', () => openDialog('upload-dialog'));
+  wireDialogLightDismiss();
+
+  for (const btn of qsa('#subject-type button')) {
+    btn.addEventListener('click', () => {
+      for (const other of qsa('#subject-type button')) {
+        other.setAttribute('aria-pressed', String(other === btn));
+      }
+      syncSubjectForm();
+    });
+  }
+
+  for (const input of qsa('.file-input')) {
+    input.addEventListener('change', () => syncUploadFileNames(t));
+  }
+
+  qs('#upload-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const mode = getUploadMode();
+      const files =
+        mode === 'single'
+          ? [qs('#single-file').files[0]]
+          : [qs('#postings-file').files[0], qs('#skills-file').files[0]];
+      if (files.some((f) => !f)) {
+        qs('#upload-errors').textContent = t('fileError');
+        return;
+      }
+      const ok = await handleImport(mode, files);
+      if (ok) setTimeout(() => qs('#upload-dialog')?.close(), 900);
+    } catch {
+      qs('#upload-errors').textContent = t('fileError');
+    }
+  });
+
+  qs('#restore').addEventListener('click', async () => {
+    try {
+      await loadDemoDataset();
+      qs('#upload-form').reset();
+      syncUploadFileNames(t);
+      qs('#upload-errors').replaceChildren();
+      closeDetails(false);
+      syncStaticText();
+      update();
+      qs('#upload-status').textContent = t('refreshSuccess');
+    } catch (err) {
+      qs('#upload-errors').textContent = String(err);
+    }
+  });
+
+  qs('#refresh').addEventListener('click', async () => {
+    try {
+      if (state.localSource) {
+        await handleImport(state.localSource.mode, state.localSource.files);
+      } else {
+        await loadDemoDataset();
+        closeDetails(false);
+        syncStaticText();
+        update();
+        qs('#upload-status').textContent = t('refreshSuccess');
+      }
+    } catch {
+      qs('#upload-errors').textContent = t('fileError');
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!qs('#dataset-source')?.contains(e.target)) closeSources();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const pop = qs('#source-popover');
+      if (pop && !pop.hidden) {
+        e.preventDefault();
+        closeSources(true);
+        return;
+      }
+      document.body.classList.remove('menu-open');
+      qs('#menu-toggle').setAttribute('aria-expanded', 'false');
+      if (!qsa('dialog').some((d) => d.open)) {
+        if (!qs('#details').hidden) closeDetails(true);
+        else if (document.body.classList.contains('mobile-filters')) hideFilters();
+      }
+    }
+
+    if (e.key === 'Tab' && isMobile() && document.body.classList.contains('mobile-filters')) {
+      const focusable = qsa('#filters button, #filters input, #filters select, #filters summary').filter(
+        (n) => n.getClientRects().length
+      );
+      const first = focusable[0];
+      const last = focusable.at(-1);
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first?.focus();
+      }
+    }
+  });
+
+  wireMobileSheetDrag();
+
+  let lastMobile = isMobile();
+  const observer = new ResizeObserver(() => {
+    const svgNode = qs('#map');
+    const frame = map.getMapFrame();
+    if (!svgNode || !frame) return;
+    const nowMobile = isMobile();
+    const sizeChanged = svgNode.clientWidth !== frame.width || svgNode.clientHeight !== frame.height;
+    if (sizeChanged && (nowMobile !== lastMobile || map.isAtCountryFit())) {
+      lastMobile = nowMobile;
+      map.resetProjection();
+    } else if (sizeChanged) {
+      map.render();
+    } else {
+      map.refreshOverlays();
+    }
+  });
+  for (const selector of ['.map-stage', '.map-card', '#filters', '#details', '.map-footer', '.map-zoom']) {
+    const node = qs(selector);
+    if (node) observer.observe(node);
+  }
+}
+
+async function init() {
+  const getUploadMode = wireUploadModeToggle();
+  wireEvents(getUploadMode);
+
+  try {
+    // Load all boot resources in parallel (no sequential waterfall on municipalities or the dataset CSV).
+    // A local dataset in data/local/ (git-ignored: meta.json + the CSV its dataset_url names)
+    // replaces the built-in demo when present; public clones fall back to the synthetic demo.
+    const datasetPromise = loadOptionalJson('data/local/meta.json').then(async (localMeta) => {
+      const meta = localMeta || (await loadJson('data/meta.json'));
+      return [meta, await loadText(meta.dataset_url || 'data/demo-sales.csv')];
+    });
+    const [names, schema, [meta, demoCsvText], mainTopo, manifest, municipalitiesLookup, lakesTopo] = await Promise.all([
+      loadJson('geo/metro-names.json'),
+      loadJson('data/schema.json'),
+      datasetPromise,
+      loadJson('geo/metro-areas.topo.json'),
+      loadJson('geo/metro-manifest.json'),
+      loadJson('data/municipalities.json'),
+      loadJson('geo/lakes-fit.topo.json'),
+    ]);
+
+    mainTopo.objects.areas = mainTopo.objects.prefectures;
+    topologies.prefectures = mainTopo;
+    topologies.lakes = lakesTopo;
+
+    map.setSeparateIslands(mainTopo.objects.islands.geometries.map((g) => g.id || g.properties.code));
+    if (new URL(document.URL).searchParams.get('debug') === 'border') {
+      map.setPanBorderSketch(await loadJson('geo/pan-border-sketch.json'));
+    }
+
+    names.wards = municipalitiesLookup.municipalities
+      .filter((m) => m.parent_city)
+      .map(({ code, en, ja, parent_city, full_ja }) => ({ code, en, ja, parent_city, full_ja }));
+    names.remainders = mainTopo.objects.remainders.geometries.map((g) => g.properties);
+    for (const c of names.cities) {
+      names[c.en] = names.wards.filter((w) => w.parent_city === c.code);
+    }
+
+    jaGeoNameMap = new Map(
+      [...names.prefectures, ...names.regions, ...names.metros].map((item) => [item.en, item.ja])
+    );
+
+    state.names = names;
+    state.schema = schema;
+    state.manifest = manifest;
+    demoMetaSnapshot = meta;
+    cachedFullGeography = createGeography(municipalitiesLookup, names, names.remainders);
+
+    // Load the built-in synthetic demo dataset so the atlas is immediately interactive.
+    await loadDemoDataset(demoCsvText);
+
+    syncStaticText();
+    update();
+    qs('#loading').hidden = true;
+  } catch (err) {
+    qs('#loading').textContent = `${t('loadError')} ${String(err)}`;
+    console.error(err);
+  }
+}
+
+init();

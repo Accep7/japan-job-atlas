@@ -15,16 +15,7 @@
   },
   "lookup": {
     "url": "../data/municipalities.json",
-    "loading": "build-time or on-demand"
-  },
-  "municipality_geometry": {
-    "url": "municipalities-2024.topo.json",
-    "objects": [
-      "areas",
-      "parents",
-      "unassigned"
-    ],
-    "loading": "lazy"
+    "loading": "on-demand"
   },
   "wards": [
     {
@@ -140,7 +131,6 @@
       "loading": "lazy"
     }
   ],
-  "compatibility": "Use 2024 layers together. Legacy 2021 assets remain for the unchanged app.",
   "rings": {
     "url": "metro-rings-2024.topo.json",
     "object": "rings",

@@ -4,56 +4,301 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Explore Japan's job market by location, salary, languages and skills. A private, browser-only data atlas.">
+  <script>
+    try {
+      const saved = localStorage.getItem('atlas-color-scheme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <meta name="description" content="Explore Japan's job market by prefecture, region, metro area, municipality, and ward. A private, browser-only data atlas.">
   <title>Japan Job Atlas</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230078d4'/%3E%3Cpath d='M8 22V15h4v7m3 0V9h4v13m3 0V5h4v17' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="styles/main.css">
   <script defer src="vendor/d3-7.9.0.min.js"></script>
   <script defer src="vendor/topojson-client-3.1.0.min.js"></script>
   <script defer src="vendor/papaparse-5.5.3.min.js"></script>
-  <script type="module" src="assets/app.js"></script>
+  <script type="module" src="src/main.js"></script>
 </head>
 <body>
-  <a class="skip" href="#map">Skip to map</a>
+  <a class="skip-link visually-hidden" href="#map" data-t="skip">Skip to map</a>
+
   <header class="app-header">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">▥</span><strong id="app-name"></strong></div>
-    <button id="menu-toggle" class="icon-button" aria-label="Menu" aria-controls="header-menu" aria-expanded="false">☰</button>
-    <nav id="header-menu" class="header-actions" aria-label="Application">
-      <button id="upload-open" data-t="ownData"></button><button id="about-open" data-t="about"></button>
-      <button id="theme" class="icon-button" aria-label="Theme">◐</button><button id="language" lang="ja">日本語</button>
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">▥</span>
+      <strong id="app-name">Japan Job Atlas</strong>
+    </div>
+    <button
+      id="menu-toggle"
+      type="button"
+      class="icon-button"
+      aria-label="Menu"
+      aria-controls="header-menu"
+      aria-expanded="false"
+    >☰</button>
+    <nav id="header-menu" class="header-actions" aria-label="Application controls">
+      <button id="upload-open" type="button" data-t="ownData">Use your own data</button>
+      <button id="about-open" type="button" data-t="about">About</button>
+      <button id="theme" type="button" class="icon-button" aria-label="Theme">
+        <span aria-hidden="true">◐</span>
+        <span class="theme-label"></span>
+      </button>
+      <button id="language" type="button" lang="ja">日本語</button>
     </nav>
   </header>
+
   <main id="workspace">
-    <section class="map-stage" aria-label="Job map">
+    <section class="map-stage" aria-label="Interactive map of job postings in Japan">
       <div class="map-card no-anim">
-      <button id="header-toggle" type="button" aria-expanded="true" aria-controls="header-eyebrow header-content"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
-      <div class="map-heading">
-        <div id="header-eyebrow" class="header-fold"><div><p class="eyebrow" data-t="explore"></p></div></div>
-        <div class="header-title-row"><h1 id="dataset-title"></h1><span id="header-view" hidden></span></div>
+        <button
+          id="header-toggle"
+          type="button"
+          aria-expanded="true"
+          aria-controls="header-eyebrow header-content"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 15 6-6 6 6" />
+          </svg>
+        </button>
+
+        <div class="map-heading">
+          <div id="header-eyebrow" class="header-fold">
+            <div><p class="eyebrow" data-t="explore"></p></div>
+          </div>
+          <div class="header-title-row">
+            <h1 id="dataset-title"></h1>
+            <span id="header-view" hidden></span>
+          </div>
+        </div>
+
+        <div id="header-content" class="header-fold">
+          <div>
+            <p id="dataset-source"></p>
+            <div class="map-toolbar">
+              <div id="views" class="segmented" role="group" aria-label="Map view"></div>
+              <button id="filters-open" type="button">
+                <span aria-hidden="true">☷</span>
+                <span data-t="filters"></span>
+                <span id="active-filters" class="badge" hidden></span>
+              </button>
+            </div>
+            <div id="drill-toolbar" hidden>
+              <button id="back" type="button" data-t="back"></button>
+              <span id="drill-title"></span>
+              <button id="elsewhere" type="button"></button>
+            </div>
+            <nav id="quick-areas" aria-label="Top areas"></nav>
+          </div>
+        </div>
       </div>
-      <div id="header-content" class="header-fold"><div>
-      <p id="dataset-source"></p>
-      <div class="map-toolbar">
-        <div id="views" class="segmented" role="group" aria-label="Map view"></div>
-        <button id="filters-open"><span aria-hidden="true">☷</span> <span data-t="filters"></span><span id="active-filters" class="badge" hidden></span></button>
+
+      <div id="map" class="map-viewport" tabindex="0" role="group" aria-label="Interactive map">
+        <div class="map-clip">
+          <svg id="map-svg" class="map-svg"></svg>
+          <svg id="map-watermarks" class="map-watermarks" aria-hidden="true"></svg>
+        </div>
+        <svg id="map-inset" class="map-inset-svg" hidden></svg>
+        <svg id="map-labels" class="map-labels-svg"></svg>
       </div>
-      <div id="drill-toolbar" hidden><button id="back" data-t="back"></button><span id="drill-title"></span><button id="elsewhere"></button></div>
-      <nav id="quick-areas" aria-label="Top areas"></nav>
-      </div></div>
-      </div>
-      <svg id="map" tabindex="-1" role="group" aria-label="Interactive map"></svg>
       <div id="map-tooltip" role="tooltip" hidden></div>
-      <div class="map-zoom" role="group" aria-label="Zoom"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-reset" aria-label="Reset map">⌂</button><button id="zoom-data" aria-label="Zoom to data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 12h8m-4-4v8"/></svg></button><output id="zoom-percent" aria-live="off">100%</output></div>
-      <div class="map-footer"><div class="legend"><button id="legend-toggle" data-t="postings" aria-expanded="false" aria-controls="legend-content"></button><div id="legend-content"><div class="legend-row"><div class="legend-ramp"></div><span id="legend-range"></span><button id="legend-info" aria-expanded="false" aria-controls="legend-explanation">ⓘ</button></div><div id="legend-explanation" hidden><p data-t="scaleNote"></p><div class="zero-key"><i></i><span data-t="zeroNote"></span></div><p data-t="mapHint"></p></div></div></div></div>
+
+      <div class="map-zoom" role="group" aria-label="Map zoom">
+        <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+        <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+        <button id="zoom-reset" type="button" aria-label="Fit Japan">⌂</button>
+        <button id="zoom-data" type="button" aria-label="Zoom to data">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 12h8m-4-4v8" />
+          </svg>
+        </button>
+        <output id="zoom-percent" aria-live="off">100%</output>
+      </div>
+
+      <div class="map-footer">
+        <div class="legend">
+          <button
+            id="legend-toggle"
+            type="button"
+            data-t="postings"
+            aria-expanded="false"
+            aria-controls="legend-content"
+          ></button>
+          <div id="legend-content">
+            <div class="legend-row">
+              <div class="legend-ramp"></div>
+              <span id="legend-range"></span>
+              <button
+                id="legend-info"
+                type="button"
+                aria-expanded="false"
+                aria-controls="legend-explanation"
+              >ⓘ</button>
+            </div>
+            <div id="legend-explanation" hidden>
+              <p data-t="scaleNote"></p>
+              <div class="zero-key"><i></i><span data-t="zeroNote"></span></div>
+              <p data-t="mapHint"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div id="empty-state" hidden data-t="noResults"></div>
-      <div id="loading" role="status" data-t="loading"></div>
+      <div id="loading" role="status" data-t="loading">Loading the atlas…</div>
     </section>
-    <aside id="filters" aria-labelledby="filters-title"><div class="panel-heading"><div><p class="eyebrow" data-t="refine"></p><h2 id="filters-title" data-t="filters"></h2></div><button id="filters-close" class="icon-button" aria-label="Close filters">×</button></div><div class="filter-count" aria-live="polite"><strong id="count"></strong><span id="excluded"></span></div><div id="filter-controls"></div><div class="filter-bottom"><button id="reset-filters" data-t="resetFilters"></button><button id="filters-apply" class="primary" data-t="showMap"></button></div></aside>
-    <button id="filter-rail" aria-label="Open filters">☷</button>
-    <aside id="details" class="detail-panel" aria-labelledby="detail-title" hidden><button id="sheet-handle" class="sheet-handle" aria-label="Resize details"><span></span></button><div class="panel-heading"><div><p class="eyebrow" data-t="areaInsight"></p><h2 id="detail-title" tabindex="-1"></h2><p id="detail-parent-city" hidden></p><p id="detail-subtitle" hidden></p></div><button id="details-close" class="icon-button" aria-label="Close details">×</button></div><div id="detail-content"></div></aside>
+
+    <aside id="filters" aria-labelledby="filters-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow" data-t="refine"></p>
+          <h2 id="filters-title" data-t="filters"></h2>
+        </div>
+        <button id="filters-close" type="button" class="icon-button" aria-label="Close filters">×</button>
+      </div>
+      <div class="filter-count" aria-live="polite">
+        <strong id="count"></strong>
+        <span id="excluded"></span>
+      </div>
+      <div id="filter-controls"></div>
+      <div class="filter-bottom">
+        <button id="reset-filters" type="button" data-t="resetFilters"></button>
+        <button id="filters-apply" type="button" class="primary" data-t="showMap"></button>
+      </div>
+    </aside>
+
+    <button id="filter-rail" type="button" aria-label="Open filters">☷</button>
+
+    <aside id="details" class="detail-panel" aria-labelledby="detail-title" hidden>
+      <button id="sheet-handle" type="button" class="sheet-handle" aria-label="Resize details">
+        <span></span>
+      </button>
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow" data-t="areaInsight"></p>
+          <h2 id="detail-title" tabindex="-1"></h2>
+          <p id="detail-parent-city" hidden></p>
+          <p id="detail-subtitle" hidden></p>
+        </div>
+        <button id="details-close" type="button" class="icon-button" aria-label="Close details">×</button>
+      </div>
+      <div id="detail-content"></div>
+    </aside>
   </main>
-  <dialog id="about-dialog"><div class="dialog-heading"><h2 data-t="aboutTitle"></h2><button class="dialog-close icon-button" aria-label="Close">×</button></div><div id="about-content"></div></dialog>
-  <dialog id="upload-dialog"><div class="dialog-heading"><h2 data-t="ownData"></h2><button class="dialog-close icon-button" aria-label="Close">×</button></div><p data-t="uploadIntro"></p><p class="privacy-note" data-t="privacy"></p><div class="downloads"><a href="templates/postings_template.csv" download data-t="postingTemplate"></a><a href="templates/posting_skills_template.csv" download data-t="skillsTemplate"></a><a href="templates/COLUMNS.md" download data-t="schemaDownload"></a></div><details><summary data-t="schemaTitle"></summary><p data-t="schemaNote"></p><div id="schema-table"></div></details><form id="upload-form"><fieldset class="subject-step"><legend data-t="subjectQuestion"></legend><div id="subject-type" class="segmented" role="group"><button type="button" data-type="keyword" aria-pressed="true" data-t="keyword"></button><button type="button" data-type="occupation" aria-pressed="false" data-t="occupation"></button></div><label for="subject-label" data-t="subjectLabel"></label><input id="subject-label" type="text" maxlength="100" aria-describedby="subject-help"><p id="subject-help" class="muted" data-t="subjectHelp"></p></fieldset><div class="file-picker"><label for="postings-file" id="postings-file-label" data-t="postingsCsv"></label><div class="file-control"><input class="file-input sr-only" type="file" id="postings-file" accept=".csv,text/csv" aria-labelledby="postings-file-label postings-choose" aria-describedby="postings-filename" required><label class="file-button" for="postings-file" id="postings-choose" data-t="chooseFile"></label><span class="file-name" id="postings-filename" aria-live="polite"></span></div></div><div class="file-picker"><label for="skills-file" id="skills-file-label" data-t="skillsCsv"></label><div class="file-control"><input class="file-input sr-only" type="file" id="skills-file" accept=".csv,text/csv" aria-labelledby="skills-file-label skills-choose" aria-describedby="skills-filename" required><label class="file-button" for="skills-file" id="skills-choose" data-t="chooseFile"></label><span class="file-name" id="skills-filename" aria-live="polite"></span></div></div><button class="primary" type="submit" data-t="validateLoad"></button></form><div id="upload-status" role="status"></div><p id="upload-raw-note" class="muted" role="status"></p><div id="upload-errors" role="alert"></div><div class="dialog-footer"><button id="restore" data-t="restore"></button><button id="refresh" data-t="refresh"></button></div></dialog>
-  <script nomodule>document.getElementById('loading').textContent='Please use a modern browser with JavaScript modules.';</script>
+
+  <dialog id="about-dialog" closedby="any" aria-labelledby="about-dialog-title">
+    <div class="dialog-heading">
+      <h2 id="about-dialog-title" data-t="aboutTitle"></h2>
+      <button type="button" class="dialog-close icon-button" aria-label="Close">×</button>
+    </div>
+    <div id="about-content"></div>
+  </dialog>
+
+  <dialog id="upload-dialog" closedby="any" aria-labelledby="upload-dialog-title">
+    <div class="dialog-heading">
+      <h2 id="upload-dialog-title" data-t="ownData"></h2>
+      <button type="button" class="dialog-close icon-button" aria-label="Close">×</button>
+    </div>
+    <p data-t="uploadIntro"></p>
+    <p class="privacy-note" data-t="privacy"></p>
+
+    <div class="downloads">
+      <a href="data/demo-sales.csv" download data-t="demoDatasetDownload"></a>
+      <a href="templates/postings_template.csv" download data-t="postingTemplate"></a>
+      <a href="templates/posting_skills_template.csv" download data-t="skillsTemplate"></a>
+      <a href="templates/COLUMNS.md" download data-t="schemaDownload"></a>
+    </div>
+
+    <details>
+      <summary data-t="schemaTitle"></summary>
+      <p data-t="schemaNote"></p>
+      <div id="schema-table"></div>
+    </details>
+
+    <form id="upload-form" novalidate>
+      <div id="upload-mode" class="segmented" role="group" aria-label="CSV format">
+        <button type="button" data-mode="single" aria-pressed="true" data-t="singleCsvMode"></button>
+        <button type="button" data-mode="dual" aria-pressed="false" data-t="dualCsvMode"></button>
+      </div>
+
+      <fieldset class="subject-step">
+        <legend data-t="subjectQuestion"></legend>
+        <div id="subject-type" class="segmented" role="group">
+          <button type="button" data-type="occupation" aria-pressed="true" data-t="occupation"></button>
+          <button type="button" data-type="keyword" aria-pressed="false" data-t="keyword"></button>
+        </div>
+        <label for="subject-label" data-t="subjectLabel"></label>
+        <p id="subject-help" class="muted" data-t="subjectHelp"></p>
+        <input id="subject-label" type="text" maxlength="100" aria-describedby="subject-help">
+      </fieldset>
+
+      <div id="single-csv-fields">
+        <div class="file-picker">
+          <label for="single-file" id="single-file-label" data-t="singleCsvLabel"></label>
+          <div class="file-control">
+            <input
+              class="file-input sr-only"
+              type="file"
+              id="single-file"
+              accept=".csv,.tsv,text/csv,text/tab-separated-values"
+              aria-labelledby="single-file-label single-choose"
+              aria-describedby="single-filename"
+              required
+            >
+            <label class="file-button" for="single-file" id="single-choose" data-t="chooseFile"></label>
+            <span class="file-name" id="single-filename" aria-live="polite"></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="dual-csv-fields" hidden>
+        <div class="file-picker">
+          <label for="postings-file" id="postings-file-label" data-t="postingsCsv"></label>
+          <div class="file-control">
+            <input
+              class="file-input sr-only"
+              type="file"
+              id="postings-file"
+              accept=".csv,text/csv"
+              aria-labelledby="postings-file-label postings-choose"
+              aria-describedby="postings-filename"
+            >
+            <label class="file-button" for="postings-file" id="postings-choose" data-t="chooseFile"></label>
+            <span class="file-name" id="postings-filename" aria-live="polite"></span>
+          </div>
+        </div>
+        <div class="file-picker">
+          <label for="skills-file" id="skills-file-label" data-t="skillsCsv"></label>
+          <div class="file-control">
+            <input
+              class="file-input sr-only"
+              type="file"
+              id="skills-file"
+              accept=".csv,text/csv"
+              aria-labelledby="skills-file-label skills-choose"
+              aria-describedby="skills-filename"
+            >
+            <label class="file-button" for="skills-file" id="skills-choose" data-t="chooseFile"></label>
+            <span class="file-name" id="skills-filename" aria-live="polite"></span>
+          </div>
+        </div>
+      </div>
+
+      <button class="primary" type="submit" data-t="validateLoad"></button>
+    </form>
+
+    <div id="upload-status" role="status"></div>
+    <p id="upload-raw-note" class="muted" role="status"></p>
+    <div id="upload-errors" role="alert"></div>
+
+    <div class="dialog-footer">
+      <button id="restore" type="button" data-t="restore"></button>
+      <button id="refresh" type="button" data-t="refresh"></button>
+    </div>
+  </dialog>
+
+  <script nomodule>
+    document.getElementById('loading').textContent = 'Please use a modern browser with JavaScript modules.';
+  </script>
 </body>
 </html>
