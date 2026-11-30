@@ -6,7 +6,7 @@ This is synthetic demo data modelled on the structure of a 2026-11-27 snapshot o
 
 ## Reproduction
 
-Seed: 20261127; PRNG: Mulberry32. Run node scripts/showcase-public.mjs to generate, validate and print the full report. Run with --validate to check the saved CSV and README; --self-test also runs negative validator checks. No network or third-party dependencies are used. Output is UTF-8 without BOM, CRLF, 400 rows and the exact 21-column import-guide header.
+Seed: 20261127; PRNG: Mulberry32. The generator (scripts/showcase-public.mjs) was retired on 2026-12-01 after the dataset was final; it is in git history. Output is UTF-8 without BOM, CRLF, 400 rows and the exact 21-column import-guide header.
 
 ## Construction and privacy
 
