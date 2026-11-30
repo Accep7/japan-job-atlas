@@ -45,5 +45,4 @@ All tests run on a clean clone with zero external dependencies and no private da
 - `web/geo/` — MLIT N03 2024 + 2015 Census shared-arc TopoJSON layers (lazy-loaded wards, rings, lakes, subprefectures)
 - `scripts/serve.mjs` — Dependency-free static preview server (`node scripts/serve.mjs [root=web] [port=8080]`)
 - `scripts/` — Geography build pipeline (N03 boundaries, metro areas, rings, lakes, Hokkaido subprefectures) and reports; see `web/geo/SOURCES.md` and `scripts/web-cache/METROS-REPORT.md`
-- `web/tools/` — One-off tools that derived the offshore pan border
 - `tests/` — Modular unit and integration tests

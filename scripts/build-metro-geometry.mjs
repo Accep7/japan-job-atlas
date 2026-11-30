@@ -99,7 +99,7 @@ const write=(file,x)=>{fs.writeFileSync(file,JSON.stringify(x));console.log(file
 // A reviewable common build cache is retained; browser layers remap arcs only.
 write('scripts/web-cache/n03-2024-metros.topo.json',t);
 write('web/geo/metro-areas.topo.json',subsetTopology(t,['prefectures','metros','metroParts','remainders','cities'].map(k=>[k,k])));
-write('web/geo/prefectures-2024.topo.json',subsetTopology(t,[['areas','prefectures']]));
-write('web/geo/municipalities-2024.topo.json',subsetTopology(t,[['areas','municipalities'],['parents','parentCities'],['unassigned','unassigned']]));
+write('scripts/web-cache/prefectures-2024.topo.json',subsetTopology(t,[['areas','prefectures']]));
+write('scripts/web-cache/municipalities-2024.topo.json',subsetTopology(t,[['areas','municipalities'],['parents','parentCities'],['unassigned','unassigned']]));
 for(const c of names.cities)write('web/geo/'+c.en.toLowerCase()+'-wards-2024.topo.json',subsetTopology(t,[['areas','wards-'+c.code]]));
 fs.writeFileSync('scripts/web-cache/metro-build-statistics.json',JSON.stringify({boundary_date:'2024-01-01',sourceCounts,sourceMunicipalityCount:sourceCodes.size,sourceCodes:[...sourceCodes].sort(),unassigned:unassigned.map(f=>f.id),refinedArcs:refinements.size,wardCounts:Object.fromEntries(names.cities.map(c=>[c.en,c.ward_codes.length]))},null,2));

@@ -10,7 +10,7 @@ fs.writeFileSync('web/data/municipalities.json',JSON.stringify(lookup));
 const index={municipalities:lookup.municipalities.filter(m=>!m.parent_city).map(m=>[m.code,m.en,m.metro_id,m.kind,m.population_2020,m.ring??null,!!m.fill,m.full_ja,...(m.subprefecture?[m.subprefecture]:[])]),wards:lookup.municipalities.filter(m=>m.parent_city).map(m=>[m.code,m.en,m.ja,m.parent_city,m.ring??null,m.full_ja])};
 index.municipality_fields=['code','en','metro_id','kind','population_2020','ring','fill','full_ja','subprefecture'];
 index.ward_fields=['code','en','ja','parent_city','ring','full_ja'];
-fs.writeFileSync('web/data/location-index.json',JSON.stringify(index));
+fs.writeFileSync('scripts/web-cache/location-index.json',JSON.stringify(index));
 const schema=read('web/data/schema.json');
 // Location vocabularies are open: the shared resolver checks the official
 // registry on demand. Avoid a second, stale geography table in the schema.

@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import {correctMunicipalityNames} from './municipality-names.mjs';
 const source=JSON.parse(fs.readFileSync('scripts/web-cache/metro-source-tables.json'));
-const oldNames=JSON.parse(fs.readFileSync('web/geo/names.json'));
+const oldNames=JSON.parse(fs.readFileSync('scripts/web-cache/names.json'));
 const population=JSON.parse(fs.readFileSync('scripts/web-cache/census-2020-populations.json'));
 const cities=[['13100','Tokyo','東京都特別区部'],['14100','Yokohama'],['14130','Kawasaki'],['14150','Sagamihara'],['12100','Chiba'],['11100','Saitama'],['27100','Osaka'],['27140','Sakai'],['28100','Kobe'],['26100','Kyoto'],['23100','Nagoya'],['40130','Fukuoka'],['40100','Kitakyushu'],['22100','Shizuoka'],['22130','Hamamatsu'],['01100','Sapporo']];
 const rows=source.municipalities;

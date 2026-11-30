@@ -24,7 +24,7 @@ const guide=read('web/templates/IMPORT-GUIDE.md').split(/^## 7\./m)[0];
 // Uses the app's geography module read-only; never invoke a build script.
 const logicText=read('web/src/data/geography.js');
 const logic=await import(new URL('../web/src/data/geography.js',import.meta.url));
-const lookup=json('web/data/municipalities.json'), index=json('web/data/location-index.json');
+const lookup=json('web/data/municipalities.json'), index=json('scripts/web-cache/location-index.json');
 const names=json('web/geo/metro-names.json');
 names.wards=lookup.municipalities.filter(m=>m.parent_city);
 const remainders=json('web/geo/metro-areas.topo.json').objects.remainders.geometries.map(g=>g.properties);
@@ -262,7 +262,7 @@ SHA-256 geography.js: ${hash(logicText)}
 
 SHA-256 municipalities.json: ${hash(read('web/data/municipalities.json'))}
 
-SHA-256 location-index.json: ${hash(read('web/data/location-index.json'))}
+SHA-256 location-index.json: ${hash(read('scripts/web-cache/location-index.json'))}
 
 SHA-256 output CSV: ${hash(bytes)}
 `;

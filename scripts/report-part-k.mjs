@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {METRO_FILLS,RING_EXCLUSIONS} from './metro-fills.mjs';
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),ctx=vm.createContext({});
 for(const p of ['d3-7.9.0.min.js','topojson-client-3.1.0.min.js'])vm.runInContext(fs.readFileSync('web/vendor/'+p,'utf8'),ctx);
-const {d3,topojson}=ctx,lakes=read('web/geo/lakes.topo.json'),national=read('web/geo/municipalities-2024.topo.json');
+const {d3,topojson}=ctx,lakes=read('web/geo/lakes.topo.json'),national=read('scripts/web-cache/municipalities-2024.topo.json');
 const features=topojson.feature(lakes,lakes.objects.lakes).features,municipalities=topojson.feature(national,national.objects.areas).features;
 const alignment=[];
 for(const [name,pref] of [['琵琶湖','25'],['浜名湖','22']]){
