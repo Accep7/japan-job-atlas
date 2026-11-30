@@ -25,3 +25,15 @@ node_modules/
 web/node_modules/
 .DS_Store
 Thumbs.db
+
+# Development-only material: kept locally, never committed (2026-12-01)
+# Agent prompts and their inputs, personal notes, work logs, review notes, resume/progress files
+/prompts/
+/TODO.md
+/portfolio.md
+/logs/
+/web/BUILD-LOG.md
+/web/REVIEW-*.md
+*-RESUME.md
+*.part-*.txt
+/web/tests/.part-*
