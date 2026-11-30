@@ -1,0 +1,27 @@
+# Posting data is private and never committed; only the synthetic showcase is public
+/data/*
+!/data/showcase/
+/data/showcase/*
+!/data/showcase/jobs-sales-public.csv
+!/data/showcase/PUBLIC-README.md
+/web/data/postings.json
+/web/data/skills.json
+
+# Logs and local work
+/logs/
+/checkpoints/
+
+# Large downloaded boundary archives and extraction folders
+scripts/web-cache/N03-20210101_*_GML.zip
+scripts/web-cache/N03-20210101_GML.zip
+scripts/web-cache/n03-tokyo/
+scripts/web-cache/n03-osaka/
+scripts/web-cache/n03-national/
+scripts/web-cache/smartnews-*
+scripts/web-cache/municipality-levels.json
+
+# Tooling
+node_modules/
+web/node_modules/
+.DS_Store
+Thumbs.db

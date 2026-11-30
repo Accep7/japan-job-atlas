@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "boundary_date": "2024-01-01",
+  "first_load": {
+    "url": "metro-areas.topo.json",
+    "objects": [
+      "prefectures",
+      "metros",
+      "metroParts",
+      "remainders",
+      "cities"
+    ],
+    "names": "metro-names.json",
+    "census": "../data/metros.json"
+  },
+  "lookup": {
+    "url": "../data/municipalities.json",
+    "loading": "build-time or on-demand"
+  },
+  "municipality_geometry": {
+    "url": "municipalities-2024.topo.json",
+    "objects": [
+      "areas",
+      "parents",
+      "unassigned"
+    ],
+    "loading": "lazy"
+  },
+  "wards": [
+    {
+      "city_code": "13100",
+      "en": "Tokyo",
+      "url": "tokyo-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    },
+    {
+      "city_code": "14100",
+      "en": "Yokohama",
+      "url": "yokohama-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    },
+    {
+      "city_code": "14130",
+      "en": "Kawasaki",
+      "url": "kawasaki-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    },
+    {
+      "city_code": "14150",
+      "en": "Sagamihara",
+      "url": "sagamihara-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    },
+    {
+      "city_code": "12100",
+      "en": "Chiba",
+      "url": "chiba-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    },
+    {
+      "city_code": "11100",
+      "en": "Saitama",
+      "url": "saitama-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    },
+    {
+      "city_code": "27100",
+      "en": "Osaka",
+      "url": "osaka-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    },
+    {
+      "city_code": "27140",
+      "en": "Sakai",
+      "url": "sakai-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    },
+    {
+      "city_code": "28100",
+      "en": "Kobe",
+      "url": "kobe-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    },
+    {
+      "city_code": "26100",
+      "en": "Kyoto",
+      "url": "kyoto-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    },
+    {
+      "city_code": "23100",
+      "en": "Nagoya",
+      "url": "nagoya-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    },
+    {
+      "city_code": "40130",
+      "en": "Fukuoka",
+      "url": "fukuoka-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    },
+    {
+      "city_code": "40100",
+      "en": "Kitakyushu",
+      "url": "kitakyushu-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    },
+    {
+      "city_code": "22100",
+      "en": "Shizuoka",
+      "url": "shizuoka-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    },
+    {
+      "city_code": "22130",
+      "en": "Hamamatsu",
+      "url": "hamamatsu-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    },
+    {
+      "city_code": "01100",
+      "en": "Sapporo",
+      "url": "sapporo-wards-2024.topo.json",
+      "object": "areas",
+      "loading": "lazy"
+    }
+  ],
+  "compatibility": "Use 2024 layers together. Legacy 2021 assets remain for the unchanged app.",
+  "rings": {
+    "url": "metro-rings-2024.topo.json",
+    "object": "rings",
+    "remainders": {
+      "1": "rest1",
+      "2": "rest2"
+    },
+    "loading": "lazy",
+    "preload_span": {
+      "1": 0.014521440177615585,
+      "2": 0.014521440177615585
+    }
+  }
+}

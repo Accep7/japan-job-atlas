@@ -1,0 +1,278 @@
+# Use your own data: import guide (DRAFT)
+
+> Draft for review (2026-11-27). Once agreed, this becomes the in-app guide behind **Use your own data** (EN + JA) and replaces `COLUMNS.md`.
+
+Load your own job postings and the atlas rebuilds the map, filters and charts from them. Your file is read **in your browser only**. Nothing is uploaded or stored on a server.
+
+## 1. The file
+
+- **One CSV file**, UTF-8 (with or without BOM), first row = column names. A tab-separated (`.tsv`) file is also fine.
+- **Column names** are case-insensitive, and their order does not matter.
+- **Unknown columns** are ignored, and the upload report lists them.
+- **One row = one job posting.**
+- **List cells** (skills, data domain) separate items with a pipe `|`. Example: `Power BI | SQL | Excel, advanced`. Commas inside an item are fine.
+- **Placeholders mean "not stated".** These are read as not stated: `-`, `n/a`, `none`, `unknown`, `undisclosed`, `negotiable`, `非公開`, `不明`, `応相談`, `—`.
+- **Hidden employer names count as anonymous:** `非公開`, `Confidential`, `事業所の意向により公開していません`.
+- **Full-width characters** (`Ｅｘｃｅｌ`, `２年以上`, `Ｎ２`) are converted to normal width before anything is read. So `Ｅｘｃｅｌ` and `Excel` are the same value.
+- **Template:** download `postings_template.csv` from the upload panel for a ready-made header row.
+
+Before loading, choose what your survey is about:
+- **Keyword:** postings that mention a tool or skill, e.g. "Power BI". This enables the tool-duty columns (section 6).
+- **Occupation:** postings for a job type, e.g. "Truck driver". This hides the tool-duty columns.
+
+The name you type appears in the page title.
+
+## 2. Required columns
+
+| Column | What to put in it | Examples | Used for |
+|---|---|---|---|
+| `title` | Job title as posted | `Data Analyst (Power BI)`, `大型ドライバー` | Posting list in the area panel |
+| `location` | Work location as stated in the posting, any precision, English or Japanese | `東京都港区`, `Minato-ku, Tokyo`, `Osaka`, `Kawasaki`, `神奈川県横浜市西区` | The map: prefecture, region, metro area; and the ward level for the 16 core cities |
+
+**How location is read:**
+- **Several work locations in one cell** (`帯広店 又は 西帯広支店`, `Tokyo / Osaka`): the **first** one places the posting on the map. The posting is counted once, not once per location.
+- **Location context:** first use a prefecture in the location text (`山形県山形市`, `東京都港区`, `Minato-ku, Tokyo`), then the row's optional `prefecture` column, then the other actual/assumed location. Match municipalities and wards within that prefecture. Kanji and romaji, including `-ku` / `-shi` / `区` / `市`, are accepted.
+- **Ambiguous place names:** if context still leaves several matches, prefer a city over a town over a village, then the larger 2020 Census population. For example, bare `Yamagata` resolves to `06201`, bare `Fuchu` to Tokyo's `13206`, and `Fuchu` with prefecture `Hiroshima` to `34208`. The report counts rows resolved with a best guess. Populations come from [2020 Census table 1-1](https://www.e-stat.go.jp/stat-search/files?stat_infid=000032142402).
+- **Optional `location_code`:** a valid official five-digit 全国地方公共団体コード overrides names. It is never required. The site stores the finest known code (ward, municipality, or e.g. `06000` for Yamagata prefecture only), and uses codes for counts, metros, wards and filters. Separate actual/assumed codes preserve the evidence switch.
+- **Bare ward names:** `Chuo-ku`, `Kita-ku`, `Naka-ku`, etc. need city/prefecture context. `Chuo-ku` with Sapporo resolves to `01101`. If still ambiguous, the current upload reports a warning and keeps the row at its known city/prefecture level; with no context it stays unmapped. This does not reject the row. The future mapping picker will let you refine it.
+- **Sixteen core cities** can be drilled down to wards: Tokyo (23 special wards), Yokohama, Kawasaki, Sagamihara, Chiba, Saitama, Osaka, Sakai, Kobe, Kyoto, Nagoya, Fukuoka, Kitakyushu, Shizuoka, Hamamatsu (3 current wards), and Sapporo. Other cities keep municipality matching and metro membership without ward drill-down.
+- **Prefecture only:** counted in Prefecture and Region views. In Metro view, a wholly included prefecture goes to its metro; otherwise it stays in a per-prefecture “city not stated” bucket, included in the global total and shown in area details. Tokyo as a city means its 23 special wards; Tama municipalities use their own names.
+- **Remote / unstated locations:** `Remote`, `Japan`, `全国` and other non-specific values have no place on the map. Those postings are listed as **"no location"** and are excluded from the map counts (still counted in the total).
+- **Unrecognised cities** are reported as validation errors in the current clean-format upload. The mapping picker and saved mappings described below are planned for the raw-text importer.
+
+## 3. Recommended basic columns
+
+| Column | What to put in it | If missing |
+|---|---|---|
+| `id` | Your own unique ID per posting | Made from `url`, otherwise from the row number. Duplicate IDs are rejected. |
+| `url` | Link to the original posting (`http(s)://` only) | Postings show without a link. Duplicate URLs are flagged. |
+| `site` | Where the posting came from: `LinkedIn`, `Indeed`, `doda`, … | The "sources" line under the title is hidden. |
+| `company` | Employer name. `非公開`, `Confidential` and `Undisclosed` count as anonymous. | The **Top companies** list is hidden, and posting cards show no company. |
+
+## 4. Columns the site parses for you (free text)
+
+Paste these as they appear in the posting. The site converts them into the categories shown on the map. Values it can't read go to the "map unmapped values" step, where you can fix them or leave them as not stated.
+
+| Column | Accepted examples | Becomes | Powers | If missing |
+|---|---|---|---|---|
+| `salary` | `400万円〜600万円`, `年収500万円`, `4,000,000-6,000,000 JPY`, `5M–7M`, `月給30万円` (×12), `from 5M` | Annual min/max in **million JPY**, plus a band: `<4`, `4-6`, `6-8`, `8-10`, `10+` | Salary medians, the salary-band chart and the **Salary band** filter | Salary section and filter hidden |
+| `experience` | **Required** experience only: `3年以上`, `3+ years`, `Over 3 years`, `必須 営業経験3年以上`, `未経験可` / `経験不問` / `No experience` (= 0). Preferred experience (`あれば尚可`, `歓迎`, `preferred`) does not count as a minimum. | Minimum years and a bucket: `<1`, `1-2`, `3-4`, `5+` | Experience chart | Chart hidden |
+| `jp_level` | `ネイティブ`, `ビジネスレベル`, `日常会話`, `JLPT N2`, `不問` | `None required` / `Basic` / `Conversational` / `Business` / `Fluent` / `Native`; JLPT `N1`–`N5` picked up from the same text | **Japanese level** filter and chart, JLPT chart | Filter and charts hidden |
+| `en_level` | `Business level`, `TOEIC 800`, `ビジネス英語`, `Native` | Same levels as Japanese; a TOEIC score becomes a bucket: `0-470`, `475-730`, `735-860`, `865+` | **English level** filter and chart, TOEIC chart | Filter and charts hidden |
+| `employment_type` | `正社員`, `Permanent`, `契約社員`, `有期雇用`, `Contract`, `派遣`, `紹介予定派遣` | 正社員 / 契約社員 / 派遣社員 | Employment-type chart | Chart hidden |
+| `work_style` | `Remote`, `フルリモート`, `Hybrid`, `一部在宅`, `On-site`, `出社` | `Remote` / `Hybrid` / `On-site` | **Work style** filter and chart | Filter and chart hidden |
+
+**Full-time only:** the atlas covers full-time jobs.
+- Rows whose `employment_type` is part-time (`パート`, `アルバイト`, `Part-time`, `バイト`) or a freelance contract (`業務委託`, `Freelance`) are **excluded**. Freelance contracts are not employment.
+- The import report counts them separately, so they never reach the map.
+
+**Salary rules:**
+- Monthly amounts are ×12.
+- A single amount counts as both min and max.
+- `from X` sets the minimum only.
+- **Hourly or daily pay is not converted on its own:** it is flagged and left as not stated. If the same cell also gives a monthly equivalent (e.g. Hello Work's `月額（換算額）`), that monthly figure is used ×12.
+- **Monthly pay ×12 leaves out bonuses,** so it can understate yearly pay compared with postings that quote 年収. The salary chart notes this when a dataset mixes both.
+- If a value already contains an annual figure, it is never converted twice.
+
+**Already have numbers?** Instead of `salary`, you can give `salary_min` / `salary_max`:
+- in yen, e.g. `5000000`;
+- or in millions, e.g. `5`. Any value under 1,000 is read as millions.
+
+## 5. Skills (optional)
+
+| Column | What to put in it | Powers |
+|---|---|---|
+| `skills_must` | Required skills, separated by `\|` | **Skills** section in the area panel: Top N / share % / Pareto, "Must" list |
+| `skills_welcome` | Nice-to-have skills, separated by `\|` | Same section, "Welcome" list |
+
+- **Skills are shown exactly as you write them.** Spellings that differ only in upper/lower case or character width are merged, e.g. `power bi` = `Power BI` and `Ｅｘｃｅｌ` = `Excel`.
+- **Different names for the same skill are not merged.** `エクセル` and `Excel` stay separate, so use one name per skill.
+- **Skills are skills or licences,** not experience. `営業経験` belongs in `experience`.
+- **Repeats are counted once:** a skill listed twice in one posting counts once.
+- **There's no automatic tagging from description text.** To see skills, supply these columns.
+- **With only one list,** use `skills_must`.
+- **If neither column is present,** the Skills section is hidden.
+
+## 6. Judgement columns (optional, used as-is)
+
+These need a person (or your own research) to decide: the site can't derive them from the posting text.
+- If a column is present, its filter or chart appears.
+- If it's absent, they are **hidden**, not shown as "100% not stated".
+- Blank cells in a present column count as "not stated".
+
+### Your own categories (any values)
+Whatever values you use become the filter options and chart bars. The 12 most common are shown, and the rest are grouped as "Other" in charts.
+
+| Column | Meaning | Examples | Powers |
+|---|---|---|---|
+| `role_family` | Group of similar roles within your survey | `Data analyst`, `BI developer` · `Long-haul`, `Local delivery` | **Role family** filter and chart |
+| `industry` | Employer's (or client's) industry. Use **broad groups (10–20)**, not detailed official codes. | `Retail & e-commerce`, `物流`, `不動産` | Industry chart |
+| `data_domain` | Business area the job works on; a list separated by `\|` | `Sales \| Marketing` | Data-domain chart |
+
+### Fixed categories (values must match; Japanese equivalents accepted)
+
+| Column | Allowed values | Powers |
+|---|---|---|
+| `company_origin` | `Japanese` (日系), `Foreign-affiliated` (外資系) | **Company origin** filter and chart |
+| `employment_source` | `Direct (company)` (直接雇用), `Haken / agency` (派遣・紹介会社) | **Employment source** filter and chart |
+| `transfer_risk` | Risk of relocation (転勤):<br>• `No` = the posting says 転勤なし.<br>• `Possible` = transfer is possible (転勤あり, 転勤の可能性あり).<br>• `High-risk` = relocation is expected or required, often nationwide or overseas (全国転勤, 転勤必須, 定期的な異動).<br>Blank = not stated. A missing statement is **not** "No". | Transfer-risk chart |
+| `employment_type_basis`, `employment_source_basis` | `Stated`, `Inferred`, `Assumed worst` | **Include assumed-worst employment** switch; hidden unless at least one of these is present |
+| `seniority` | `Junior`, `Mid`, `Senior`, `Manager+` (ジュニア, ミドル, シニア, 管理職): the level the posting hires for, judged from its title or required experience | **Seniority** filter and chart |
+| `education` | Minimum required education: `High school` (高卒), `Associate / vocational` (短大・専門卒), `Bachelor` (大卒), `Master` (修士), `Doctorate` (博士), `None required` (学歴不問). Blank = not stated. | Education chart |
+| `work_model` | Where and for whom the work is done: `In-house` (自社内), `Client projects` (客先・クライアント案件), `Dispatch` (派遣・SES常駐) | **Work model** filter and chart |
+| `location_assumed` | Best-guess work location when the posting doesn't state one, e.g. the company HQ. Same formats as `location`. Also used for the agency-city exception in section 10.3: a city stated without a ward gets that city's most frequent ward in the survey here, while `location` keeps the city as stated. | **Location evidence** switch (Stated only / Assumed). Without it, the map uses `location` only and the switch is hidden. |
+
+### Keyword surveys only
+
+| Column | Allowed values | Powers |
+|---|---|---|
+| `focus_duty` | `Core`, `Listed duty`, `Requirement only`, `Nice-to-have only`: how central the keyword is to the job | Keyword-duty chart |
+| `focus_direct_duty` | `Yes`, `No`: is working with the keyword an actual duty of the job? | **Direct <keyword> duty only** switch |
+
+Occupation surveys ignore these two columns.
+
+## 7. What you see with each level of data
+
+| You provide | You get |
+|---|---|
+| `title` + `location` only | Map with counts by prefecture, region, metro area and wards of the 16 core cities; posting list per area |
+| + `url`, `site`, `company` | Links to originals, sources line, Top companies |
+| + parsed columns (section 4) | Salary, language, experience, employment-type and work-style filters and charts |
+| + skills | Skills ranking per area |
+| + judgement columns | Role family, company origin, employment source, transfer risk, assumed-location and worst-case switches |
+
+## 8. After upload: the import report
+
+Before the map switches to your data, you see:
+- **Rows:** read / loaded / rejected, with the reason and row number (missing title, duplicate ID, broken CSV).
+- **Columns:**
+  - recognised;
+  - ignored (unknown);
+  - **features on/off**: which filters and charts will be hidden and why.
+- **Unmapped values,** per column: each value with its count and a dropdown of allowed values (or "leave as not stated"). Locations get a prefecture/ward picker.
+  - **Save mapping** downloads your choices as a small file.
+  - **Load mapping** reuses them next time.
+- **Load anyway** continues with everything unmapped as not stated.
+
+**Reset to the original dataset** returns to the built-in survey at any time.
+
+## 9. Atlas's own format (advanced)
+
+The atlas's own clean format still loads unchanged: the columns in `COLUMNS.md`, plus an optional skills file. Use it if you already have fully classified data. Lists there use `;`.
+
+## 10. Let your AI agent prepare the file (optional)
+
+**Copy prompt for my AI agent** opens a small form and then copies a ready-made prompt. Paste it into any agent that can browse the web, e.g. Claude, ChatGPT or Codex. The agent collects postings and returns a CSV in exactly this format.
+
+### 10.1 What the data is for (asked first, no default)
+
+The form asks this before anything else and shows both choices side by side. The answer changes which sources the agent may use.
+
+| | **Private analysis** | **Publication** |
+|---|---|---|
+| You plan to | Explore the data yourself, in this atlas, on your own device | Share or publish the result: a public map, report, article, portfolio or anything others can see |
+| Sources the agent may use | Public job pages whose robots.txt and terms allow access by a normal visitor | Only sources whose terms **explicitly allow reuse or republication**. Sources that restrict reuse are skipped, even if they are readable. |
+| The agent also reports | Which sources blocked it | Each source's reuse conditions, e.g. attribution, keeping listings current, removing withdrawn postings, showing your contact details |
+| Your responsibility | Keep the file private | Meet those conditions. Publishing **aggregates** (counts, salary ranges, skill shares) instead of individual postings (titles, companies, links) is usually the safer choice. |
+
+**Our stance (shown under the choice).** Japan Job Atlas never collects job data itself. It only reads the file you load, and that file stays in your browser. The prompt below tells your agent to:
+- read public pages only, like a normal visitor;
+- follow each site's robots.txt and terms;
+- pause between requests;
+- never log in, bypass captchas or blocks, or apply or message on your behalf;
+- leave out recruiters' personal details.
+
+We ask you to state the purpose so that the sources chosen match how the data will be used. If you are a job board or recruiter and have concerns about how your listings appear here, please contact us (link).
+
+### 10.2 Form fields
+
+These become the prompt's placeholders.
+
+| Placeholder | Field | Default |
+|---|---|---|
+| `{{PURPOSE}}` | Private analysis / Publication (10.1) | none, required |
+| `{{SUBJECT_TYPE}}` / `{{SUBJECT}}` | Taken from the keyword / occupation choice | none, required |
+| `{{SITES}}` | Job sites to search: chips for common sites, plus free text | none, at least one |
+| `{{SITE_SPLIT}}` | How to divide the limit between sites: evenly, or a number per site | evenly |
+| `{{PERIOD}}` | No date filter, the last N days, or since a date | no date filter |
+| `{{AREA}}` | All of Japan, or selected prefectures | All of Japan |
+| `{{MAX_POSTINGS}}` | Upper limit on postings | 300 |
+| `{{DEPTH}}` | **Basic:** sections 2–5. **Full:** also judgement columns, which takes the agent more reading. | Basic |
+
+### 10.3 Prompt template
+
+The filled-in text is what gets copied.
+
+```text
+You are preparing a dataset of Japanese job postings for the Japan Job Atlas map. I will load your CSV into the atlas in my browser.
+
+PURPOSE: {{PURPOSE}}
+{{#PRIVATE}}This is for my private analysis only; I will not republish individual postings. Use only public pages that robots.txt and the site's terms allow a normal visitor to read.{{/PRIVATE}}
+{{#PUBLIC}}I intend to publish or share results based on this data. Before using a site, read its terms of use and use it only if they allow reuse or republication of its job information. Skip sites that restrict reuse, even if the pages are readable, and tell me. For each site you use, report its reuse conditions (attribution, update or removal duties, required disclosures) with a link.{{/PUBLIC}}
+
+TASK
+Collect full-time job postings in Japan for this {{SUBJECT_TYPE}}: "{{SUBJECT}}".
+{{#KEYWORD}}- Include postings that mention "{{SUBJECT}}" anywhere in the title or description.{{/KEYWORD}}
+{{#OCCUPATION}}- Include postings whose main duties are "{{SUBJECT}}" work. Use the site's own occupation category for it if there is one, otherwise search for it in job titles. Read the duties: exclude jobs that only mention it, support-only or administrative roles around it, and jobs where it is only a possible future assignment.{{/OCCUPATION}}
+- Sites: {{SITES}}. Split: {{SITE_SPLIT}}. If a site is unavailable or excluded, fill its share from the other allowed sites. Never exceed {{MAX_POSTINGS}} in total.
+- Published: {{PERIOD}}. Work location: {{AREA}}.
+- Take postings in each site's default order of its main search results. Skip ads, sponsored cards and "recommended" blocks; do not re-sort; do not cherry-pick. Note the search settings and the date you searched.
+
+RULES
+- Read public pages only, like a normal visitor. Do not log in, do not solve captchas or get around blocks, and do not apply, save or message. Pause a few seconds between pages. If a site blocks you (403/429, captcha, login wall), stop using it and tell me.
+- Full-time only: include permanent, fixed-term contract and dispatch jobs that are full-time. Exclude part-time, パート, アルバイト, casual work and freelance / 業務委託 contracts.
+- One row per posting. Remove duplicates: same link, or same employer and exactly the same title (use a visible corporate number, 法人番号, to recognise the same employer under branch names). Keep the first.
+- Copy factual fields as written in the posting (Japanese is fine); the atlas converts them. Never invent data: if the posting does not say it, leave the cell blank.
+{{#FULL}}- Judgement columns follow the definitions below; if the evidence is not on the posting, leave them blank.{{/FULL}}
+- Leave out recruiters' or contact persons' names, emails and phone numbers. Company names and business work addresses are fine.
+- If you cannot reach {{MAX_POSTINGS}}, stop and report the real number. Never pad.
+
+OUTPUT: one UTF-8 CSV named jobs-{{SUBJECT}}.csv, header row first, with exactly these columns (always include every column, even if all its cells are blank):
+title            job title as posted (must not be blank)
+location         work location as stated (prefecture/city/ward/address); include the prefecture name if the posting shows it. If several, put all in this cell, main one first. Blank if not stated.
+id               the site's job ID if visible
+url              direct link to the posting
+site             site name, e.g. ハローワーク, Daijob
+company          employer name; 非公開 if hidden
+salary           as written, including the period and main offered amount, e.g. 年収500万円〜700万円, 月給22万円〜25万円; if hourly or daily pay also shows a monthly equivalent, include it
+experience       REQUIRED experience only, as written (e.g. 営業経験3年以上, 経験不問). Leave out preferred / あれば尚可 experience.
+jp_level         Japanese requirement as written, incl. JLPT if given
+en_level         English requirement as written, incl. TOEIC if given
+employment_type  as written, e.g. 正社員 / 契約社員 / 派遣
+work_style       only explicit remote / hybrid / telework / on-site wording, copied as written; blank if not stated (do not infer on-site from an address)
+skills_must      required skills or licences, short names separated by " | ". Use ONE spelling per skill across all rows (e.g. always "Excel", never also エクセル). Keep important levels (普通自動車免許（AT限定可）). Not experience, not duties, not 不問.
+skills_welcome   nice-to-have skills, same format
+{{#FULL}}
+role_family      after collecting everything, define 5–12 groups of similar roles within this survey and label every row consistently
+industry         employer's industry (or the client's, if an agency names it) in 10–20 broad groups of your own, used consistently
+company_origin   Japanese or Foreign-affiliated, only if ownership/origin is stated (e.g. 外資系); a Japanese name or address is not proof
+employment_source  who employs the worker for this job: Direct (company), or Haken / agency only for an explicit dispatch or placement. A staffing company hiring for its own office is Direct.
+employment_source_basis  Stated or Inferred
+location_assumed only if location is blank or vague (e.g. 全国): an office or HQ address shown on the same posting. Never replace an explicit home-based or regional field job with HQ. Otherwise blank.
+                 Exception: if the posting explicitly says the job is in one city while the agency or its office is in another, location is the job city, never the agency's. If that job city has wards (Tokyo's 23 wards or a designated city such as Osaka, Yokohama or Nagoya) and no ward is given, then after collecting everything put in location_assumed the ward of that city that appears most often among this survey's postings in the same city (e.g. 大阪市北区). Keep location as stated (e.g. 大阪市).
+seniority        Junior / Mid / Senior / Manager+, judged from the title or required experience; blank if unclear
+education        minimum required education: High school / Associate / vocational / Bachelor / Master / Doctorate / None required; blank if not stated
+work_model       In-house / Client projects / Dispatch: the work is for the employer itself, for its clients, or on-site at a client (dispatch / SES); blank if unclear
+transfer_risk    No = 転勤なし stated; Possible = transfer possible (転勤あり); High-risk = relocation expected or required (全国転勤, 転勤必須); blank if not stated
+{{#KEYWORD}}
+focus_duty        Core / Listed duty / Requirement only / Nice-to-have only: how central "{{SUBJECT}}" is
+focus_direct_duty Yes if working with "{{SUBJECT}}" is an actual duty, else No
+{{/KEYWORD}}
+{{/FULL}}
+CSV rules: quote cells that contain commas, quotes or line breaks; no extra columns; no summary rows.
+
+When done, give me the file and a short note:
+- postings per site;
+- search settings and date;
+- sites skipped and why (blocked, or their terms);
+{{#PUBLIC}}- each used site's reuse conditions, with a link;
+{{/PUBLIC}}- anything you were unsure about.
+```
+
+### 10.4 Template markers
+
+- `{{#PRIVATE}}` / `{{#PUBLIC}}`: included according to the purpose.
+- `{{#KEYWORD}}` / `{{#OCCUPATION}}`: included according to the survey type.
+- `{{#FULL}}`: included only at Full depth.
+
+The atlas removes the markers when copying.

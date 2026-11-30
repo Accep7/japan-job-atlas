@@ -1,0 +1,58 @@
+[
+  {
+    "file": "census-membership.pdf",
+    "url": "https://www.stat.go.jp/data/kokusei/2015/final/pdf/r03-01.pdf",
+    "retrieved": "2026-11-28T05:48:42.959Z",
+    "bytes": 509971,
+    "contentType": "application/pdf",
+    "sha256": "a7fc3b613c9e60e491db3012068c9fc52117f34f92cb4c8c711b0f6bdeebcb2a"
+  },
+  {
+    "file": "municipality-populations.xls",
+    "url": "https://www.stat.go.jp/data/kokusei/2015/final/excel/01-06.xls",
+    "retrieved": "2026-11-28T05:52:48.225Z",
+    "bytes": 721408,
+    "contentType": "application/vnd.ms-excel",
+    "sha256": "c9b0ca23edbbd31abd81ccadf109dce49fa3108ce8c2a1078d1c4cf18d19975a"
+  },
+  {
+    "file": "metro-populations.xls",
+    "url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031784290&fileKind=0",
+    "retrieved": "2026-11-28T05:50:23.101Z",
+    "bytes": 35073,
+    "contentType": "application/octet-stream",
+    "sha256": "83729c298a649e91f0d5a3f29b148569a1093184b98b3c2c75b7c3796d6a6e3c"
+  },
+  {
+    "file": "abr-cities.zip",
+    "url": "https://data.address-br.digital.go.jp/mt_city/mt_city_all.csv.zip",
+    "retrieved": "2026-11-28T05:52:44.963Z",
+    "bytes": 49179,
+    "contentType": "application/octet-stream",
+    "sha256": "c719e7394489907c6192f58837d7f61274c05feb72ebec2543995d0d6cb08b5e"
+  },
+  {
+    "file": "national-2024.zip",
+    "url": "https://nlftp.mlit.go.jp/ksj/gml/data/N03/N03-2024/N03-20240101_GML.zip",
+    "retrieved": "2026-11-28T05:54:11.632Z",
+    "bytes": 611446129,
+    "contentType": "application/zip",
+    "sha256": "a03111be0fe726ff270cbc1dd16f38bc926cf814e67c8cd2e52157629d138b98"
+  },
+  {
+    "file": "n03-2024.html",
+    "url": "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2024.html",
+    "retrieved": "2026-11-28T05:48:52.880Z",
+    "bytes": 2379630,
+    "contentType": "text/html; charset=UTF-8",
+    "sha256": "d582c76659f1c8f87c1af3c8d9c6cf72a3be3b59f45ff3997417869db0b6c00a"
+  },
+  {
+    "file": "ranking.html",
+    "url": "https://en.wikipedia.org/wiki/List_of_metropolitan_areas_in_Japan",
+    "retrieved": "2026-11-28T05:51:50.464Z",
+    "bytes": 182017,
+    "contentType": "text/html; charset=UTF-8",
+    "sha256": "d70e7ab05bc8c5c4dd013e1f536022018e87126232d7bc3c13d92abd0b0367fa"
+  }
+]
