@@ -37,3 +37,6 @@ Thumbs.db
 *-RESUME.md
 *.part-*.txt
 /web/tests/.part-*
+
+# Local real dataset (meta.json + CSV); clones load the demo instead
+/web/data/local/
