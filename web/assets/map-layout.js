@@ -426,7 +426,7 @@ export function adaptivePanBorder(sketch,rings,{width,height,unitsPerKm,contours
  land=null;signed=null;routeMask=null;routeDistance=null;rings=null;project=null;contours=null;
  adaptiveBorderCache.set(key,family);if(adaptiveBorderCache.size>4)adaptiveBorderCache.delete(adaptiveBorderCache.keys().next().value);return family;
 }
-export function panConstraint(polygon,viewport,neutral={x:0,y:0},visible=()=>viewport,{continuous=false}={}){
+export function panConstraint(polygon,viewport,neutral={x:0,y:0},visible=()=>viewport,{continuous=false,countryFit=true}={}){
  const centre=viewport[0].map((v,i)=>(v+viewport[1][i])/2);
  let previous;
  const constrain=(transform,extent,bounds)=>{
@@ -434,8 +434,8 @@ export function panConstraint(polygon,viewport,neutral={x:0,y:0},visible=()=>vie
   let xy=[transform.x,transform.y],wall=typeof polygon==='function'?polygon(k,box):polygon;
   // Japan fills its frame at 100%. Release this country-fit guard by 200%,
   // leaving the offshore border as the only wall at detailed zoom levels.
-  if(k===1)xy=[neutral.x,neutral.y];
-  else if(k<2){
+  if(countryFit&&k===1)xy=[neutral.x,neutral.y];
+  else if(countryFit&&k<2){
    const limits=[0,1].map(i=>{
     const base=[neutral.x,neutral.y][i],pad=(viewport[1][i]-viewport[0][i])*.18;
     const lo=centre[i]-pad-k*bounds[1][i]-(centre[i]-pad-bounds[1][i]-base)/k;
@@ -511,10 +511,10 @@ export function springBack(from,to,apply,{duration=250,now=Date.now,schedule=set
  timer=schedule(tick,16);return ()=>{stopped=true;cancel(timer)};
 }
 export function dataBounds(items,counts){return unionBounds(items.filter(i=>!i.inset&&(counts[i.name]||0)>0).map(i=>i.bounds))}
-export function fitData(bounds,viewport,{padding=28,maxZoom=4}={}){
+export function fitData(bounds,viewport,{padding=28,minZoom=1,maxZoom=4}={}){
  if(!bounds)return {k:1,x:0,y:0};
  const [[l,t],[r,b]]=viewport,w=Math.max(1,r-l),h=Math.max(1,b-t),[[x0,y0],[x1,y1]]=bounds;
- const k=Math.max(1,Math.min(maxZoom,(w-2*padding)/Math.max(x1-x0,1),(h-2*padding)/Math.max(y1-y0,1)));
+ const k=Math.max(minZoom,Math.min(maxZoom,(w-2*padding)/Math.max(x1-x0,1),(h-2*padding)/Math.max(y1-y0,1)));
  return {k,x:(l+r)/2-k*(x0+x1)/2,y:(t+b)/2-k*(y0+y1)/2};
 }
 // Timer-driven zoom/pan, also supported by the browserless harness.

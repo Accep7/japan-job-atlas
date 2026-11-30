@@ -1,7 +1,7 @@
 import {geography as registryGeography} from './geography-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PALETTES,luminance,labelInk,dataBounds,fitData,areaTarget,placeLabels,semanticOpacity,countryLayout} from '../assets/map-layout.js';
+import {PALETTES,luminance,labelInk,dataBounds,fitData,areaTarget,placeLabels,semanticOpacity,countryLayout,panConstraint} from '../assets/map-layout.js';
 import {frequencies,salaryBandOrder,validateUpload} from '../assets/logic.js';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -33,6 +33,23 @@ test('small prefecture labels and enlarged targets retain the correct identity',
  }
  const placed=placeLabels([{name:'Tokyo',count:245,point:[100,100],width:70},{name:'Kanagawa',count:17,point:[102,104],width:90},{name:'Osaka',count:31,point:[230,130],width:70}],[[0,0],[400,300]]);
  assert.deepEqual(placed.map(p=>p.name),['Tokyo','Osaka']);assert.ok(placed.every(p=>p.box.x+p.box.w/2===p.point[0]),'labels never move across the map');
+});
+
+test('Part P: explicit fits can use a small visible region while retaining the offshore wall',()=>{
+ const ctx=vm.createContext({});vm.runInContext(fs.readFileSync(new URL('../vendor/d3-7.9.0.min.js',import.meta.url),'utf8'),ctx);
+ const transform=({k,x,y})=>ctx.d3.zoomIdentity.translate(x,y).scale(k);
+ const viewport=[[0,0],[400,800]],box=[[0,200],[400,320]],bounds=[[100,100],[300,300]];
+ const fit=fitData(bounds,box,{minZoom:.01,maxZoom:80});
+ assert.ok(fit.k<1);assert.equal(fit.k,(120-56)/200);
+ const wall=[[50,50],[350,50],[350,350],[50,350],[50,50]];
+ const explicit=panConstraint(wall,viewport,{x:0,y:0},()=>box,{countryFit:false});
+ const constrained=explicit(transform(fit),null,bounds);
+ for(const key of ['k','x','y'])assert.equal(constrained[key],fit[key]);
+ const outside={k:1,x:-10000,y:-10000},bounded=explicit(transform(outside),null,bounds);
+ assert.deepEqual([200-bounded.x,260-bounded.y],[350,350],'target still obeys offshore pan limit');
+ const ordinary=panConstraint(wall,viewport,{x:0,y:0},()=>box);
+ const country=ordinary(transform({...fit,k:1}),null,bounds);
+ assert.equal(country.x,0);assert.equal(country.y,0,'ordinary country fit keeps its existing pin');
 });
 test('Fluent ramp direction and label contrast work in both themes',()=>{
  for(const theme of ['light','dark']){const p=PALETTES[theme],lum=p.ramp.map(luminance);assert.ok(theme==='light'?lum[0]>lum[1]&&lum[1]>lum[2]:lum[0]<lum[1]&&lum[1]<lum[2]);for(const fill of [...p.ramp,p.zero]){const ink=labelInk(fill).fill;assert.ok((Math.max(luminance(fill),luminance(ink))+.05)/(Math.min(luminance(fill),luminance(ink))+.05)>4.5)}}

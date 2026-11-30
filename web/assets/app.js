@@ -484,7 +484,7 @@ function renderMap(){
  const labelNodes=new Map();
  const quickNames=drill?Object.keys(parentTotals).sort((a,b)=>parentTotals[b]-parentTotals[a]).slice(0,3):quickAreaNames(view,geography,names);
  const quickTotals=drill?parentTotals:groupCounts(filtered,view,filters.location,geography);
- $('#quick-areas').replaceChildren(...quickNames.map(name=>{const label=drill?areaName(null,drill,name):lang==='ja'?([...names.prefectures,...names.regions,...names.metros].find(n=>n.en===name)?.ja||name):name,count=quickTotals[name]||0;return el('button',{'data-area':name,title:`${label} ${count}`,onclick:()=>selectArea(drill?names.wards.find(w=>w.code===name).en:name,drill,view,drill?name:selectionCode(name,null,view,null))},[el('span',{class:'quick-name',text:label}),' ',el('span',{class:'quick-count',text:count})])}));
+ renderQuickAreas(quickNames,quickTotals);
  let partitionKey=null;
  drawLabels=()=>{
   if(cameraFlying)return;
@@ -785,6 +785,9 @@ function renderMap(){
  clearTimeout(borderTimer);preparePanBorder();
  mapFrame.effectiveBorder=k=>family.at(k);
  const constrain=panConstraint(mapFrame.effectiveBorder,panViewport,{x:(W-mapFrame.initialWidth)/2,y:(H-mapFrame.initialHeight)/2},visible);
+ // Explicit area fits may need less than 100% in the narrow space between a
+ // mobile header and sheet. Keep the offshore wall, without the country-fit pin.
+ const constrainSelection=panConstraint(mapFrame.effectiveBorder,panViewport,{x:0,y:0},visible,{countryFit:false});
  const dragConstrain=panConstraint(mapFrame.effectiveBorder,panViewport,{x:(W-mapFrame.initialWidth)/2,y:(H-mapFrame.initialHeight)/2},visible,{continuous:true});
  let restoring=false,gesture=false,springing=false,gestureTarget;
  const hard=transform=>constrain(transform,[[0,0],[W,H]],mapFrame.bounds);
@@ -832,10 +835,10 @@ function renderMap(){
   const fit=fitData(bounds,fitBox(),{maxZoom:drill?80:4});svg.call(zoom.transform,d3.zoomIdentity.translate(fit.x,fit.y).scale(fit.k));
  };
  fitSelection=area=>{
-  const f=selectionGeometry(area);if(!f)return;
-  const fit=fitData(path.bounds(mainLand(f).geometry.coordinates.length?mainLand(f):f),fitBox(),{maxZoom:80});stopCamera();
+  const f=selectionFitGeometry(area);if(!f)return;
+  const fit=fitData(path.bounds(f),fitBox(),{minZoom:.01,maxZoom:80});stopCamera();
   preparePanBorder();
-  const target=hard(d3.zoomIdentity.translate(fit.x,fit.y).scale(fit.k));
+  const target=constrainSelection(d3.zoomIdentity.translate(fit.x,fit.y).scale(fit.k),[[0,0],[W,H]],mapFrame.bounds);
   const apply=v=>{cameraApplying=true;try{svg.call(zoom.transform,d3.zoomIdentity.translate(v.x,v.y).scale(v.k))}finally{cameraApplying=false}};
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){apply(target);return}
   cameraFlying=true;
@@ -848,12 +851,29 @@ function renderMap(){
 }
 function regionNote(){const counts=groupCounts(filtered,'prefecture',filters.location,geography);const parts=names.prefectures.filter(p=>p.region==='Kyushu-Okinawa'&&counts[p.en]).map(p=>`${areaName(p.en)} ${counts[p.en]}`);return parts.length?` · ${t('regionBreakdown')}: ${parts.join(', ')}`:''}
 
-function selectArea(name,city=drill,selectionView=view,code=null,whole=false){
+function quickJump(event){
+ const name=event.currentTarget.dataset.area;
+ if(drill)selectArea(names.wards.find(w=>w.code===name).en,drill,view,name,false,false);
+ else selectWholeArea({name,view,code:selectionCode(name,null,view,null)},false);
+}
+function renderQuickAreas(quickNames,quickTotals){
+ // Retain native button nodes and focus through lazy geometry redraws. Neither
+ // these nodes nor their handler may capture a retired renderMap/SVG frame.
+ const root=$('#quick-areas'),previous=new Map(all('#quick-areas button').map(b=>[b.dataset.area,b]));
+ const buttons=quickNames.map(name=>{
+  const label=drill?areaName(null,drill,name):mapName(name),count=quickTotals[name]||0;
+  const button=previous.get(name)||el('button',{type:'button','data-area':name},[el('span',{class:'quick-name'}),' ',el('span',{class:'quick-count'})]);
+  button.title=`${label} ${count}`;button.querySelector('.quick-name').textContent=label;button.querySelector('.quick-count').textContent=count;button.onclick=quickJump;
+  return button;
+ });
+ if(buttons.length!==root.children.length||buttons.some((b,i)=>b!==root.children[i]))root.replaceChildren(...buttons);
+}
+function selectArea(name,city=drill,selectionView=view,code=null,whole=false,focus=true){
  if(!isMobile()&&innerWidth<1280&&!document.body.classList.contains('filters-collapsed')){autoCollapsed=true;document.body.classList.add('filters-collapsed');}
  code=selectionCode(name,city,selectionView,code);
  returnFocus=document.activeElement;selection={view:city?'ward':selectionView,name,...(city?{city}:{}),...(code?{code}:{}),...(whole||selectionView==='city'?{whole:true}:{})};
  document.body.classList.remove('mobile-filters');$('#details').hidden=false;$('#details').dataset.snap='half';renderDetails();
- $('#detail-title').focus({preventScroll:true});d3.selectAll('.area,.region-inset,.ward-area,.municipality-area,.merged-city,.city-stage').classed('selected',function(d){return (code?d.properties.code===code:d.properties.en===name)&&(city?this.classList.contains('ward-area')?this.parentNode.getAttribute('data-city')===city:!!drill:!this.classList.contains('ward-area'))});
+ if(focus)$('#detail-title').focus({preventScroll:true});d3.selectAll('.area,.region-inset,.ward-area,.municipality-area,.merged-city,.city-stage').classed('selected',function(d){return (code?d.properties.code===code:d.properties.en===name)&&(city?this.classList.contains('ward-area')?this.parentNode.getAttribute('data-city')===city:!!drill:!this.classList.contains('ward-area'))});
  queuePanBorder();
 }
 function selectionGeometry(area){
@@ -865,9 +885,23 @@ function selectionGeometry(area){
  if(area.view==='subprefecture')return topologies.subprefectures&&layerFeatures(topologies.subprefectures,'areas').find(f=>f.id===area.code);
  return null;
 }
-function selectWholeArea(area){
+function selectionFitGeometry(area){
+ let f=selectionGeometry(area);if(!f)return null;
+ if(['prefecture','region'].includes(area.view)){
+  // Fit Tokyo's mainland and omit the Northern Territories. These are separate
+  // source polygons; selection, panel totals and the outline still use all land.
+  // Apply this to regions too, so Kanto does not centre over the offshore chain.
+  const base=topologies.prefectures,arcId=a=>a<0?~a:a;
+  const excluded=new Set(base.objects.islands.geometries.filter(g=>g.properties.prefecture==='01').flatMap(g=>g.arcs.flat(Infinity).map(arcId)));
+  const gs=base.objects.areas.geometries.filter(g=>area.view==='region'?g.properties.region===area.name:g.properties.code===area.code).map(g=>({...g,arcs:g.arcs.filter(p=>g.properties.code==='13'?topojson.feature(base,{type:'Polygon',arcs:p}).geometry.coordinates[0].some(c=>c[1]>=35):!p.flat(Infinity).every(a=>excluded.has(arcId(a))))}));
+  f=area.view==='region'?{type:'Feature',geometry:topojson.merge(base,gs)}:topojson.feature(base,gs[0]);
+ }
+ // Shared by quick jumps and title links. Okinawa falls back to its own geometry.
+ const land=mainLand(f);return land.geometry.coordinates.length?land:f;
+}
+function selectWholeArea(area,focus=true){
  stopCamera();if(drill){drill=null;renderMap()}
- selectArea(area.name,null,area.view,area.code||null,true);fitSelection(selection);
+ selectArea(area.name,null,area.view,area.code||null,true,focus);fitSelection(selection);
 }
 function renderPlaceTitle(title){
  const heading=$('#detail-title'),parentLine=$('#detail-parent-city'),subtitle=$('#detail-subtitle');heading.replaceChildren();parentLine.replaceChildren();subtitle.replaceChildren();

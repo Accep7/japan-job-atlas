@@ -37,6 +37,129 @@ async function app(width=1280,height=900,localStorage={getItem(){return null},se
 
 const viewports=[[1280,860],[1440,900],[1024,768],[390,844]];
 
+function quickJumpLayout(document,width,height){
+ const mobile=width<=760,rect=(x,y,w,h)=>({left:x,top:y+56,width:w,height:h,right:x+w,bottom:y+56+h});
+ document.querySelector('#map').getBoundingClientRect=()=>rect(0,0,width,height);
+ document.querySelector('.map-card').getBoundingClientRect=()=>rect(mobile?12:28,mobile?10:16,mobile?351:390,mobile?190:260);
+ document.querySelector('#details').getBoundingClientRect=()=>mobile?rect(0,height-844*.56,width,844*.56):rect(18,18,430,height-36);
+ document.querySelector('#filters').getBoundingClientRect=()=>rect(width-310,0,310,height);
+ document.querySelector('.map-footer').getBoundingClientRect=()=>rect(12,height-160,240,146);
+ document.querySelector('.map-zoom').getBoundingClientRect=()=>rect(width-48,height-270,36,256);
+ return mobile?[[0,200],[width,height-844*.56]]:[[448,0],[width-310,height]];
+}
+
+for(const [width,height] of [[1280,860],[390,788]])test(`Part P: quick jumps fit whole areas outside card/panel in all views, themes and languages at ${width}x${height}`,async()=>{
+ const {document,context,run}=await app(width,height);
+ await run('Promise.all([ensureRings(),ensureSubprefectures(),ensureLakes()])');
+ const box=quickJumpLayout(document,width,height);
+ const media=context.matchMedia;context.matchMedia=q=>q.includes('prefers-reduced-motion')?{matches:true}:media(q);
+ let bounds,viewport,fit,flights=0;
+ context.fitData=(b,v,o)=>{bounds=b;viewport=v;return fit=mapLayout.fitData(b,v,o)};
+ context.animateCamera=()=>{flights++;assert.fail('reduced motion started a flight')};
+ run("headerExpanded=true;syncHeader();postings=[...names.cities.map(c=>c.code),'13104','13421'].map((location_code,i)=>({key:'p-fixture-'+i,location_code}));filters=defaultFilters()");
+ for(const theme of ['light','dark'])for(const language of ['en','ja'])for(const view of ['prefecture','region','metro_area']){
+  run(`closeDetails();theme='${theme}';lang='${language}';t=translator(lang);view='${view}';applyTheme();update()`);
+  for(const button of document.querySelectorAll('#quick-areas button')){
+   run("closeDetails();d3.select('#map').call(zoom.transform,d3.zoomIdentity)");
+   button.focus();button.click();
+   const where=`${theme}/${language}/${view}/${button.dataset.area}`;
+   assert.equal(button.getAttribute('type'),'button',where+' native keyboard activation');
+   assert.equal(run('selection.whole'),true,where);
+   assert.equal(run('selection.name'),button.dataset.area,where);
+   assert.equal(run('selection.view'),view,where);
+   assert.equal(document.querySelector('#details').hidden,false,where);
+   assert.equal(document.activeElement,button,where+' focus');
+   assert.equal(run('cameraFlying'),false,where);
+   assert.equal(document.querySelector('#detail-title').textContent,run('insightTitle(selection.name,null,selection.view,selection.code,true).line1'),where+' whole title');
+   assert.equal(Number(document.querySelector('.area-total strong').textContent),run('areaRows(filtered,{...selection,whole:true},filters.location,geography,names).length'),where+' inclusive rows');
+   for(const i of [0,1])for(const j of [0,1])assert.ok(Math.abs(viewport[i][j]-box[i][j])<1e-8,where+' measured visible rectangle');
+   const actual=run('zoomState');
+   for(const key of ['k','x','y'])assert.ok(Math.abs(actual[key]-fit[key])<1e-7,where+' exact fit '+key+' '+JSON.stringify({actual,fit,bounds,viewport}));
+   const centre=bounds[0].map((v,i)=>(v+bounds[1][i])/2),screen=[actual.x+actual.k*centre[0],actual.y+actual.k*centre[1]];
+   screen.forEach((p,i)=>assert.ok(Math.abs(p-(box[0][i]+box[1][i])/2)<3,where+' visible centre'));
+   for(const i of [0,1]){
+    const offset=i===0?actual.x:actual.y;
+    assert.ok(offset+actual.k*bounds[0][i]>=box[0][i]+28-1e-7,where+' clears overlays');
+    assert.ok(offset+actual.k*bounds[1][i]<=box[1][i]-28+1e-7,where+' fits inside visible region');
+   }
+   // Whole source geometry is independent of the currently split display.
+   if(!['Tokyo','Kanto','Hokkaido'].includes(button.dataset.area)){
+    const expected=run("{const f=selectionGeometry(selection),land=mainLand(f);d3.geoPath(mapFrame.projection).bounds(land.geometry.coordinates.length?land:f)}");
+    assert.deepEqual(JSON.parse(JSON.stringify(bounds)),JSON.parse(JSON.stringify(expected)),where+' unsplit source bounds');
+   }
+  }
+ }
+ assert.equal(flights,0);
+ // A lazy geometry completion may rebuild the SVG after arrival. Keep the
+ // same quick button node and its focus, then allow the same button to re-fit.
+ const button=document.querySelector('#quick-areas button');button.focus();run('renderMap()');
+ assert.equal(document.activeElement,button);assert.equal(button.isConnected,true);
+ run("d3.select('#map').call(zoom.transform,d3.zoomIdentity.scale(60))");button.click();
+ for(const key of ['k','x','y'])assert.equal(run('zoomState')[key],fit[key]);
+ assert.equal(run('selection.whole'),true);assert.equal(document.activeElement,button);
+ run('closeDetails()');
+});
+
+test('Part P: quick-jump flights from Shinjuku at 6000% have no detour, monotonic scale and exact arrival',async()=>{
+ const {document,context,run}=await app();
+ await run('Promise.all([ensureRings(),ensureSubprefectures(),ensureLakes()])');
+ quickJumpLayout(document,1280,900);
+ let time=0,next,from,target,fit,finished,frames;
+ context.fitData=(...args)=>(fit=mapLayout.fitData(...args));
+ context.animateCamera=(a,b,apply,options)=>{
+  from=a;target=b;frames=[];finished=false;
+  return mapLayout.animateCamera(a,b,v=>{apply(v);frames.push(run('({...zoomState})'))},{...options,now:()=>time,schedule:f=>(next=f,1),cancel:()=>next=null,onEnd:()=>{finished=true;options.onEnd()}});
+ };
+ for(const view of ['prefecture','region','metro_area']){
+  run(`closeDetails();view='${view}';update();selectArea('Shinjuku','Tokyo','ward','13104');{const p=mapFrame.projection([139.7,35.69]);d3.select('#map').call(zoom.transform,d3.zoomIdentity.translate(640-p[0]*60,450-p[1]*60).scale(60))}`);
+  const area=view==='prefecture'?'Fukuoka':view==='region'?'Kyushu-Okinawa':run("names.metros.find(m=>m.id==='fukuoka-kitakyushu').en");
+  const button=[...document.querySelectorAll('#quick-areas button')].find(b=>b.dataset.area===area);
+  button.focus();time=0;button.click();assert.equal(run('cameraFlying'),true);
+  for(const key of ['k','x','y'])assert.equal(target[key],fit[key],view+' constrained target equals fit');
+  const centre=v=>[(640-v.x)/v.k,(450-v.y)/v.k],c0=centre(from),c1=centre(target);
+  for(time=16;time<=1008&&!finished;time+=16){const tick=next;next=null;tick()}
+  assert.ok(finished);assert.ok(frames.length>=21&&frames.length<=57);
+  let previous=from.k;
+  for(const v of frames){
+   centre(v).forEach((p,i)=>assert.ok(p>=Math.min(c0[i],c1[i])-1e-8&&p<=Math.max(c0[i],c1[i])+1e-8,view+' no detour'));
+   assert.ok(v.k<=previous+1e-8,view+' monotonic zoom out');previous=v.k;
+  }
+  for(const key of ['k','x','y'])assert.equal(frames.at(-1)[key],target[key]);
+  assert.equal(run('selection.whole'),true);assert.equal(run('selection.name'),area);
+  assert.equal(document.activeElement,button);
+  button.click();assert.equal(run('selection.name'),area,'repeat keeps selection');
+  run('stopCamera();closeDetails()');
+ }
+});
+
+test('Part P: quick-jump and title-link fits share whole geometry with Tokyo far islands and Northern Territories excluded',async()=>{
+ const {document,context,run}=await app(2560,1440);
+ await run('Promise.all([ensureRings(),ensureSubprefectures(),ensureLakes()])');
+ const media=context.matchMedia;context.matchMedia=q=>q.includes('prefers-reduced-motion')?{matches:true}:media(q);
+ for(const [name,code] of [['Tokyo','13'],['Kanagawa','14'],['Osaka','27'],['Hokkaido','01']]){
+  run("closeDetails();view='prefecture';update();d3.select('#map').call(zoom.transform,d3.zoomIdentity)");
+  const button=document.querySelector(`#quick-areas [data-area="${name}"]`);button.focus();button.click();
+  const actual=run('JSON.stringify(zoomState)');
+  run(`selectWholeArea({view:'prefecture',name:'${name}',code:'${code}'})`);
+  assert.equal(run('JSON.stringify(zoomState)'),actual,name+' title-link parity');
+  if(['Tokyo','Kanagawa','Osaka'].includes(name)){
+   assert.ok(run('zoomState.k')>10,name+' may cross the split floor');
+   assert.equal(run('selection.whole'),true);assert.ok(run('visibleCities.size')>0);
+  }
+ }
+ const boxes=run(`(()=>{
+  const path=d3.geoPath(mapFrame.projection),tokyo=selectionFitGeometry({view:'prefecture',name:'Tokyo',code:'13'}),h=selectionFitGeometry({view:'prefecture',name:'Hokkaido',code:'01'});
+  const excluded=layerFeatures(topologies.prefectures,'islands').filter(f=>f.properties.prefecture==='01');
+  const source=topologies.prefectures.objects.areas.geometries.find(g=>g.properties.code==='01'),ids=new Set(topologies.prefectures.objects.islands.geometries.filter(g=>g.properties.prefecture==='01').flatMap(g=>g.arcs.flat(Infinity).map(a=>a<0?~a:a)));
+  const expected=topojson.feature(topologies.prefectures,{...source,arcs:source.arcs.filter(p=>!p.flat(Infinity).some(a=>ids.has(a<0?~a:a)))});
+  return {tokyo:d3.geoBounds(tokyo),h:path.bounds(h),expected:path.bounds(mainLand(expected)),og:d3.geoBounds(layerFeatures(topologies.prefectures,'islands').find(f=>f.properties.code==='13421')),n:excluded.length};
+ })()`);
+ assert.ok(boxes.tokyo[0][1]>35,'Tokyo fits the mainland, excluding Izu and Ogasawara');
+ assert.ok(boxes.og[0][1]<28,'Ogasawara is outside the Tokyo fit');
+ assert.equal(boxes.n,6);assert.deepEqual(boxes.h,boxes.expected,'all six Northern Territories villages excluded');
+ run('closeDetails()');
+});
+
 for(const [width,height] of [[1280,860],[2560,1440],[375,812]])test(`Part N: visible-child naming sweep, both directions and EN/JA at ${width}x${height}`,async()=>{
  const {document,run}=await app(width,height);await run('Promise.all([ensureRings(),ensureSubprefectures()])');
  document.querySelector('#map').getBoundingClientRect=()=>({left:0,top:0,width,height});
