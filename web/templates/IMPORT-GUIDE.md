@@ -40,7 +40,7 @@ The name you type appears in the page title.
 - **Sixteen core cities** can be drilled down to wards: Tokyo (23 special wards), Yokohama, Kawasaki, Sagamihara, Chiba, Saitama, Osaka, Sakai, Kobe, Kyoto, Nagoya, Fukuoka, Kitakyushu, Shizuoka, Hamamatsu (3 current wards), and Sapporo. Other cities keep municipality matching and metro membership without ward drill-down.
 - **Prefecture only:** counted in Prefecture and Region views. In Metro view, a wholly included prefecture goes to its metro; otherwise it stays in a per-prefecture “city not stated” bucket, included in the global total and shown in area details. Tokyo as a city means its 23 special wards; Tama municipalities use their own names.
 - **Remote / unstated locations:** `Remote`, `Japan`, `全国` and other non-specific values have no place on the map. Those postings are listed as **"no location"** and are excluded from the map counts (still counted in the total).
-- **Unrecognised cities** are reported as validation errors in the current clean-format upload. The mapping picker and saved mappings described below are planned for the raw-text importer.
+- **Unrecognised locations** don't stop loading: if a cell lists several places, the first one the atlas recognises is used; otherwise the posting is kept without a place on the map and the load report lists it. The mapping picker and saved mappings described below are planned for the raw-text importer.
 
 ## 3. Recommended basic columns
 

@@ -23,7 +23,7 @@ export const GUIDE = {
     groups: [
       ['Required', [
         ['title', 'Job title as posted. Data Analyst (Power BI), 大型ドライバー', 'Posting list in the area panel', 'The file is rejected'],
-        ['location', 'Work location as stated, any precision, English or Japanese. 東京都港区, Minato-ku, Tokyo, Osaka, 神奈川県横浜市西区. If several, the first one places the posting. Remote, Japan, 全国 have no place on the map.', 'The map: prefecture, region, metro area, wards of the 16 core cities', 'The file is rejected (unless prefecture or location_code is given)'],
+        ['location', 'Work location as stated, any precision, English or Japanese. 東京都港区, Minato-ku, Tokyo, Osaka, 神奈川県横浜市西区. If several, the first recognised one places the posting. Remote, Japan, 全国 and unrecognised places are kept but have no place on the map.', 'The map: prefecture, region, metro area, wards of the 16 core cities', 'The file is rejected (unless prefecture or location_code is given)'],
       ]],
       ['Recommended', [
         ['id', 'Your own unique ID per posting', 'Duplicate check', 'Made from url, otherwise the row number'],
@@ -91,7 +91,7 @@ export const GUIDE = {
     groups: [
       ['必須', [
         ['title', '求人に記載の職種名。Data Analyst (Power BI)、大型ドライバー', 'エリアパネルの求人一覧', 'ファイルを読み込めません'],
-        ['location', '記載どおりの勤務地（精度・言語は問いません）。東京都港区、Minato-ku, Tokyo、Osaka、神奈川県横浜市西区。複数ある場合は最初のものを使います。Remote、Japan、全国は地図に配置しません。', '地図：都道府県、地方、都市圏、16市の区', 'ファイルを読み込めません（prefectureまたはlocation_codeがある場合を除く）'],
+        ['location', '記載どおりの勤務地（精度・言語は問いません）。東京都港区、Minato-ku, Tokyo、Osaka、神奈川県横浜市西区。複数ある場合は最初に特定できたものを使います。Remote、Japan、全国や特定できない勤務地の求人は残しますが、地図には配置しません。', '地図：都道府県、地方、都市圏、16市の区', 'ファイルを読み込めません（prefectureまたはlocation_codeがある場合を除く）'],
       ]],
       ['推奨', [
         ['id', '求人ごとの固有ID', '重複チェック', 'url、なければ行番号から作成'],

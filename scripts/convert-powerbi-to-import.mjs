@@ -132,8 +132,8 @@ const output=kept.map(p=>{
   for(const [k,ok] of [['seniority',['Junior','Mid','Senior','Manager+']],['education',['High school','Associate / vocational','Bachelor','Master','Doctorate','None required']],['work_model',['In-house','Client projects','Dispatch']]])assert(r[k]===''||ok.includes(r[k]),`Unexpected ${k} value: ${r[k]}`);
   return r;
 });
-const outDir=path.join(root,'data/clean/import'); fs.mkdirSync(outDir,{recursive:true});
-const outputPath=path.join(outDir,'powerbi-postings.csv');
+const outDir=path.join(root,'datasets'); fs.mkdirSync(outDir,{recursive:true});
+const outputPath=path.join(outDir,'powerbi.csv');
 fs.writeFileSync(outputPath,'\uFEFF'+ctx.Papa.unparse({fields:headers,data:output.map(r=>headers.map(h=>r[h]??''))},{newline:'\r\n'})+'\r\n','utf8');
 const bytes=fs.readFileSync(outputPath); assert.equal(bytes.subarray(0,3).toString('hex'),'efbbbf');
 const decoded=csv(bytes.toString('utf8')); assert.equal(decoded.rows.length,kept.length); assert.deepEqual([...decoded.fields],headers);
@@ -191,7 +191,7 @@ const counts={Must:0,Welcome:0};for(const p of kept)for(const kind of ['Must','W
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 const report=`# Power BI conversion report
 
-Run offline with \`node scripts/convert-powerbi-to-import.mjs\`. Only this converter and files under data/clean/import are written. No network or commits. Source rows and exception details stay in this ignored directory.
+Run offline with \`node scripts/convert-powerbi-to-import.mjs\`. Only datasets/powerbi.csv and datasets/powerbi-conversion-report.md are written. No network or commits. Source rows and exception details stay in this ignored directory.
 
 ## Counts and exclusions
 
@@ -266,6 +266,6 @@ SHA-256 location-index.json: ${hash(read('scripts/web-cache/location-index.json'
 
 SHA-256 output CSV: ${hash(bytes)}
 `;
-fs.writeFileSync(path.join(outDir,'CONVERSION-REPORT.md'),report,'utf8');
+fs.writeFileSync(path.join(outDir,'powerbi-conversion-report.md'),report,'utf8');
 // Log aggregate counts only. Individual rows belong exclusively in ignored data.
 console.log(JSON.stringify({postings:postings.length,skills:skills.length,excluded:excluded.length,output:output.length,skillsOutput:counts,mismatches:mismatch},null,2));

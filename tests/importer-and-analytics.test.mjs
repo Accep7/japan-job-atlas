@@ -41,6 +41,7 @@ const geography = createGeography(lookup, names, remainders);
 
 test('built-in synthetic demo-sales.csv imports cleanly with all 400 rows and 47 prefectures', () => {
   const csv = readText('web/data/demo-sales.csv');
+  assert.equal(csv, readText('datasets/sales-demo.csv'), 'the app copy matches datasets/sales-demo.csv');
   const result = importSingleCsv(csv, geography, Papa);
 
   assert.deepEqual(result.errors, []);
@@ -193,7 +194,26 @@ test('salary rules: single amounts, lower bounds, numeric columns in yen or mill
   assert.deepEqual(salaries(['A,Tokyo,時給1500円（月額（換算額）25万円）,,']), [[3, 3]]);
   const hourly = importSingleCsv('title,location,salary\nA,Tokyo,時給1500円\nB,Tokyo,a lot', geography, Papa);
   assert.deepEqual(hourly.postings.map((p) => p.salary_min_m), [null, null]);
-  assert.deepEqual(hourly.report.unparsed, { salary: 1, hourly: 1, workStyle: 0 });
+  assert.deepEqual(hourly.report.unparsed, { salary: 1, hourly: 1, workStyle: 0, location: 0 });
+  // Yen amounts with one thousands separator (Hello Work style).
+  assert.deepEqual(salaries(['A,Tokyo,"月給 230,000円〜250,000円",,']), [[2.76, 3]]);
+  assert.deepEqual(salaries(['A,Tokyo,"年収 4,000,000円",,']), [[4, 4]]);
+});
+
+test('unrecognised locations do not block loading: other listed places are tried, else the posting is kept unplaced', () => {
+  const r = importSingleCsv(
+    ['id,title,location', '1,A,"Japan\nTokyo"', '2,B,担当エリア:九州全域/自宅からの直行直帰', '3,C,47都道府県で在宅勤務可能', '4,D,大阪府大阪市北区'].join('\n'),
+    geography,
+    Papa
+  );
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.postings.length, 4);
+  assert.equal(r.postings[0].prefecture, 'Tokyo');
+  assert.equal(r.postings[3].location_code, '27127');
+  assert.equal(r.report.unparsed.location, 2);
+  assert.deepEqual(r.warnings.filter((w) => w.reason === 'unknown-location').map((w) => w.row), [3, 4]);
+  // An invalid explicit code still stops loading.
+  assert.ok(importSingleCsv('title,location_code\nA,99999', geography, Papa).errors.length > 0);
 });
 
 test('analytics: skill thresholds, medians, salary ordering, source stats, and filters', () => {

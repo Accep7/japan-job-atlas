@@ -603,8 +603,8 @@ function uploadReport(result, saved) {
     parts.push(t('excludedReport', { partTime: excluded.partTime, freelance: excluded.freelance }));
   }
   if (ignoredColumns.length) parts.push(t('ignoredColumnsReport', { list: ignoredColumns.join(', ') }));
-  if (unparsed.salary || unparsed.hourly || unparsed.workStyle) {
-    parts.push(t('unparsedReport', { salary: unparsed.salary, hourly: unparsed.hourly, workStyle: unparsed.workStyle }));
+  if (unparsed.salary || unparsed.hourly || unparsed.workStyle || unparsed.location) {
+    parts.push(t('unparsedReport', { ...unparsed }));
   }
   parts.push(t(saved ? 'savedNote' : 'notSavedNote'));
   return parts.join(' ');
@@ -640,7 +640,8 @@ async function handleImport(file) {
 
   statusEl.textContent = uploadReport(result, saved);
   for (const w of result.warnings.slice(0, MAX_LISTED_ISSUES)) {
-    errorsEl.append(el('p', { class: 'muted', text: t('locationWarning', { row: w.row, value: w.value }) }));
+    const key = w.reason === 'unknown-location' ? 'unknownLocationWarning' : 'locationWarning';
+    errorsEl.append(el('p', { class: 'muted', text: t(key, { row: w.row, value: w.value }) }));
   }
   return true;
 }

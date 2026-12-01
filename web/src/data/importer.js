@@ -78,9 +78,9 @@ export function parseSalary(rawText) {
   }
 
   // Match raw yen figures (at least 5 digits / >= 10,000 JPY, e.g. "4,000,000-6,000,000 JPY").
-  const yenMatches = [...primaryText.matchAll(/(\d{1,3}(?:,\d{3}){2,}|\d{5,})/g)].map((m) =>
-    Number(m[1].replaceAll(',', ''))
-  );
+  const yenMatches = [...primaryText.matchAll(/(\d{1,3}(?:,\d{3})+|\d{5,})/g)]
+    .map((m) => Number(m[1].replaceAll(',', '')))
+    .filter((n) => n >= 10_000);
   if (yenMatches.length) {
     const lo = Number(((yenMatches[0] * multiplier) / 1_000_000).toFixed(2));
     const hi = yenMatches[1] != null ? Number(((yenMatches[1] * multiplier) / 1_000_000).toFixed(2)) : null;
@@ -299,7 +299,7 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
     rowsRead: 0,
     excluded: { partTime: 0, freelance: 0 },
     ignoredColumns: [],
-    unparsed: { salary: 0, hourly: 0, workStyle: 0 },
+    unparsed: { salary: 0, hourly: 0, workStyle: 0, location: 0 },
   };
   const empty = { errors, warnings, bestGuessMatches, postings: [], skills: [], ignoredRawColumns: 0, report };
 
@@ -398,8 +398,30 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
       location_code: get(rawRow, 'location_code') || null,
     };
 
-    const resolved = resolvePostingLocations(locationInput, geography);
-    for (const message of resolved.errors) {
+    let resolved = resolvePostingLocations(locationInput, geography);
+    const isUnknownPlace = (message) => /^Unknown (?:actual |assumed )?city: /.test(message);
+    if (resolved.errors.some(isUnknownPlace) && locationInput.location) {
+      const parts = locationInput.location.split(/\r?\n|\/|／|又は|、|;|・/).map((part) => part.trim()).filter(Boolean);
+      for (const part of parts.length > 1 ? parts : []) {
+        const attempt = resolvePostingLocations({ ...locationInput, location: part }, geography);
+        if (!attempt.errors.length && attempt.posting.location_code) {
+          resolved = attempt;
+          break;
+        }
+      }
+    }
+    const unknownPlaces = resolved.errors.filter(isUnknownPlace);
+    if (unknownPlaces.length) {
+      report.unparsed.location += 1;
+      warnings.push({
+        field: 'location',
+        value: unknownPlaces[0].replace(/^Unknown (?:actual |assumed )?city: /, ''),
+        reason: 'unknown-location',
+        file: 'postings',
+        row: rowNum,
+      });
+    }
+    for (const message of resolved.errors.filter((m) => !isUnknownPlace(m))) {
       errors.push({ file: 'postings', row: rowNum, message });
     }
     if (resolved.bestGuess) bestGuessMatches += 1;
