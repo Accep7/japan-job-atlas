@@ -153,7 +153,32 @@ Occupation surveys ignore these two columns.
   - values read as not stated (salaries the atlas could not read, hourly or daily pay, work-style wording).
 - Filters and charts for columns you did not provide are hidden.
 - **Clear my data** asks first, with three choices: **Yes** (remove your file and show the original dataset again), **Cancel**, or **Upload another dataset** (opens this dialog on the Column guide tab).
-- *Planned:* an **unmapped values** step, per column: each value with its count and a dropdown of allowed values (or "leave as not stated"), a prefecture/ward picker for locations, and **Save / Load mapping** to reuse choices.
+- *Planned:* the **review values** step below.
+
+### 8.1 Review values (*Planned*, design agreed 2026-12-01)
+
+**When it opens**
+- Only when a file has values the atlas could not read: the review opens before the map switches. **Load anyway** skips it, leaving those values as not stated.
+- Files with nothing unreadable load straight away.
+- **Review values** in the Upload tab reopens it for the loaded dataset. Every choice is editable there, including auto-applied ones, and saving re-applies them to the map.
+
+**What it covers** (one section per column, most frequent values first, 20 shown with **Show all**, a search box, and **Set the rest to not stated** per section)
+- **Fixed categories:** `work_style`, `employment_type`, `jp_level` / `en_level`, `company_origin`, `employment_source`, `transfer_risk`, `seniority`, `education`, `work_model`. A dropdown of the allowed values, or *not stated*.
+- **Location:** unrecognised places, plus ambiguous ones such as bare `Kita-ku`, which list their candidate places. Pick a prefecture, then optionally a municipality, or a ward for the 16 core cities, with type-to-search in EN/JA, or choose *no place on the map*.
+- **Salary:** min/max boxes with a per-value unit switch: yearly (million yen) or monthly (10,000 yen ×12).
+  - **Hourly or daily pay:** an opt-in conversion with editable assumptions shown on screen (8 h/day, 20 days/month, ×12). The default stays *not stated*.
+- **Experience:** a minimum-years box.
+- Your own categories (`role_family`, `industry`) and skills are not part of the review. They are used as written.
+
+**How choices work**
+- Each choice maps one exact value, after width and case folding. There are no "contains" rules.
+- **Remembered:** choices are saved in this browser and apply to every future upload, whatever the survey. The load report says how many values were filled from saved choices, with a link to review or undo them.
+- **Save mapping / Load mapping:** a CSV with `column, original value, mapped value` (locations as code + name), editable in Excel, to move choices between computers or share them.
+- **Clear my data** gets an unticked *Also forget my saved value choices* box.
+
+**Fewer values to review**
+- Generic wording from the atlas's own cleaning dictionaries becomes built-in parser rules, with tests. Examples: 在宅勤務可, ビジネス会話レベル, 正社員（試用期間あり）.
+- Nothing tied to specific postings or employers is copied.
 
 ## 9. Atlas's own clean columns (advanced)
 
