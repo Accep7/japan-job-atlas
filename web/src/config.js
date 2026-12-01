@@ -17,6 +17,9 @@ export const MAX_ZOOM = 80;
 export const WARD_SPLIT_ZOOM = 25;
 // Relative to the retained fit projection, matching the zoom readout (10 = 1000%).
 export const SPLIT_FLOOR_ZOOM = 10;
+
+// After the last wheel tick, wait this long before the full map redraw (labels, borders).
+export const SETTLE_AFTER_WHEEL_MS = 200;
 // Municipality belts around core cities: 0 = merged, 1 = immediate neighbours, 2 = both rings.
 export const SPLIT_RINGS = 1;
 // Maximum posting cards rendered per page in the Area Insights panel.

@@ -234,20 +234,61 @@ export function buildBorderTopology(topologies, names, cache) {
   return result;
 }
 
-/**
- * Build a GeoJSON MultiLineString mesh from arc IDs while removing coincident excluded segments.
- */
-export function arcMesh(topo, ids, excluded = new Set(), topojsonLib = globalThis.topojson) {
-  const toMesh = (refs) => topojsonLib.mesh(topo, { type: 'MultiLineString', arcs: [...refs].map((a) => [a]) });
-  const result = toMesh(ids);
-  if (!excluded.size) return result;
+// The excluded sets (coastline, prefecture and city-outline arcs) repeat across map redraws, and
+// rebuilding their edge set from thousands of coast arcs was most of the cost of a redraw after
+// zooming. Keep the last few per topology, keyed by an order-independent signature of the arc IDs.
+const forbiddenCache = new WeakMap();
+const FORBIDDEN_CACHE_SIZE = 16;
 
+function arcSetSignature(ids) {
+  let sum = 0;
+  let mix = 0;
+  for (const id of ids) {
+    const h = Math.imul((id | 0) ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
+    sum = (sum + h) >>> 0;
+    mix ^= Math.imul(h, 0xc2b2ae35) >>> 0;
+  }
+  return `${ids.size}:${sum}:${mix >>> 0}`;
+}
+
+function forbiddenEdges(topo, excluded, toMesh) {
+  let cache = forbiddenCache.get(topo);
+  if (!cache) {
+    cache = new Map();
+    forbiddenCache.set(topo, cache);
+  }
+  const key = arcSetSignature(excluded);
+  const hit = cache.get(key);
+  if (hit) {
+    cache.delete(key);
+    cache.set(key, hit);
+    return hit;
+  }
   const forbidden = new Set();
   for (const line of toMesh(excluded).coordinates) {
     for (let i = 1; i < line.length; i++) {
       forbidden.add(edgeKey(line[i - 1], line[i]));
     }
   }
+  cache.set(key, forbidden);
+  if (cache.size > FORBIDDEN_CACHE_SIZE) cache.delete(cache.keys().next().value);
+  return forbidden;
+}
+
+/**
+ * Build a GeoJSON MultiLineString mesh from arc IDs while removing coincident excluded segments.
+ * `excluded` is a Set of arc IDs, or an array of Sets whose union is excluded. Passing the fixed parts
+ * (coastline, prefecture borders) as their own Sets lets their edge sets stay cached, so only the
+ * small changing part is rebuilt when the map splits further.
+ */
+export function arcMesh(topo, ids, excluded = new Set(), topojsonLib = globalThis.topojson) {
+  const toMesh = (refs) => topojsonLib.mesh(topo, { type: 'MultiLineString', arcs: [...refs].map((a) => [a]) });
+  const result = toMesh(ids);
+  const parts = (Array.isArray(excluded) ? excluded : [excluded]).filter((part) => part.size);
+  if (!parts.length) return result;
+
+  const forbiddenSets = parts.map((part) => forbiddenEdges(topo, part, toMesh));
+  const forbidden = { has: (key) => forbiddenSets.some((set) => set.has(key)) };
 
   const coordinates = [];
   for (const line of result.coordinates) {

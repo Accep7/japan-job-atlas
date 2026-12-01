@@ -9,6 +9,7 @@ import {
   GHOST_LAYOUT,
   MAX_ZOOM,
   PAN_BORDER,
+  SETTLE_AFTER_WHEEL_MS,
   SPLIT_FLOOR_ZOOM,
   SPLIT_RINGS,
   WARD_SPLIT_ZOOM,
@@ -850,6 +851,17 @@ export function createMapController({
 
     const proj = mapFrame.projection;
     const path = d3.geoPath(proj);
+    // Projected bounds per feature object. The projection is fixed for this map frame, so a feature's
+    // bounds never change; recomputing them for every area on each redraw cost ~60 ms after zooming.
+    mapFrame.boundsCache ??= new WeakMap();
+    const boundsOf = (feature) => {
+      let bounds = mapFrame.boundsCache.get(feature);
+      if (!bounds) {
+        bounds = path.bounds(feature);
+        mapFrame.boundsCache.set(feature, bounds);
+      }
+      return bounds;
+    };
 
     // Optional `?debug=border` overlay.
     const debugBorder = new URL(document.URL || 'http://localhost/').searchParams.get('debug') === 'border';
@@ -1906,7 +1918,8 @@ export function createMapController({
         const visibleCityIds = new Set(
           semantic.filter((s) => visibleCities.has(s.code)).flatMap((s) => [...s.displayBorderIds])
         );
-        const prefExcluded = new Set([...exteriorIds, ...visibleCityIds]);
+        // Excluded arcs as parts: the fixed coastline stays cached in arcMesh; only city outlines change.
+        const prefExcluded = [exteriorIds, visibleCityIds];
 
         if (prefectureBorder) {
           const prefMesh = arcMesh(bt, new Set([...prefectureIds].filter((a) => !visibleCityIds.has(a))), prefExcluded);
@@ -1921,11 +1934,15 @@ export function createMapController({
         }
 
         const municipalExcluded = new Set([...prefectureIds, ...exteriorIds, ...visibleCityIds]);
+        const wardCityArcs = new Set();
         const selectedGeoms = [];
         for (const c of state.names.cities) {
           if (visibleCities.wards.has(c.code) || state.drill === c.en) {
             const cityGeom = expandedCities.get(c.code) || bt.objects.cities.geometries.find((g) => g.id === c.code);
-            for (const a of arcIds(cityGeom)) municipalExcluded.add(a);
+            for (const a of arcIds(cityGeom)) {
+              municipalExcluded.add(a);
+              wardCityArcs.add(a);
+            }
             selectedGeoms.push(
               ...bt.objects.wards.geometries
                 .filter((g) => c.ward_codes.includes(g.id))
@@ -1953,7 +1970,7 @@ export function createMapController({
             if (count > 1 && !municipalExcluded.has(a)) municipalIds.add(a);
           }
         }
-        const muniMesh = arcMesh(bt, municipalIds, municipalExcluded);
+        const muniMesh = arcMesh(bt, municipalIds, [prefectureIds, exteriorIds, visibleCityIds, wardCityArcs]);
         muniBorderSegments = buildBorderSegments(muniMesh);
         municipalBorder.datum(muniMesh).attr('data-arc-count', municipalIds.size);
 
@@ -2015,11 +2032,11 @@ export function createMapController({
             }
             item.labelFeature = remFeature;
             item.point = null;
-            item.bounds = path.bounds(remFeature);
+            item.bounds = boundsOf(remFeature);
           } else {
             delete item.labelFeature;
             item.point = null;
-            item.bounds = path.bounds(item.f);
+            item.bounds = boundsOf(item.f);
           }
 
           const n = counts[state.drill ? item.code : item.name] || 0;
@@ -2062,7 +2079,7 @@ export function createMapController({
             }
             const subFeature = mapFrame.subRemainders.get(subKey);
             item.point = null;
-            item.bounds = path.bounds(subFeature);
+            item.bounds = boundsOf(subFeature);
             item.labelFeature = subFeature;
           }
         }
@@ -2907,7 +2924,9 @@ export function createMapController({
               if (!cameraFlying && !springing && !pointerDragging && needsSettleCommit()) {
                 commitMapTransform(zoomState, { redrawLabels: true });
               }
-            }, 120);
+              // Wait until the wheel has really paused: notches during a fast zoom come ~100–150 ms apart,
+              // and a redraw between them made zooming stutter.
+            }, SETTLE_AFTER_WHEEL_MS);
           }
         } else {
           commitMapTransform(zoomState, { redrawLabels: true });

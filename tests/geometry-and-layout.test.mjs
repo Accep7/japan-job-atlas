@@ -17,7 +17,7 @@ import {
   labelAnchor,
   prefectureBaseline,
 } from '../web/src/geo/polygon.js';
-import { fitGeometry, layerFeatures, mainLand, subtractAreas } from '../web/src/geo/topology.js';
+import { arcMesh, fitGeometry, layerFeatures, mainLand, subtractAreas } from '../web/src/geo/topology.js';
 import {
   darkRamp,
   labelInk,
@@ -317,4 +317,20 @@ test('Part P: quick-jump fit geometry drops far islands, fitData allows a minZoo
   assert.ok(Math.hypot(a.x, a.y) < 10, 'pinned near the country fit');
   assert.ok(Math.hypot(camera.x, camera.y) > 100, 'the test camera is far from the country fit');
   assert.ok(Math.hypot(b.x - camera.x, b.y - camera.y) < 1e-6);
+});
+
+test('arcMesh: excluded arcs given as parts give the same mesh as one merged set, also from the cache', () => {
+  const arcIdsOf = (g) => new Set(g.arcs.flat(Infinity).map((a) => (a < 0 ? ~a : a)));
+  const prefs = mainTopo.objects.prefectures.geometries;
+  const tokyo = arcIdsOf(prefs.find((g) => g.properties.code === '13'));
+  const kanagawa = arcIdsOf(prefs.find((g) => g.properties.code === '14'));
+  const saitama = arcIdsOf(prefs.find((g) => g.properties.code === '11'));
+  const ids = new Set([...tokyo, ...kanagawa]);
+  const merged = new Set([...saitama, ...[...kanagawa].slice(0, 5)]);
+  const parts = [saitama, new Set([...kanagawa].slice(0, 5))];
+  const expected = arcMesh(mainTopo, ids, merged, topojson);
+  assert.deepEqual(arcMesh(mainTopo, ids, parts, topojson), expected);
+  assert.deepEqual(arcMesh(mainTopo, ids, parts, topojson), expected, 'second call is served from the cache');
+  assert.deepEqual(arcMesh(mainTopo, ids, [], topojson), arcMesh(mainTopo, ids, new Set(), topojson));
+  assert.ok(expected.coordinates.length > 0);
 });
