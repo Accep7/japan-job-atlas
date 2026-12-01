@@ -40,8 +40,8 @@ All tests run on a clean clone with zero external dependencies and no private da
 - `web/styles/main.css` — Layered modern CSS (`@layer`, `light-dark()`, responsive desktop/mobile sheets)
 - `web/src/config.js`, `state.js`, `i18n.js` — Configuration, state store, bilingual EN/JA dictionary
 - `web/src/data/` — Japanese JIS geography resolver (`geography.js`), filtering/aggregations (`analytics.js`), single & dual CSV importers (`importer.js`)
-- `web/src/geo/` — Pole of inaccessibility with binary max-heap & curved watermark baselines (`polygon.js`), Catmull-Rom pan constraints (`pan-border.js`), TopoJSON arc-mesh & polygon subtraction (`topology.js`)
-- `web/src/map/` — Color palettes (`colors.js`), label collision engine (`layout.js`), D3 map controller (`map-controller.js`)
+- `web/src/geo/` — Pole of inaccessibility with binary max-heap & curved watermark baselines (`polygon.js`), TopoJSON arc-mesh & polygon subtraction (`topology.js`)
+- `web/src/map/` — Color palettes (`colors.js`), label collision engine (`layout.js`), camera limits and motion (`camera.js`), D3 map controller (`map-controller.js`)
 - `web/src/ui/` — Safe DOM helpers (`dom.js`), filter sidebar (`filters.js`), area insights (`details.js`), modals (`dialogs.js`)
 - `web/geo/` — MLIT N03 2024 + 2015 Census shared-arc TopoJSON layers (lazy-loaded wards, rings, lakes, subprefectures)
 - `scripts/serve.mjs` — Dependency-free static preview server (`node scripts/serve.mjs [root=web] [port=8080]`)

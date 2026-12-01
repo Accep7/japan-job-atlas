@@ -2,15 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { AREA_GHOST_PRESET, GHOST_LAYOUT, PAN_BORDER } from '../web/src/config.js';
+import { AREA_GHOST_PRESET, GHOST_LAYOUT, PAN_LIMIT_MARGIN } from '../web/src/config.js';
 import {
-  minimumBorderRadius,
-  nearestBorder,
-  panBorder,
-  panConstraint,
+  glideToLand,
+  landIndex,
+  landInView,
+  panLimit,
+  panRect,
   rubberBand,
   springBack,
-} from '../web/src/geo/pan-border.js';
+} from '../web/src/map/camera.js';
 import {
   ghostGlyphLayout,
   insideRings,
@@ -54,8 +55,10 @@ const mainland = prefFeatures
 
 const viewport = countryLayout(1440, 900).viewport;
 const projection = d3.geoMercator().fitExtent(viewport, { type: 'FeatureCollection', features: mainland });
-const border = panBorder(PAN_BORDER, projection);
 const bounds = d3.geoPath(projection).bounds({ type: 'FeatureCollection', features: mainland });
+const rect = panRect(bounds, PAN_LIMIT_MARGIN);
+const land = landIndex(mainland.flatMap((f) => f.geometry.coordinates.map((poly) => poly[0].map(projection))));
+const inRect = (p, eps = 1e-6) => p[0] >= rect[0][0] - eps && p[0] <= rect[1][0] + eps && p[1] >= rect[0][1] - eps && p[1] <= rect[1][1] + eps;
 
 test('labelAnchor finds interior pole for concave C-shaped polygon and polygon with hole', () => {
   // Concave C-shape: centroid falls outside, pole of inaccessibility must lie inside.
@@ -74,32 +77,20 @@ test('labelAnchor finds interior pole for concave C-shaped polygon and polygon w
   assert.equal(insideRings(donutAnchor, donut, 5), true);
 });
 
-test('PAN_BORDER spline is a simple closed loop with >= 60 km ground curvature radius', () => {
-  const metric = d3.geoMercator().scale(6371).translate([0, 0]);
-  const ring = panBorder(PAN_BORDER, metric);
-  assert.deepEqual(ring[0], ring.at(-1));
-  const minGroundKm = minimumBorderRadius(ring) * Math.cos((46.1 * Math.PI) / 180);
-  assert.ok(minGroundKm >= 60, `Expected >= 60 km curvature floor, got ${minGroundKm}`);
-
-  // All 46 mainland prefecture anchors stay inside PAN_BORDER.
+test('the pan rectangle holds every mainland prefecture and leaves far-offshore points out', () => {
   for (const f of mainland) {
-    const primary = f.geometry.coordinates
-      .map((coordinates) => ({ type: 'Polygon', coordinates }))
-      .sort((a, b) => d3.geoArea(b) - d3.geoArea(a))[0];
-    const pt = d3.geoPath(projection).centroid(primary);
-    assert.equal(insideRings(pt, [border]), true, `${f.properties.en} anchor outside PAN_BORDER`);
+    const pt = d3.geoPath(projection).centroid(f);
+    assert.ok(inRect(pt), `${f.properties.en} centre outside the pan rectangle`);
   }
-
-  // Far-offshore points are outside PAN_BORDER.
-  for (const offshore of [[135, 40], [150, 35], [142.2, 27.1]]) {
-    assert.equal(insideRings(projection(offshore), [border]), false);
+  for (const offshore of [[150, 35], [142.2, 27.1], [125, 40]]) {
+    assert.ok(!inRect(projection(offshore)));
   }
 });
 
-test('panConstraint is idempotent, rubberBand is bounded, and springBack settles cleanly', () => {
+test('panLimit is idempotent and never jumps, rubberBand is bounded, and springBack settles cleanly', () => {
   const centre = [720, 450];
   const visible = () => [[0, 0], [1440, 900]];
-  const hard = panConstraint(border, viewport, { x: 0, y: 0 }, visible);
+  const hard = panLimit(rect, viewport, { x: 0, y: 0 }, visible);
   const camera = (p, k) => d3.zoomIdentity.translate(centre[0] - p[0] * k, centre[1] - p[1] * k).scale(k);
 
   for (const k of [1, 1.5, 2, 10, 32, 80]) {
@@ -107,13 +98,21 @@ test('panConstraint is idempotent, rubberBand is bounded, and springBack settles
       const clamped = hard(camera(p, k), null, bounds);
       const again = hard(clamped, null, bounds);
       assert.ok(Math.hypot(again.x - clamped.x, again.y - clamped.y) < 1e-6);
-      const pt = clamped.invert(centre);
-      const dist = Math.hypot(pt[0] - nearestBorder(pt, border)[0], pt[1] - nearestBorder(pt, border)[1]);
-      assert.ok(insideRings(pt, [border]) || dist < 1e-6);
+      if (k >= 2) assert.ok(inRect(clamped.invert(centre)));
     }
   }
 
-  const raw = camera(projection([142, 36.3]), 32).translate(-200 / 32, 200 / 32);
+  // Dragging along outside the limit (past the Boso peninsula, where the old coast-following
+  // wall had its pocket) moves the camera smoothly: no step is longer than the drag step.
+  let last = null;
+  for (let lon = 139.6; lon <= 141.2; lon += 0.02) {
+    const raw = camera(projection([lon, 29]), 32);
+    const clamped = hard(raw, null, bounds);
+    if (last) assert.ok(Math.hypot(clamped.x - last.clamped.x, clamped.y - last.clamped.y) <= Math.hypot(raw.x - last.raw.x, raw.y - last.raw.y) + 1e-6);
+    last = { raw, clamped };
+  }
+
+  const raw = camera(projection([149, 36.3]), 32).translate(-200 / 32, 200 / 32);
   const target = hard(raw, null, bounds);
   const soft = rubberBand(raw, target, visible());
   const overshoot = Math.hypot(soft.x - target.x, soft.y - target.y);
@@ -308,8 +307,8 @@ test('Part P: quick-jump fit geometry drops far islands, fitData allows a minZoo
 
   // At 100% the default constraint pins the camera to the country fit; selection fits do not.
   const visible = () => [[0, 0], [1440, 900]];
-  const pinned = panConstraint(border, viewport, { x: 0, y: 0 }, visible);
-  const free = panConstraint(border, viewport, { x: 0, y: 0 }, visible, { countryFit: false });
+  const pinned = panLimit(rect, viewport, { x: 0, y: 0 }, visible);
+  const free = panLimit(rect, viewport, { x: 0, y: 0 }, visible, { countryFit: false });
   const p = projection([130.5, 32.8]);
   const camera = d3.zoomIdentity.translate(720 - p[0], 450 - p[1]).scale(1);
   const a = pinned(camera, null, bounds);
@@ -333,4 +332,27 @@ test('arcMesh: excluded arcs given as parts give the same mesh as one merged set
   assert.deepEqual(arcMesh(mainTopo, ids, parts, topojson), expected, 'second call is served from the cache');
   assert.deepEqual(arcMesh(mainTopo, ids, [], topojson), arcMesh(mainTopo, ids, new Set(), topojson));
   assert.ok(expected.coordinates.length > 0);
+});
+
+test('glide back to land: only when the view shows no land, and it ends with the coast in view', () => {
+  const box = [[0, 0], [1440, 900]];
+  const camera = (lonLat, k) => {
+    const p = projection(lonLat);
+    return d3.zoomIdentity.translate(720 - p[0] * k, 450 - p[1] * k).scale(k);
+  };
+  const worldBox = (t) => [t.invert(box[0]), t.invert(box[1])];
+
+  // Over Tokyo, or deep inland where no coast is on screen: no glide.
+  assert.equal(glideToLand(land, camera([139.75, 35.68], 32), box), null);
+  assert.equal(glideToLand(land, camera([138.2, 36.2], 80), box), null);
+  assert.ok(landInView(land, worldBox(camera([138.2, 36.2], 80))));
+
+  // Open sea in the Sea of Japan at 3200%: glide to the nearest coast.
+  const lost = camera([133.5, 38.5], 32);
+  assert.ok(!landInView(land, worldBox(lost)));
+  const back = glideToLand(land, lost, box);
+  assert.ok(back);
+  assert.ok(landInView(land, worldBox(back)));
+  assert.equal(back.k, lost.k);
+  assert.equal(glideToLand(land, back, box), null, 'settled: no second glide');
 });

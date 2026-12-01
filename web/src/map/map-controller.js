@@ -7,8 +7,10 @@ import {
   AREA_GHOST_PRESET,
   CITY_GHOST_PRESET,
   GHOST_LAYOUT,
+  GLIDE_INSET,
+  GLIDE_MS,
   MAX_ZOOM,
-  PAN_BORDER,
+  PAN_LIMIT_MARGIN,
   SETTLE_AFTER_WHEEL_MS,
   SPLIT_FLOOR_ZOOM,
   SPLIT_RINGS,
@@ -31,11 +33,13 @@ import {
 } from '../data/geography.js';
 import {
   animateCamera,
-  panBorder,
-  panConstraint,
+  glideToLand,
+  landIndex,
+  panLimit,
+  panRect,
   rubberBand,
   springBack,
-} from '../geo/pan-border.js';
+} from './camera.js';
 import {
   ghostGlyphLayout,
   insideRings,
@@ -135,7 +139,6 @@ export function createMapController({
   let ringLoad = null;
   let subprefectureLoad = null;
   let lakeLoad = null;
-  let panBorderSketch = [];
 
   let mapFrame = null;
   let zoomState = d3.zoomIdentity;
@@ -169,10 +172,6 @@ export function createMapController({
 
   function setSeparateIslands(codes) {
     separateIslands = new Set(codes);
-  }
-
-  function setPanBorderSketch(points) {
-    panBorderSketch = points || [];
   }
 
   function getPartitionState() {
@@ -825,14 +824,17 @@ export function createMapController({
         .map(mainLand)
         .filter((f) => f.geometry.coordinates.length);
       const projection = d3.geoMercator().fitExtent(viewport, { type: 'FeatureCollection', features: country });
+      const bounds = d3.geoPath(projection).bounds({ type: 'FeatureCollection', features: country });
       mapFrame = {
         projection,
         width: W,
         height: H,
         initialWidth: W,
         initialHeight: H,
-        bounds: d3.geoPath(projection).bounds({ type: 'FeatureCollection', features: country }),
-        border: panBorder(PAN_BORDER, projection),
+        bounds,
+        panRect: panRect(bounds, PAN_LIMIT_MARGIN),
+        // Outer coastline of every mainland polygon, for the glide back to land.
+        land: landIndex(country.flatMap((f) => f.geometry.coordinates.map((poly) => poly[0].map(projection)))),
         labelAnchors: new Map(),
         ghostAreas: {},
         ghostBaselines: {},
@@ -862,24 +864,6 @@ export function createMapController({
       }
       return bounds;
     };
-
-    // Optional `?debug=border` overlay.
-    const debugBorder = new URL(document.URL || 'http://localhost/').searchParams.get('debug') === 'border';
-    const ringToSvgPath = (poly) => (poly.length ? `M${poly.map((p) => p.join(',')).join('L')}Z` : '');
-    if (debugBorder) {
-      if (panBorderSketch.length) {
-        content
-          .append('path')
-          .attr('class', 'pan-border-sketch')
-          .attr('d', ringToSvgPath(panBorder(panBorderSketch, proj)))
-          .attr('aria-hidden', 'true');
-      }
-      content
-        .append('path')
-        .attr('class', 'pan-border-debug')
-        .attr('d', ringToSvgPath(mapFrame.border))
-        .attr('aria-hidden', 'true');
-    }
 
     // Individual viewport-cullable lakes + fast 2D AABB index (replaces per-pointermove d3.geoContains).
     const lakes = getLakeFeatures();
@@ -1649,7 +1633,6 @@ export function createMapController({
       style.setProperty('--sw-8', (8 * inv).toFixed(5));
       style.setProperty('--city-dash', `${(8 * inv).toFixed(4)} ${(6 * inv).toFixed(4)}`);
       style.setProperty('--muni-dash', `${(2 * inv).toFixed(4)} ${(3 * inv).toFixed(4)}`);
-      style.setProperty('--debug-dash', `${(6 * inv).toFixed(4)} ${(5 * inv).toFixed(4)}`);
     };
 
     // Overscanned world-space bounding box for viewport culling.
@@ -2783,7 +2766,7 @@ export function createMapController({
       }
     };
 
-    // Pan constraint and D3 zoom setup (using direct calibrated PAN_BORDER).
+    // Pan limit (a rectangle around the mainland) and D3 zoom setup.
     const panViewport = countryLayout(W, H, { mobile, top: mobile ? (H < 500 ? 110 : 215) : 215, overlays }).viewport;
     const computeVisibleRect = () => {
       const stage = getStageRect();
@@ -2814,11 +2797,10 @@ export function createMapController({
     };
 
     const neutral = { x: (W - mapFrame.initialWidth) / 2, y: (H - mapFrame.initialHeight) / 2 };
-    const constrain = panConstraint(mapFrame.border, panViewport, neutral, getVisibleRect);
-    const dragConstrain = panConstraint(mapFrame.border, panViewport, neutral, getVisibleRect, { continuous: true });
+    const constrain = panLimit(mapFrame.panRect, panViewport, neutral, getVisibleRect);
     // Explicit area fits may need less than 100% in the narrow space between a mobile
-    // header and sheet: keep the offshore wall, without the country-fit pin.
-    const constrainSelection = panConstraint(mapFrame.border, panViewport, { x: 0, y: 0 }, getVisibleRect, {
+    // header and sheet: keep the pan limit, without the country-fit pin.
+    const constrainSelection = panLimit(mapFrame.panRect, panViewport, { x: 0, y: 0 }, getVisibleRect, {
       countryFit: false,
     });
 
@@ -2835,8 +2817,11 @@ export function createMapController({
       pointerDragging = false;
       mapGestureActive = false;
       stopSpring();
-      const target = gestureTarget || hardClamp(zoomState);
+      let target = gestureTarget || hardClamp(zoomState);
       gestureTarget = null;
+      // Only sea in view: glide back until the nearest coast is well inside the visible box.
+      const glide = glideToLand(mapFrame.land, target, getVisibleRect(), { inset: GLIDE_INSET });
+      if (glide) target = hardClamp(glide);
       if (Math.hypot(target.x - zoomState.x, target.y - zoomState.y) < 1e-6) return false;
 
       const applySpring = (tr) => {
@@ -2851,6 +2836,7 @@ export function createMapController({
       }
       viewportNode.classList.add('is-moving');
       stopSpring = springBack(zoomState, target, applySpring, {
+        duration: glide ? GLIDE_MS : undefined,
         onEnd: () => {
           stopSpring = () => {};
           if (!cameraFlying && !mapGestureActive) {
@@ -2878,12 +2864,11 @@ export function createMapController({
         stopSpring();
         gesture = Boolean(event.sourceEvent);
         gestureTarget = null;
-        dragConstrain.reset();
       })
       .on('zoom', (event) => {
         lastMapMotion = Date.now();
         if (gesture && event.sourceEvent) {
-          gestureTarget = dragConstrain(event.transform, null, mapFrame.bounds);
+          gestureTarget = hardClamp(event.transform);
         }
         const bounded =
           restoring || springing || cameraApplying
@@ -3066,7 +3051,6 @@ export function createMapController({
     stopCamera: () => stopCamera(),
     syncSelectionHighlight,
     setSeparateIslands,
-    setPanBorderSketch,
     setQuickChipsUpdater: (fn) => {
       updateQuickChipsImpl = fn;
     },

@@ -80,7 +80,6 @@ for (const [file, limit] of [['metro-areas.topo.json', 1_200_000], ...manifest.w
 }
 const ringEntry = manifest.rings;
 assert.ok(!ringEntry.municipalities, 'Ring lists stay in the lazy topology');
-assert.ok(!firstLoad.includes('geo/pan-border-sketch.json'), 'Debug trace stays lazy');
 const ringFile = path.join(root, 'geo', ringEntry.url);
 const lazyRingBytes = fs.statSync(ringFile).size;
 assert.ok(lazyRingBytes < 750_000, 'Lazy rings resource exceeds its budget');

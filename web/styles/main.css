@@ -771,19 +771,6 @@
     stroke-opacity: 0.85;
   }
 
-  .pan-border-sketch,
-  .pan-border-debug {
-    fill: none;
-    stroke: #ff3030;
-    stroke-width: var(--sw-1, 1);
-    pointer-events: none;
-  }
-
-  .pan-border-sketch {
-    stroke-opacity: 0.3;
-    stroke-dasharray: var(--debug-dash, 6 5);
-  }
-
   .semantic-wards > g,
   .prefecture-context {
     transition: opacity 200ms ease;

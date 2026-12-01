@@ -1095,9 +1095,6 @@ async function init() {
     topologies.lakes = lakesTopo;
 
     map.setSeparateIslands(mainTopo.objects.islands.geometries.map((g) => g.id || g.properties.code));
-    if (new URL(document.URL).searchParams.get('debug') === 'border') {
-      map.setPanBorderSketch(await loadJson('geo/pan-border-sketch.json'));
-    }
 
     names.wards = municipalitiesLookup.municipalities
       .filter((m) => m.parent_city)
