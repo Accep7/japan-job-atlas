@@ -5,7 +5,8 @@ import { APP_NAME, DEFAULT_SUBJECT, POSTINGS_PAGE_SIZE } from './config.js';
 import { filterPostings, groupCounts, sourceStats } from './data/analytics.js';
 import { createGeography, quickAreaNames } from './data/geography.js';
 import { importSingleCsv } from './data/importer.js';
-import { clearUpload, loadUpload, saveUpload } from './data/upload-store.js';
+import { clearMappings, clearUpload, loadMappings, loadUpload, saveMappings, saveUpload } from './data/upload-store.js';
+import { csvToMappings, mappingIndex, mappingKey, mappingsToCsv, mergeMappings, placeLabel } from './data/value-review.js';
 import { createTranslator, formatUploadError, translateCategory } from './i18n.js';
 import { createMapController } from './map/map-controller.js';
 import { createAppState, createDefaultFilters, storage } from './state.js';
@@ -15,6 +16,7 @@ import { buildAboutDialog, syncUploadFileNames, wireDialogLightDismiss, wireUplo
 import { el, qs, qsa } from './ui/dom.js';
 import { buildFilterControls, updateFilterSummary } from './ui/filters.js';
 import { renderImportGuide } from './ui/import-guide.js';
+import { openReviewDialog } from './ui/review-dialog.js';
 
 const state = createAppState();
 const topologies = {};
@@ -25,6 +27,7 @@ let demoMetaSnapshot = null;
 let selectUploadTab = () => {};
 let promptForm = null;
 let dialogLang = null;
+let savedMappings = [];
 
 const isMobile = () => matchMedia('(max-width: 760px)').matches;
 
@@ -542,6 +545,8 @@ function syncStaticText() {
   });
   buildAboutDialog({ state, t });
   qs('#clear-data').hidden = !state.localSource;
+  qs('#review-values').hidden = !state.localSource;
+  syncChoicesLine();
   if (dialogLang !== state.lang) {
     dialogLang = state.lang;
     renderImportGuide(qs('#guide-content'), state.lang);
@@ -576,13 +581,15 @@ async function loadDemoDataset(preloadedCsv = null) {
   state.drill = null;
 }
 
-// Load an uploaded CSV ({ text, name, subject, savedAt }) into the map. Returns the importer result;
-// state is unchanged when the result has errors.
-async function applyUpload(upload) {
-  const uploadGeo = await getFullGeography();
-  const result = importSingleCsv(upload.text, uploadGeo, Papa);
-  if (result.errors.length) return result;
-  state.geography = uploadGeo;
+// Import an uploaded CSV text with the saved value choices applied.
+async function importUpload(upload) {
+  const geography = await getFullGeography();
+  return { geography, result: importSingleCsv(upload.text, geography, Papa, { mappings: savedMappings }) };
+}
+
+// Put an imported upload on the map (state only).
+function commitUpload(upload, result, geography) {
+  state.geography = geography;
   state.ignoredRawColumns = result.ignoredRawColumns;
   state.postings = result.postings;
   state.skills = result.skills;
@@ -590,6 +597,12 @@ async function applyUpload(upload) {
   state.localSource = { name: upload.name, savedAt: upload.savedAt };
   state.filters = createDefaultFilters();
   state.drill = null;
+}
+
+// Load an uploaded CSV ({ text, name, subject, savedAt }) without review (boot). State is unchanged on errors.
+async function applyUpload(upload) {
+  const { geography, result } = await importUpload(upload);
+  if (!result.errors.length) commitUpload(upload, result, geography);
   return result;
 }
 
@@ -599,9 +612,7 @@ function uploadReport(result, saved) {
     t('loadSuccess', { n: result.postings.length }),
     t('locationReport', { guesses: result.bestGuessMatches, warnings: result.warnings.length }),
   ];
-  if (excluded.partTime || excluded.freelance) {
-    parts.push(t('excludedReport', { partTime: excluded.partTime, freelance: excluded.freelance }));
-  }
+  if (excluded.partTime || excluded.freelance || excluded.chosen) parts.push(t('excludedReport', { ...excluded }));
   if (ignoredColumns.length) parts.push(t('ignoredColumnsReport', { list: ignoredColumns.join(', ') }));
   if (unparsed.salary || unparsed.hourly || unparsed.workStyle || unparsed.location) {
     parts.push(t('unparsedReport', { ...unparsed }));
@@ -612,38 +623,150 @@ function uploadReport(result, saved) {
 
 const MAX_LISTED_ISSUES = 50;
 
-async function handleImport(file) {
+function showUploadErrors(errors) {
   const errorsEl = qs('#upload-errors');
-  const statusEl = qs('#upload-status');
-  errorsEl.replaceChildren();
-  statusEl.textContent = '';
-
-  const upload = { text: await file.text(), name: file.name, subject: getUploadSubject(), savedAt: new Date().toISOString() };
-  const result = await applyUpload(upload);
-
-  if (result.errors.length) {
-    const list = el('ul');
-    for (const err of result.errors.slice(0, MAX_LISTED_ISSUES)) {
-      list.append(el('li', { text: formatUploadError(err, state.lang) }));
-    }
-    if (result.errors.length > MAX_LISTED_ISSUES) {
-      list.append(el('li', { text: t('moreIssues', { n: result.errors.length - MAX_LISTED_ISSUES }) }));
-    }
-    errorsEl.append(el('p', { text: t('errors', { n: result.errors.length }) }), list);
-    return false;
+  const list = el('ul');
+  for (const err of errors.slice(0, MAX_LISTED_ISSUES)) {
+    list.append(el('li', { text: formatUploadError(err, state.lang) }));
   }
+  if (errors.length > MAX_LISTED_ISSUES) {
+    list.append(el('li', { text: t('moreIssues', { n: errors.length - MAX_LISTED_ISSUES }) }));
+  }
+  errorsEl.append(el('p', { text: t('errors', { n: errors.length }) }), list);
+}
 
+// Put the upload on the map, keep it in this browser, and show the load report in the Upload tab.
+async function finishUpload(upload, result, geography) {
+  commitUpload(upload, result, geography);
   const saved = await saveUpload(upload);
   closeDetails(false);
   syncStaticText();
   update();
 
-  statusEl.textContent = uploadReport(result, saved);
+  const statusEl = qs('#upload-status');
+  const errorsEl = qs('#upload-errors');
+  errorsEl.replaceChildren();
+  statusEl.replaceChildren(uploadReport(result, saved));
+  if (result.report.autoFilled) {
+    statusEl.append(
+      ' ',
+      t('autoFilledReport', { n: result.report.autoFilled }),
+      ' ',
+      el('button', { type: 'button', class: 'link-button', text: t('reviewLink'), onclick: () => reviewLoadedData() })
+    );
+  }
   for (const w of result.warnings.slice(0, MAX_LISTED_ISSUES)) {
+    if (w.reason === 'unknown-location' && result.report.unmapped.some((g) => g.column === 'location')) continue;
     const key = w.reason === 'unknown-location' ? 'unknownLocationWarning' : 'locationWarning';
     errorsEl.append(el('p', { class: 'muted', text: t(key, { row: w.row, value: w.value }) }));
   }
+  selectUploadTab('upload');
+  if (!qs('#upload-dialog').open) openDialog('upload-dialog');
+}
+
+function downloadMappings(entries) {
+  const byCode = new Map((state.lookup?.municipalities || []).map((x) => [x.code, x]));
+  const name = (code) => {
+    const entry = byCode.get(code);
+    if (entry) return placeLabel(entry, byCode, state.lookup, 'en');
+    return (state.lookup?.prefectures || []).find((p) => `${p.code}000` === code)?.en || '';
+  };
+  const blob = new Blob([mappingsToCsv(entries, name)], { type: 'text/csv;charset=utf-8' });
+  const link = el('a', { href: URL.createObjectURL(blob), download: 'japan-job-atlas-value-choices.csv' });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+async function readMappingFile(file) {
+  return csvToMappings(await file.text(), Papa);
+}
+
+// Review screen: 'upload' before the map switches, 'edit' for the loaded dataset.
+function openReview(mode, upload, result, geography) {
+  qs('#upload-dialog').close();
+  openReviewDialog({
+    dialog: qs('#review-dialog'),
+    lang: state.lang,
+    translateCat,
+    lookup: state.lookup,
+    mode,
+    groups: result.report.unmapped,
+    appliedGroups: result.report.applied,
+    saved: mappingIndex(savedMappings),
+    onApply: async ({ set, unset }) => {
+      const removed = new Set(unset);
+      savedMappings = mergeMappings(
+        savedMappings.filter((e) => !removed.has(mappingKey(e.column, e.original))),
+        set
+      );
+      await saveMappings(savedMappings);
+      const again = importSingleCsv(upload.text, geography, Papa, { mappings: savedMappings });
+      if (again.errors.length) {
+        selectUploadTab('upload');
+        openDialog('upload-dialog');
+        showUploadErrors(again.errors);
+        return;
+      }
+      await finishUpload(upload, again, geography);
+    },
+    onLoadAnyway: () => finishUpload(upload, result, geography),
+    onSaveFile: (entries) => downloadMappings(mergeMappings(savedMappings, entries)),
+    onLoadFile: async (file) => (await readMappingFile(file)).entries,
+  });
+}
+
+async function handleImport(file) {
+  qs('#upload-errors').replaceChildren();
+  qs('#upload-status').textContent = '';
+
+  const upload = { text: await file.text(), name: file.name, subject: getUploadSubject(), savedAt: new Date().toISOString() };
+  const { geography, result } = await importUpload(upload);
+
+  if (result.errors.length) {
+    showUploadErrors(result.errors);
+    return false;
+  }
+  if (result.report.unmapped.length) {
+    openReview('upload', upload, result, geography);
+    return true;
+  }
+  await finishUpload(upload, result, geography);
   return true;
+}
+
+// Reopen the review for the loaded dataset, with every choice editable.
+async function reviewLoadedData() {
+  const upload = await loadUpload();
+  if (!upload?.text) return;
+  const { geography, result } = await importUpload(upload);
+  if (!result.report.unmapped.length && !result.report.applied.length) {
+    qs('#upload-status').textContent = t('nothingToReview');
+    return;
+  }
+  openReview('edit', upload, result, geography);
+}
+
+// Merge a mapping file into the saved choices and re-apply them to the loaded dataset.
+async function loadChoicesFile(file) {
+  const { entries, skipped } = await readMappingFile(file);
+  savedMappings = mergeMappings(savedMappings, entries);
+  await saveMappings(savedMappings);
+  syncChoicesLine();
+  qs('#upload-status').textContent = t('choicesLoaded', { n: entries.length, skipped });
+  if (state.localSource) {
+    const upload = await loadUpload();
+    if (upload?.text) {
+      const { geography, result } = await importUpload(upload);
+      if (!result.errors.length) await finishUpload(upload, result, geography);
+    }
+  }
+}
+
+function syncChoicesLine() {
+  qs('#saved-choices-count').textContent = t('savedChoices', { n: savedMappings.length });
+  qs('#choices-download').disabled = savedMappings.length === 0;
 }
 
 // Show the saved survey question (type + label) in the dialog after a reload.
@@ -656,8 +779,12 @@ function setSubjectForm(subject) {
   syncSubjectForm();
 }
 
-async function clearMyData() {
+async function clearMyData({ forgetChoices = false } = {}) {
   await clearUpload();
+  if (forgetChoices) {
+    await clearMappings();
+    savedMappings = [];
+  }
   await loadDemoDataset();
   qs('#upload-form').reset();
   qs('#upload-errors').replaceChildren();
@@ -842,8 +969,7 @@ function wireEvents() {
         qs('#upload-errors').textContent = t('fileError');
         return;
       }
-      const ok = await handleImport(file);
-      if (ok) setTimeout(() => qs('#upload-dialog')?.close(), 1600);
+      await handleImport(file);
     } catch {
       qs('#upload-errors').textContent = t('fileError');
     }
@@ -854,10 +980,19 @@ function wireEvents() {
     openDialog('clear-dialog');
   });
   qs('#clear-cancel').addEventListener('click', () => qs('#clear-dialog').close());
+  qs('#review-values').addEventListener('click', () => reviewLoadedData());
+  qs('#choices-download').addEventListener('click', () => downloadMappings(savedMappings));
+  qs('#choices-file').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (file) await loadChoicesFile(file);
+    e.target.value = '';
+  });
   qs('#clear-yes').addEventListener('click', async () => {
+    const forgetChoices = qs('#clear-forget').checked;
     qs('#clear-dialog').close();
+    qs('#clear-forget').checked = false;
     try {
-      await clearMyData();
+      await clearMyData({ forgetChoices });
     } catch (err) {
       console.error(err);
     }
@@ -944,7 +1079,7 @@ async function init() {
       const meta = localMeta || (await loadJson('data/meta.json'));
       return [meta, await loadText(meta.dataset_url || 'data/demo-sales.csv')];
     });
-    const [names, [meta, demoCsvText], mainTopo, manifest, municipalitiesLookup, lakesTopo, saved] = await Promise.all([
+    const [names, [meta, demoCsvText], mainTopo, manifest, municipalitiesLookup, lakesTopo, saved, mappings] = await Promise.all([
       loadJson('geo/metro-names.json'),
       datasetPromise,
       loadJson('geo/metro-areas.topo.json'),
@@ -952,6 +1087,7 @@ async function init() {
       loadJson('data/municipalities.json'),
       loadJson('geo/lakes-fit.topo.json'),
       loadUpload(),
+      loadMappings(),
     ]);
 
     mainTopo.objects.areas = mainTopo.objects.prefectures;
@@ -977,6 +1113,8 @@ async function init() {
 
     state.names = names;
     state.manifest = manifest;
+    state.lookup = municipalitiesLookup;
+    savedMappings = mappings;
     demoMetaSnapshot = meta;
     cachedFullGeography = createGeography(municipalitiesLookup, names, names.remainders);
 

@@ -24,11 +24,16 @@ export function buildAboutDialog({ state, t }) {
   const sections = [
     ['methodTitle', 'method'],
     ['locationTitle', 'assumption'],
+    ['readingTitle', 'reading'],
     ['limitsTitle', 'dataLimitation'],
     ['mapCreditTitle', 'mapCredit'],
   ];
   for (const [headingKey, bodyKey] of sections) {
-    root.append(el('h3', { text: t(headingKey) }), el('p', { text: t(bodyKey) }));
+    const body = t(bodyKey);
+    root.append(
+      el('h3', { text: t(headingKey) }),
+      body.includes('\n') ? el('ul', {}, body.split('\n').map((line) => el('li', { text: line }))) : el('p', { text: body })
+    );
   }
 
   root.append(

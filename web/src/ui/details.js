@@ -342,6 +342,13 @@ export function renderDetailsPanel({
     }),
     renderBars('salary_band')
   );
+  const bases = new Set(rows.map((p) => p.salary_basis).filter(Boolean));
+  if (bases.has('annual') && bases.has('monthly')) {
+    salarySection.append(el('p', { class: 'muted salary-mixed', text: t('salaryMixed') }));
+  }
+  salarySection.append(
+    el('details', { class: 'threshold-help' }, [el('summary', { text: t('salaryHowTitle') }), el('p', { text: t('salaryHow') })])
+  );
 
   // Skills section (dynamic max based on distinct skills in dataset).
   const distinctSkillMax = Math.max(10, new Set(state.skills.map((s) => s.skill)).size);
@@ -404,6 +411,7 @@ export function renderDetailsPanel({
     el('details', { class: 'threshold-help' }, [
       el('summary', { text: t('howThresholdsWork') }),
       el('p', { text: t('thresholdHelp') }),
+      el('p', { text: t('skillsHow') }),
     ])
   );
   skillSection.append(control, lists);

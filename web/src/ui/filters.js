@@ -4,6 +4,9 @@ import { FILTER_FIELDS, filterOptions, filterPostings, fold } from '../data/anal
 import { locate } from '../data/geography.js';
 import { el, qs } from './dom.js';
 
+// Filters whose values follow a reading rule worth stating next to them.
+const FILTER_HELP = new Set(['years_bucket', 'salary_band', 'employment_type_jp', 'work_style', 'transfer_risk']);
+
 export function buildFilterControls({ state, t, translateCat, getSubject, onFilterChange, onOpenDialog }) {
   const root = qs('#filter-controls');
   if (!root) return;
@@ -93,7 +96,8 @@ export function buildFilterControls({ state, t, translateCat, getSubject, onFilt
       });
     });
 
-    details.append(summary, fieldset);
+    if (FILTER_HELP.has(key)) details.append(summary, el('p', { class: 'muted filter-help', text: t(`help_${key}`) }), fieldset);
+    else details.append(summary, fieldset);
     section.append(details);
   }
 
@@ -117,7 +121,8 @@ export function updateFilterSummary({ state, t }) {
       const excluded = candidates.filter((p) => !locate(p, 'stated', state.geography)).length;
       excludedEl.textContent = t('excluded', { n: excluded });
     } else {
-      excludedEl.textContent = '';
+      const unplaced = state.postings.filter((p) => !locate(p, 'assumed', state.geography)).length;
+      excludedEl.textContent = unplaced ? t('unplaced', { n: unplaced }) : '';
     }
   }
 

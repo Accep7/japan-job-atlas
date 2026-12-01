@@ -3,6 +3,7 @@
 import { MAX_IMPORT_ROWS } from '../config.js';
 import { fold, safeLink } from './analytics.js';
 import { resolvePostingLocations } from './geography.js';
+import { EXCLUDE, mappingIndex, mappingKey, parseMappedSalary, REVIEW_COLUMNS } from './value-review.js';
 
 const PRIVATE_COLUMN_NAMES = new Set(['transfer_evidence', 'jlpt_source', 'toeic_source']);
 
@@ -47,6 +48,9 @@ export function parseSalary(rawText) {
   const hasAnnual = /年収|年俸|annual|\/\s*year|per\s*year/i.test(text);
   const primaryText = hasAnnual ? text.replace(/\([^)]*\)/g, ' ') : text;
   const isMonthly = !hasAnnual && /月給|月額|\/\s*month|monthly|per\s*month/i.test(primaryText);
+  // "4 million yen ~ 6 million yen" → "4M ~ 6M"
+  const millionText = primaryText.replace(/(\d+(?:\.\d+)?)\s*million(?:\s*(?:yen|jpy))?/gi, '$1M');
+  const yenText = primaryText.replace(/(\d+(?:\.\d+)?)\s*K\b/g, (_, n) => String(Math.round(Number(n) * 1000)));
   const multiplier = isMonthly ? 12 : 1;
 
   // Match Japanese 万円 ranges with unit on either or both bounds (e.g. "400〜600万円", "69万円〜76万円").
@@ -64,21 +68,21 @@ export function parseSalary(rawText) {
   }
 
   // Match "5–7M", "5M–7M", "from 5M"
-  const millionRange = primaryText.match(/(\d+(?:\.\d+)?)\s*m?\s*[~〜\-–—]\s*(\d+(?:\.\d+)?)\s*m\b/i);
+  const millionRange = millionText.match(/(\d+(?:\.\d+)?)\s*m?\s*[~〜\-–—]\s*(\d+(?:\.\d+)?)\s*m\b/i);
   if (millionRange) {
     const lo = Number((Number(millionRange[1]) * multiplier).toFixed(2));
     const hi = Number((Number(millionRange[2]) * multiplier).toFixed(2));
     return { salary_min_m: lo, salary_max_m: hi, salary_band: salaryBandFromAnnualMin(lo) };
   }
 
-  const millionSingle = primaryText.match(/(\d+(?:\.\d+)?)\s*m\b/i);
+  const millionSingle = millionText.match(/(\d+(?:\.\d+)?)\s*m\b/i);
   if (millionSingle) {
     const lo = Number((Number(millionSingle[1]) * multiplier).toFixed(2));
     return { salary_min_m: lo, salary_max_m: null, salary_band: salaryBandFromAnnualMin(lo) };
   }
 
   // Match raw yen figures (at least 5 digits / >= 10,000 JPY, e.g. "4,000,000-6,000,000 JPY").
-  const yenMatches = [...primaryText.matchAll(/(\d{1,3}(?:,\d{3})+|\d{5,})/g)]
+  const yenMatches = [...yenText.matchAll(/(\d{1,3}(?:,\d{3})+|\d{5,})/g)]
     .map((m) => Number(m[1].replaceAll(',', '')))
     .filter((n) => n >= 10_000);
   if (yenMatches.length) {
@@ -102,12 +106,17 @@ function yearsBucketFromMin(years) {
   return '<1';
 }
 
+const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+
 export function parseExperience(rawText) {
-  const text = normalizeWidth(rawText);
+  const text = normalizeWidth(rawText).replace(
+    /\b(one|two|three|four|five|six|seven|eight|nine|ten)\b(?=[\s-]*(?:\+|years?|yrs?))/gi,
+    (word) => String(NUMBER_WORDS[word.toLowerCase()])
+  );
   if (!text) return { years_min: null, years_bucket: null };
 
   // Do not match "未経験不可" (no-experience not accepted) as 0 years.
-  if (/(?:未経験(?!不可)|経験不問|no experience)/i.test(text)) {
+  if (/(?:未経験(?!不可)|経験不問|(?:職歴|経験|資格)(?:は|を)?(?:全く|一切|特に)?(?:問いません|問わない)|特別な応募資格はありません|no experience)/i.test(text)) {
     return { years_min: 0, years_bucket: '<1' };
   }
 
@@ -134,6 +143,17 @@ function toeicBucket(score) {
   return '0-470';
 }
 
+// Level wording, highest first. When a text names several levels ("native or business-level",
+// "not required; business preferred"), the lowest one is the minimum requirement.
+const LEVEL_PATTERNS = [
+  ['Native', /native|ネイティブ|母語/],
+  ['Fluent', /fluen(?:t|cy)|流暢|堪能/],
+  ['Business', /business|ビジネス|professional|業務(?:上|で)|strong (?:oral|written|spoken)|clear (?:written|spoken)|negotiat|交渉/],
+  ['Conversational', /conversation|日常会話|intermediate|中級|会話レベル|会話(?:が)?できる/],
+  ['Basic', /basic|基礎|初級|minimum communication|reading|読解|読み書き/],
+  ['None required', /none required|not required|no requirement|不問|不要|必須ではない/],
+];
+
 export function parseLanguageLevel(rawText, isJapanese) {
   const text = normalizeWidth(rawText);
   if (!text) return { level: null, cert: null };
@@ -143,38 +163,38 @@ export function parseLanguageLevel(rawText, isJapanese) {
     const jlpt = text.match(/N([1-5])\b/i);
     if (jlpt) cert = `N${jlpt[1]}`;
   } else {
-    const toeic = text.match(/TOEIC\s*(\d{3})/i);
+    const toeic = text.match(/TOEIC\s*[：:]?\s*(\d{3})/i);
     if (toeic) cert = toeicBucket(Number(toeic[1]));
   }
 
   const lower = text.toLowerCase();
-  let level = null;
-  if (/native|ネイティブ|母語/.test(lower)) level = 'Native';
-  else if (/fluent|流暢/.test(lower)) level = 'Fluent';
-  else if (/business|ビジネス/.test(lower)) level = 'Business';
-  else if (/conversational|日常会話/.test(lower)) level = 'Conversational';
-  else if (/basic|基礎/.test(lower)) level = 'Basic';
-  else if (/none required|不問|不要/.test(lower)) level = 'None required';
-
-  return { level, cert };
+  if (/^none$/.test(lower)) return { level: 'None required', cert };
+  // "Business Conversation Level" is business-level conversation, not "Conversational".
+  const scan = lower.replace(/business conversation/g, 'business');
+  const named = LEVEL_PATTERNS.filter(([, re]) => re.test(scan)).map(([level]) => level);
+  return { level: named.length ? named[named.length - 1] : null, cert };
 }
+const REMOTE_WORDS = /remote|wfh|work from home|telework|リモート|在宅|テレワーク/;
 
 export function parseWorkStyle(rawText) {
   const text = normalizeWidth(rawText);
   if (!text) return null;
   const lower = text.toLowerCase();
-  if (
-    /full(?:y)?[\s-]*remote|フルリモート|完全在宅|完全リモート|remote[\s-]*only|work from home|^wfh$|^remote(?: work)?$|^リモート(?:ワーク)?$|^在宅勤務$|^テレワーク$/.test(
-      lower
-    )
-  )
-    return 'Remote';
-  if (/hybrid|一部在宅|一部リモート|ハイブリッド|リモート可|在宅勤務可|テレワーク可|partial(?:ly)?[\s-]*remote|週\s*\d\s*日/.test(lower))
+  // "No remote/hybrid work available", "リモートワーク・ハイブリッドワーク不可"
+  if (/no (?:remote|hybrid|wfh)|(?:remote|hybrid|リモート|ハイブリッド|在宅|テレワーク)[^。.]{0,20}(?:不可|なし|not (?:available|allowed|possible))/.test(lower))
+    return 'On-site';
+  // Office as a rule, at most occasional home days ("原則、週5日オフィス出社").
+  const officeRule = lower.match(/原則[^。]{0,10}出社|出社が基本|基本(?:的に)?出社|週\s*5\s*日[^。]{0,6}出社|fully (?:in[\s-]*)?office/);
+  if (officeRule && !/在宅|リモート|remote/.test(officeRule[0])) return 'On-site';
+  // A set number of office or home days per week is hybrid.
+  if (/週\s*[1-4]\s*(?:日|回)[^。]{0,8}(?:出社|リモート|在宅|テレワーク)|(?:出社|リモート|在宅|テレワーク)[^。]{0,8}週\s*[1-4]\s*(?:日|回)|[1-4]\s*days? (?:a|per) week|[1-4]\s*days? in (?:the )?office/.test(lower))
     return 'Hybrid';
+  if (/full(?:y)?[\s-]*remote|フルリモート|完全在宅|完全リモート|remote[\s-]*only|^wfh$|^remote(?: work)?$|^work(?:ing)? remotely$|^リモート(?:ワーク)?$|^在宅勤務$|^テレワーク$/.test(lower))
+    return 'Remote';
+  if (/hybrid|ハイブリッド|一部在宅|一部リモート|partial(?:ly)?[\s-]*remote/.test(lower) || REMOTE_WORDS.test(lower)) return 'Hybrid';
   if (/on[\s-]*site|出社|office|オフィス|常駐|in[\s-]*person/.test(lower)) return 'On-site';
   return null;
 }
-
 /**
  * Employment type: 正社員 / 契約社員 / 派遣社員. Part-time and freelance rows are excluded
  * (the atlas covers full-time jobs only); unrecognised wording is kept as written.
@@ -185,12 +205,36 @@ export function parseEmploymentType(rawText) {
   const lower = text.toLowerCase();
   if (/パート|アルバイト|バイト|part[\s-]*time|casual/.test(lower)) return { value: null, excluded: 'partTime' };
   if (/業務委託|業務請負|フリーランス|個人事業|freelance/.test(lower)) return { value: null, excluded: 'freelance' };
-  if (/派遣|dispatch|haken|temp[\s-]*to[\s-]*perm/.test(lower)) return { value: '派遣社員', excluded: null };
-  if (/契約|有期|嘱託|contract|fixed[\s-]*term/.test(lower)) return { value: '契約社員', excluded: null };
-  if (/正社員|正規|permanent|full[\s-]*time|regular/.test(lower)) return { value: '正社員', excluded: null };
-  return { value: text, excluded: null };
+  const permanent = /正社員|正規|permanent|no fixed[\s-]*term|indefinite|無期|regular employee/.test(lower);
+  const contract = /契約社員|有期|嘱託|contract|fixed[\s-]*term(?! *\.?\s*$)/.test(lower.replace(/no fixed[\s-]*term/g, ''));
+  if (permanent && contract && /\bor\b|または|もしくは/.test(lower)) return { value: null, excluded: null };
+  if (permanent) return { value: '正社員', excluded: null };
+  if (/派遣|dispatch|haken|temp[\s-]*to[\s-]*perm|temporary/.test(lower)) return { value: '派遣社員', excluded: null };
+  if (contract || /契約/.test(lower)) return { value: '契約社員', excluded: null };
+  // "Full-time" alone says the hours, not the contract: not stated.
+  if (/^full[\s-]*time\b(?!\s*(?:contract|fixed))|^フルタイム/.test(lower)) return { value: null, excluded: null };
+  return { value: null, excluded: null, unknown: true };
 }
 
+/** Minimum required education from free text; a stated "Minimum Education Level" wins. */
+export function parseEducation(rawText) {
+  const text = normalizeWidth(rawText);
+  if (!text) return null;
+  const known = normalizeChoice(text, CHOICES.education);
+  if (Object.keys(CHOICES.education).includes(known)) return known;
+  const lower = text.toLowerCase();
+  const levels = [
+    ['Doctorate', /doctor|ph\.?d|博士/],
+    ['Master', /master|修士|大学院/],
+    ['Bachelor', /bachelor|university|college degree|\bdegree\b|学士|学位|大学卒|大卒|四年制/],
+    ['Associate / vocational', /associate|vocational|technical college|diploma|短大|専門|高専/],
+    ['High school', /high[\s-]*school|高卒|高校/],
+    ['None required', /学歴不問|no degree|not required|不問/],
+  ];
+  // The lowest level named is the requirement ("Bachelor's or Master's", "高校卒以上（大学院、大学…含む）").
+  const named = levels.filter(([, re]) => re.test(lower)).map(([level]) => level);
+  return named.length ? named[named.length - 1] : null;
+}
 // Fixed judgement categories and the Japanese / alternative spellings accepted for them.
 export const CHOICES = {
   company_origin: {
@@ -248,6 +292,15 @@ function splitPipeList(rawText) {
   return [...seen.values()];
 }
 
+// Yearly or monthly basis of a salary, for the mixed-basis note. Numeric columns are yearly.
+function salaryBasis(text, parsed, hasValue) {
+  if (!hasValue) return null;
+  if (parsed.salary_min_m == null && parsed.salary_max_m == null) return 'annual';
+  if (/年収|年俸|annual|\/\s*year|per\s*year/i.test(text)) return 'annual';
+  if (/月給|月額|\/\s*month|monthly|per\s*month/i.test(text)) return 'monthly';
+  return 'annual';
+}
+
 // "Not stated" placeholders (IMPORT-GUIDE section 1).
 const PLACEHOLDER = /^(?:-|—|–|n\/?a|none|unknown|undisclosed|negotiable|not stated|非公開|不明|応相談)$/i;
 
@@ -291,15 +344,49 @@ function salaryNumber(raw) {
  * Parse the Use-your-own-data CSV (one file, UTF-8, comma or tab separated).
  * Blocking problems go to `errors`; the rest is summarised in `report` for the upload status.
  */
-export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT_ROWS } = {}) {
+export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT_ROWS, mappings = [] } = {}) {
   const errors = [];
   const warnings = [];
   let bestGuessMatches = 0;
   const report = {
     rowsRead: 0,
-    excluded: { partTime: 0, freelance: 0 },
+    excluded: { partTime: 0, freelance: 0, chosen: 0 },
     ignoredColumns: [],
     unparsed: { salary: 0, hourly: 0, workStyle: 0, location: 0 },
+    // Review values (IMPORT-GUIDE 8.1): values still unreadable, and values filled from saved choices.
+    unmapped: [],
+    applied: [],
+    autoFilled: 0,
+  };
+  const choices = mappings instanceof Map ? mappings : mappingIndex(mappings);
+  const unmapped = new Map();
+  const applied = new Map();
+  const track = (bucket, column, value, extra = {}) => {
+    const k = mappingKey(column, value);
+    const entry = bucket.get(k) || { key: k, column, value, count: 0, ...extra };
+    entry.count += 1;
+    bucket.set(k, entry);
+    return entry;
+  };
+  // A saved choice for this exact value, or undefined.
+  const choiceFor = (column, raw) => {
+    if (!raw) return undefined;
+    const choice = choices.get(mappingKey(column, raw));
+    if (choice) track(applied, column, raw, { mapped: choice.mapped });
+    return choice;
+  };
+  // Choice columns: saved choice first, then the parser; unreadable values go to the review.
+  const choose = (column, raw, parse) => {
+    if (!raw) return null;
+    const choice = choiceFor(column, raw);
+    if (choice) return choice.mapped || null;
+    const value = parse(raw);
+    if (value == null) track(unmapped, column, raw);
+    return value;
+  };
+  const canonical = (set) => (raw) => {
+    const value = normalizeChoice(raw, set);
+    return Object.keys(set).includes(value) ? value : null;
   };
   const empty = { errors, warnings, bestGuessMatches, postings: [], skills: [], ignoredRawColumns: 0, report };
 
@@ -369,11 +456,20 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
   parsed.data.forEach((rawRow, idx) => {
     const rowNum = idx + 2;
 
-    const employment = parseEmploymentType(get(rawRow, 'employment_type') || get(rawRow, 'employment_type_jp'));
+    const employmentRaw = get(rawRow, 'employment_type') || get(rawRow, 'employment_type_jp');
+    const employmentChoice = choiceFor('employment_type', employmentRaw);
+    if (employmentChoice?.mapped === EXCLUDE) {
+      report.excluded.chosen += 1;
+      return;
+    }
+    const employment = employmentChoice
+      ? { value: employmentChoice.mapped || null, excluded: null }
+      : parseEmploymentType(employmentRaw);
     if (employment.excluded) {
       report.excluded[employment.excluded] += 1;
       return;
     }
+    if (employment.unknown) track(unmapped, 'employment_type', employmentRaw);
 
     const key = get(rawRow, 'id') || get(rawRow, 'key') || get(rawRow, 'url') || `row-${rowNum}`;
     if (seenKeys.has(key)) {
@@ -398,6 +494,12 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
       location_code: get(rawRow, 'location_code') || null,
     };
 
+    const locationRaw = locationInput.location;
+    const locationChoice = choiceFor('location', locationRaw);
+    if (locationChoice) {
+      locationInput.location = null;
+      if (locationChoice.mapped) locationInput.location_code = locationChoice.mapped;
+    }
     let resolved = resolvePostingLocations(locationInput, geography);
     const isUnknownPlace = (message) => /^Unknown (?:actual |assumed )?city: /.test(message);
     if (resolved.errors.some(isUnknownPlace) && locationInput.location) {
@@ -411,6 +513,10 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
       }
     }
     const unknownPlaces = resolved.errors.filter(isUnknownPlace);
+    if (locationRaw && !locationChoice) {
+      const ambiguous = resolved.warnings.some((w) => w.reason === 'ambiguous-ward' && w.field === 'location_actual');
+      if (unknownPlaces.length || ambiguous) track(unmapped, 'location', locationRaw, { ambiguous });
+    }
     if (unknownPlaces.length) {
       report.unparsed.location += 1;
       warnings.push({
@@ -430,13 +536,23 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
     }
 
     const salaryRaw = get(rawRow, 'salary');
-    const salaryParsed = parseSalary(salaryText(salaryRaw));
-    if (salaryRaw && salaryParsed.salary_min_m == null) {
+    const salaryChoice = choiceFor('salary', salaryRaw);
+    const chosenSalary = salaryChoice ? parseMappedSalary(salaryChoice.mapped) : null;
+    const salaryParsed = salaryChoice
+      ? {
+          salary_min_m: chosenSalary?.min ?? null,
+          salary_max_m: chosenSalary?.max ?? null,
+          salary_band: salaryBandFromAnnualMin(chosenSalary?.min ?? null),
+        }
+      : parseSalary(salaryText(salaryRaw));
+    if (salaryRaw && !salaryChoice && salaryParsed.salary_min_m == null) {
+      track(unmapped, 'salary', salaryRaw, { hourly: /時給|日給|hourly|daily|per\s*(?:hour|day)/i.test(salaryRaw) });
       if (isHourlyOnly(salaryRaw)) report.unparsed.hourly += 1;
       else report.unparsed.salary += 1;
     }
     // A single amount is both the minimum and the maximum, unless it is a lower bound ("from 5M", "500万円以上", "500万円〜").
     if (
+      !salaryChoice &&
       salaryParsed.salary_min_m != null &&
       salaryParsed.salary_max_m == null &&
       !/from|以上|[~〜]\s*$|\+\s*$/i.test(salaryRaw)
@@ -457,13 +573,34 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
     const salary_min_m = salaryField(['salary_min', 'salary_min_m'], 'salary_min', salaryParsed.salary_min_m);
     const salary_max_m = salaryField(['salary_max', 'salary_max_m'], 'salary_max', salaryParsed.salary_max_m);
     const salary_band = get(rawRow, 'salary_band') || salaryBandFromAnnualMin(salary_min_m) || salaryParsed.salary_band;
+    const salary_basis = salaryChoice
+      ? salary_min_m != null || salary_max_m != null
+        ? 'annual'
+        : null
+      : salaryBasis(salaryRaw, salaryParsed, salary_min_m != null || salary_max_m != null);
 
     if (salary_min_m != null && salary_max_m != null && salary_min_m > salary_max_m) {
       errors.push({ file: 'postings', row: rowNum, message: 'Salary minimum exceeds maximum' });
     }
 
-    const exp = parseExperience(get(rawRow, 'experience'));
+    const experienceRaw = get(rawRow, 'experience');
+    const experienceChoice = choiceFor('experience', experienceRaw);
+    const exp = experienceChoice
+      ? {
+          years_min: experienceChoice.mapped === '' ? null : Number(experienceChoice.mapped),
+          years_bucket: experienceChoice.mapped === '' ? null : yearsBucketFromMin(Number(experienceChoice.mapped)),
+        }
+      : parseExperience(experienceRaw);
     const yearsRaw = get(rawRow, 'years_min');
+    // Only text that looks like a duration goes to the review; "営業経験" or "あれば尚可 …" states no minimum years.
+    if (
+      experienceRaw &&
+      !experienceChoice &&
+      exp.years_min == null &&
+      yearsRaw === '' &&
+      /\d|[一二三四五六七八九十]年|years?|yrs?|ヶ月|か月|months?/i.test(experienceRaw)
+    )
+      track(unmapped, 'experience', experienceRaw);
     let years_min = exp.years_min;
     if (yearsRaw !== '') {
       const num = Number(yearsRaw);
@@ -474,8 +611,16 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
     }
     const years_bucket = get(rawRow, 'years_bucket') || yearsBucketFromMin(years_min) || exp.years_bucket;
 
-    const jp = parseLanguageLevel(get(rawRow, 'jp_level'), true);
-    const en = parseLanguageLevel(get(rawRow, 'en_level'), false);
+    const language = (column, isJapanese) => {
+      const raw = get(rawRow, column);
+      const parsedLevel = parseLanguageLevel(raw, isJapanese);
+      const choice = choiceFor(column, raw);
+      if (choice) return { level: choice.mapped || null, cert: parsedLevel.cert };
+      if (raw && parsedLevel.level == null && parsedLevel.cert == null) track(unmapped, column, raw);
+      return parsedLevel;
+    };
+    const jp = language('jp_level', true);
+    const en = language('en_level', false);
 
     const companyRaw = normalizeWidth(rawRow[fieldLookup.get('company') ?? fieldLookup.get('company_clean')] ?? '');
     const company_clean =
@@ -491,8 +636,8 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
     };
 
     const workStyleRaw = get(rawRow, 'work_style');
-    const work_style = parseWorkStyle(workStyleRaw);
-    if (workStyleRaw && !work_style) report.unparsed.workStyle += 1;
+    const work_style = choose('work_style', workStyleRaw, parseWorkStyle);
+    if (workStyleRaw && !work_style && !choices.has(mappingKey('work_style', workStyleRaw))) report.unparsed.workStyle += 1;
 
     postings.push({
       key,
@@ -512,15 +657,15 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
       location_actual_code: resolved.posting.location_actual_code ?? null,
       location_assumed_code: resolved.posting.location_assumed_code ?? null,
       location_basis: get(rawRow, 'location_basis') || null,
-      transfer_risk: normalizeChoice(get(rawRow, 'transfer_risk'), CHOICES.transfer_risk),
+      transfer_risk: choose('transfer_risk', get(rawRow, 'transfer_risk'), canonical(CHOICES.transfer_risk)),
       employment_type_jp: employment.value,
       employment_type_basis: normalizeChoice(get(rawRow, 'employment_type_basis'), CHOICES.basis),
-      employment_source: normalizeChoice(get(rawRow, 'employment_source'), CHOICES.employment_source),
+      employment_source: choose('employment_source', get(rawRow, 'employment_source'), canonical(CHOICES.employment_source)),
       employment_source_basis: normalizeChoice(get(rawRow, 'employment_source_basis'), CHOICES.basis),
       workplace_owner: get(rawRow, 'workplace_owner') || null,
       role_family: get(rawRow, 'role_family') || null,
-      company_origin: normalizeChoice(get(rawRow, 'company_origin'), CHOICES.company_origin),
-      work_model: normalizeChoice(get(rawRow, 'work_model'), CHOICES.work_model),
+      company_origin: choose('company_origin', get(rawRow, 'company_origin'), canonical(CHOICES.company_origin)),
+      work_model: choose('work_model', get(rawRow, 'work_model'), canonical(CHOICES.work_model)),
       work_model_basis: get(rawRow, 'work_model_basis') || null,
       focus_duty: get(rawRow, 'focus_duty') || get(rawRow, 'pbi_duty') || null,
       focus_direct_duty: normalizeChoice(
@@ -529,10 +674,10 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
       ),
       industry: get(rawRow, 'industry') || null,
       data_domain_clean: splitMulti(get(rawRow, 'data_domain') || get(rawRow, 'data_domain_clean')),
-      seniority_clean: normalizeChoice(get(rawRow, 'seniority') || get(rawRow, 'seniority_clean'), CHOICES.seniority),
+      seniority_clean: choose('seniority', get(rawRow, 'seniority') || get(rawRow, 'seniority_clean'), canonical(CHOICES.seniority)),
       years_min,
       years_bucket,
-      education: normalizeChoice(get(rawRow, 'education'), CHOICES.education),
+      education: choose('education', get(rawRow, 'education'), parseEducation),
       jp_level: jp.level,
       jlpt_required: get(rawRow, 'jlpt_required') || jp.cert,
       en_level: en.level,
@@ -541,6 +686,7 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
       salary_min_m,
       salary_max_m,
       salary_band,
+      salary_basis,
       work_style,
     });
 
@@ -555,6 +701,16 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
   if (!errors.length && !postings.length) {
     errors.push({ file: 'postings', row: 2, message: 'No full-time postings left after excluding part-time and freelance rows' });
   }
+
+  // Grouped for the review screen, in REVIEW_COLUMNS order, most frequent first.
+  const grouped = (bucket) =>
+    REVIEW_COLUMNS.map(({ column }) => ({
+      column,
+      items: [...bucket.values()].filter((e) => e.column === column).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value)),
+    })).filter((group) => group.items.length);
+  report.unmapped = grouped(unmapped);
+  report.applied = grouped(applied);
+  report.autoFilled = applied.size;
 
   return { errors, warnings, bestGuessMatches, postings, skills, ignoredRawColumns, report };
 }

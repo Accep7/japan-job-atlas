@@ -1,6 +1,6 @@
 # Use your own data: import guide
 
-> The **Column guide** tab behind **Use your own data** is a condensed EN/JA version of this document. Parts marked *Planned* are not built yet.
+> The **Column guide** tab behind **Use your own data** is a condensed EN/JA version of this document.
 
 Load your own job postings and the atlas rebuilds the map, filters and charts from them. Your file is read **in your browser only**. Nothing is uploaded or stored on a server.
 
@@ -153,9 +153,9 @@ Occupation surveys ignore these two columns.
   - values read as not stated (salaries the atlas could not read, hourly or daily pay, work-style wording).
 - Filters and charts for columns you did not provide are hidden.
 - **Clear my data** asks first, with three choices: **Yes** (remove your file and show the original dataset again), **Cancel**, or **Upload another dataset** (opens this dialog on the Column guide tab).
-- *Planned:* the **review values** step below.
+- The **review values** step below.
 
-### 8.1 Review values (*Planned*, design agreed 2026-12-01)
+### 8.1 Review values (built 2026-12-01)
 
 **When it opens**
 - Only when a file has values the atlas could not read: the review opens before the map switches. **Load anyway** skips it, leaving those values as not stated.

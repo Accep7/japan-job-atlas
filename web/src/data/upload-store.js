@@ -1,4 +1,4 @@
-// Keeps the last uploaded CSV in this browser (IndexedDB), so it survives reloads.
+// Keeps the last uploaded CSV and the saved value choices in this browser (IndexedDB), so they survive reloads.
 // Nothing is sent anywhere. Every call fails soft: without IndexedDB (private mode,
 // blocked storage) uploads still work for the current tab, they just aren't kept.
 
@@ -57,6 +57,35 @@ export async function loadUpload() {
 export async function clearUpload() {
   try {
     await withStore('readwrite', (store) => store.delete(KEY));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Saved value choices from the review screen: [{ column, original, mapped }], shared by every upload.
+const MAPPINGS_KEY = 'mappings';
+
+export async function loadMappings() {
+  try {
+    return (await withStore('readonly', (store) => store.get(MAPPINGS_KEY))) || [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveMappings(entries) {
+  try {
+    await withStore('readwrite', (store) => store.put(entries, MAPPINGS_KEY));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function clearMappings() {
+  try {
+    await withStore('readwrite', (store) => store.delete(MAPPINGS_KEY));
     return true;
   } catch {
     return false;

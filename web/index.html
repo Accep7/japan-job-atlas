@@ -257,17 +257,31 @@
       <p id="upload-raw-note" class="muted" role="status"></p>
       <div id="upload-errors" role="alert"></div>
 
+      <div class="saved-choices">
+        <p id="saved-choices-count" class="muted"></p>
+        <button id="choices-download" type="button" data-t="downloadChoices"></button>
+        <label class="file-button" for="choices-file" data-t="loadChoices"></label>
+        <input id="choices-file" class="sr-only" type="file" accept=".csv,text/csv">
+      </div>
+
       <div class="dialog-footer">
+        <button id="review-values" type="button" data-t="reviewValues" hidden></button>
         <button id="clear-data" type="button" class="danger-link" data-t="clearData" hidden></button>
       </div>
     </section>
   </dialog>
+
+  <dialog id="review-dialog" class="review-dialog" aria-labelledby="review-dialog-title"></dialog>
 
   <dialog id="clear-dialog" aria-labelledby="clear-dialog-title" aria-describedby="clear-dialog-body">
     <div class="dialog-heading">
       <h2 id="clear-dialog-title" data-t="clearTitle"></h2>
     </div>
     <p id="clear-dialog-body" data-t="clearBody"></p>
+    <label class="check-label" for="clear-forget">
+      <input id="clear-forget" type="checkbox">
+      <span data-t="clearForget"></span>
+    </label>
     <div class="dialog-actions">
       <button id="clear-yes" type="button" class="primary" data-t="clearYes"></button>
       <button id="clear-upload" type="button" data-t="clearUploadAnother"></button>

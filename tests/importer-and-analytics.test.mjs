@@ -140,7 +140,10 @@ test('import guide rules: required columns, empty file, row limit, placeholders,
 
 test('employment type, work style and fixed categories are normalised; part-time and freelance rows are excluded', () => {
   assert.deepEqual(parseEmploymentType('Permanent'), { value: '正社員', excluded: null });
-  assert.deepEqual(parseEmploymentType('Full-time'), { value: '正社員', excluded: null });
+  assert.deepEqual(parseEmploymentType('Full-time'), { value: null, excluded: null }, 'hours, not contract: not stated');
+  assert.deepEqual(parseEmploymentType('Full-time employee (no fixed term), 3-month probation'), { value: '正社員', excluded: null });
+  assert.deepEqual(parseEmploymentType('Permanent or fixed-term contract'), { value: null, excluded: null });
+  assert.deepEqual(parseEmploymentType('Internship'), { value: null, excluded: null, unknown: true });
   assert.deepEqual(parseEmploymentType('紹介予定派遣'), { value: '派遣社員', excluded: null });
   assert.deepEqual(parseEmploymentType('有期雇用'), { value: '契約社員', excluded: null });
   assert.deepEqual(parseEmploymentType('Full-time contract'), { value: '契約社員', excluded: null });
@@ -164,7 +167,7 @@ test('employment type, work style and fixed categories are normalised; part-time
   const r = importSingleCsv(csv, geography, Papa);
   assert.deepEqual(r.errors, []);
   assert.deepEqual(r.postings.map((p) => p.key), ['1', '4']);
-  assert.deepEqual(r.report.excluded, { partTime: 1, freelance: 1 });
+  assert.deepEqual(r.report.excluded, { partTime: 1, freelance: 1, chosen: 0 });
   assert.equal(r.report.unparsed.workStyle, 1);
   const [a, d] = r.postings;
   assert.deepEqual(
@@ -273,4 +276,39 @@ test('i18n EN and JA dictionaries have identical keys and no mojibake', () => {
       assert.ok(!val.includes('???') && !val.includes('publisher?s'), `Mojibake in ${lang}.${key}: ${val}`);
     }
   }
+});
+
+test('generic rules from the cleaning dictionaries: languages, work style, education, salary and experience wording', async () => {
+  const { parseEducation } = await import('../web/src/data/importer.js');
+  const level = (v, ja = true) => parseLanguageLevel(v, ja).level;
+  assert.equal(level('Daily Conversation Level'), 'Conversational');
+  assert.equal(level('Fluency in Japanese'), 'Fluent');
+  assert.equal(level('Professional working proficiency'), 'Business');
+  assert.equal(level('native or business-level'), 'Business', 'the lowest level named is the requirement');
+  assert.equal(level('Not required (JD); business English preferred', false), 'None required');
+  assert.equal(level('None'), 'None required');
+  assert.equal(level('Business Conversation Level (TOEIC 735–860)', false), 'Business');
+  assert.equal(parseLanguageLevel('TOEIC：800程度', false).cert, '735-860');
+
+  assert.equal(parseWorkStyle('Remote Work and WFH Flex Time'), 'Hybrid');
+  assert.equal(parseWorkStyle('※リモートワーク・ハイブリッドワーク不可'), 'On-site');
+  assert.equal(parseWorkStyle('*No remote/hybrid work available'), 'On-site');
+  assert.equal(parseWorkStyle('※原則、週5日オフィス出社（※月1日程度の在宅勤務が可能）'), 'On-site');
+  assert.equal(parseWorkStyle('原則在宅勤務可・週1出社のみ'), 'Hybrid');
+  assert.equal(parseWorkStyle('リモートワーク：週1回程度'), 'Hybrid');
+  assert.equal(parseWorkStyle('在宅/オフィス勤務の柔軟な勤務'), 'Hybrid');
+  assert.equal(parseWorkStyle('Work remotely'), 'Remote');
+
+  assert.equal(parseEducation("Minimum Education Level: Bachelor's Degree"), 'Bachelor');
+  assert.equal(parseEducation('Minimum Education Level: Technical/Vocational College'), 'Associate / vocational');
+  assert.equal(parseEducation("Bachelor's or Master's degree in Finance"), 'Bachelor');
+  assert.equal(parseEducation('高校卒以上（大学院、大学、短期大学含む）'), 'High school');
+  assert.equal(parseEducation('University graduate'), 'Bachelor');
+  assert.equal(parseEducation('大卒'), 'Bachelor');
+
+  assert.deepEqual(parseSalary('4.5 million yen ~ 8.5 million yen'), { salary_min_m: 4.5, salary_max_m: 8.5, salary_band: '4-6' });
+  assert.deepEqual(parseSalary('JPY - Japanese Yen JPY 10000K - JPY 20000K'), { salary_min_m: 10, salary_max_m: 20, salary_band: '10+' });
+  assert.equal(parseSalary('JPY 3500K Over').salary_min_m, 3.5);
+
+  assert.deepEqual(parseExperience('At least three years’ experience'), { years_min: 3, years_bucket: '3-4' });
 });
