@@ -17,7 +17,9 @@ export const METRO_FILLS = [
  ['22429','Kawanehon'],['22424','Yoshida'],['22226','Makinohara'],['22224','Kikugawa'],['22223','Omaezaki'],['22213','Kakegawa'],['22216','Fukuroi'],
  // Pockets (2026-12-01): Amagasaki splits with Kobe; the towns between Ichinomiya and Kasugai split with Nagoya.
  ['28202','Amagasaki','Kobe'],
- ['23215','Inuyama','Nagoya'],['23217','Konan','Nagoya'],['23219','Komaki','Nagoya'],['23228','Iwakura','Nagoya'],['23361','Oguchi','Nagoya'],['23362','Fuso','Nagoya']
+ ['23215','Inuyama','Nagoya'],['23217','Konan','Nagoya'],['23219','Komaki','Nagoya'],['23228','Iwakura','Nagoya'],['23361','Oguchi','Nagoya'],['23362','Fuso','Nagoya'],
+ // Saitama pocket east of Saitama City (2026-12-01): splits with Tokyo.
+ ['11243','Yoshikawa','Tokyo'],['11465','Matsubushi','Tokyo']
 ].map(([code,en,split_core])=>({code,en,fill:true,...(split_core?{split_core}:{})}));
 // 23562 Toei (Aichi): stays in the rest of its area at every zoom (2026-12-01).
 export const RING_EXCLUSIONS=['12210','12213','12239','23562'];
