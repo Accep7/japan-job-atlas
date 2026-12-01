@@ -15,9 +15,10 @@ import {
   thresholdSkills,
 } from '../web/src/data/analytics.js';
 import { createGeography, locate } from '../web/src/data/geography.js';
+import { MAX_IMPORT_ROWS } from '../web/src/config.js';
 import {
-  importDualCsv,
   importSingleCsv,
+  parseEmploymentType,
   parseExperience,
   parseLanguageLevel,
   parseSalary,
@@ -36,7 +37,6 @@ const { Papa } = ctx;
 const lookup = readJson('web/data/municipalities.json');
 const names = readJson('web/geo/metro-names.json');
 const remainders = readJson('web/geo/metro-areas.topo.json').objects.remainders.geometries.map((g) => g.properties);
-const schema = readJson('web/data/schema.json');
 const geography = createGeography(lookup, names, remainders);
 
 test('built-in synthetic demo-sales.csv imports cleanly with all 400 rows and 47 prefectures', () => {
@@ -107,49 +107,93 @@ test('importSingleCsv reports invalid location codes, negative salaries, and dup
   assert.ok(dupHdr.errors.some((e) => e.message.includes('Duplicate column headers')));
 });
 
-test('two-file template CSV importer validates good fixtures and rejects broken fixtures', () => {
-  const good = importDualCsv(
-    readText('tests/fixtures/good-postings.csv'),
-    readText('tests/fixtures/good-skills.csv'),
-    { ...schema, geography },
-    Papa
-  );
-  assert.deepEqual(good.errors, []);
-  assert.equal(good.postings[0].title, 'Analyst, reporting');
-  assert.equal(good.postings[0].salary_min_m, 6);
-  assert.equal(good.postings[1].salary_min_m, null);
-  assert.equal(locate(good.postings[0], 'assumed', geography).region, 'Kanto');
+test('import guide rules: required columns, empty file, row limit, placeholders, ignored and private columns', () => {
+  const msg = (r) => r.errors.map((e) => e.message);
+  assert.deepEqual(msg(importSingleCsv('', geography, Papa)), ['The file is empty']);
+  assert.deepEqual(msg(importSingleCsv('\uFEFF \r\n', geography, Papa)), ['The file is empty']);
+  assert.ok(msg(importSingleCsv('location\nTokyo', geography, Papa)).includes('Requires a title column'));
+  assert.ok(msg(importSingleCsv('title,company\nA,B', geography, Papa)).includes('Requires a location column'));
+  // A single location column is enough on its own (no delimiter to detect).
+  assert.deepEqual(msg(importSingleCsv('title\tlocation\nA\tTokyo', geography, Papa)), []);
 
-  const broken = importDualCsv(
-    readText('tests/fixtures/broken-postings.csv'),
-    readText('tests/fixtures/broken-skills.csv'),
-    { ...schema, geography },
-    Papa
-  );
-  for (const needle of [
-    'Unknown prefecture',
-    'Unknown Tokyo ward',
-    'non-negative number',
-    'Unknown jp_level',
-    'Duplicate key',
-    'Salary minimum exceeds',
-    'key must not be blank',
-    'Orphan',
-    'Unknown kind',
-    'Unknown skill',
-  ]) {
-    assert.ok(broken.errors.some((e) => e.message.includes(needle)), `Expected error matching: ${needle}`);
-  }
+  assert.equal(MAX_IMPORT_ROWS, 10_000);
+  const three = 'title,location\nA,Tokyo\nB,Osaka\nC,Kyoto';
+  assert.ok(msg(importSingleCsv(three, geography, Papa, { maxRows: 2 })).some((m) => m.startsWith('Too many rows: 3')));
+  assert.deepEqual(msg(importSingleCsv(three, geography, Papa, { maxRows: 3 })), []);
 
-  // Reject javascript: URLs and strip private raw_ columns.
-  const badUrl = importDualCsv(
-    'key,prefecture,url,raw_notes\nx,Tokyo,javascript:alert(1),secret',
-    'posting_key,kind,skill',
-    { ...schema, geography },
+  const r = importSingleCsv(
+    'title,location,company,salary,url,raw_notes,favourite_colour\nA,n/a,非公開,応相談,javascript:alert(1),secret,blue',
+    geography,
     Papa
   );
-  assert.equal(badUrl.ignoredRawColumns, 1);
-  assert.ok(badUrl.errors.some((e) => e.message.includes('http(s)')));
+  assert.ok(msg(r).includes('URL must be an absolute http(s) link'));
+  const ok = importSingleCsv('title,location,company,salary,raw_notes,favourite_colour\nA,n/a,非公開,応相談,secret,blue', geography, Papa);
+  assert.deepEqual(ok.errors, []);
+  const [p] = ok.postings;
+  assert.equal(p.location_code, null);
+  assert.equal(p.company_clean, 'Undisclosed');
+  assert.equal(p.salary_min_m, null);
+  assert.equal(ok.ignoredRawColumns, 1);
+  assert.deepEqual(ok.report.ignoredColumns, ['favourite_colour']);
+});
+
+test('employment type, work style and fixed categories are normalised; part-time and freelance rows are excluded', () => {
+  assert.deepEqual(parseEmploymentType('Permanent'), { value: '正社員', excluded: null });
+  assert.deepEqual(parseEmploymentType('Full-time'), { value: '正社員', excluded: null });
+  assert.deepEqual(parseEmploymentType('紹介予定派遣'), { value: '派遣社員', excluded: null });
+  assert.deepEqual(parseEmploymentType('有期雇用'), { value: '契約社員', excluded: null });
+  assert.deepEqual(parseEmploymentType('Full-time contract'), { value: '契約社員', excluded: null });
+  assert.deepEqual(parseEmploymentType('パート・アルバイト'), { value: null, excluded: 'partTime' });
+  assert.deepEqual(parseEmploymentType('業務委託'), { value: null, excluded: 'freelance' });
+
+  assert.equal(parseWorkStyle('Fully remote'), 'Remote');
+  assert.equal(parseWorkStyle('在宅勤務'), 'Remote');
+  assert.equal(parseWorkStyle('在宅勤務可'), 'Hybrid');
+  assert.equal(parseWorkStyle('週2日出社'), 'Hybrid');
+  assert.equal(parseWorkStyle('Office'), 'On-site');
+  assert.equal(parseWorkStyle('flexible'), null);
+
+  const csv = [
+    'id,title,location,employment_type,work_style,company_origin,employment_source,transfer_risk,education,seniority,work_model',
+    '1,A,Tokyo,正社員,flexible,外資系,直接雇用,転勤なし,大卒,管理職,客先',
+    '2,B,Osaka,パート,,,,,,,',
+    '3,C,Kyoto,業務委託,,,,,,,',
+    '4,D,Nagoya,Contract,Hybrid,日系,派遣,全国転勤,学歴不問,シニア,自社内',
+  ].join('\n');
+  const r = importSingleCsv(csv, geography, Papa);
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.postings.map((p) => p.key), ['1', '4']);
+  assert.deepEqual(r.report.excluded, { partTime: 1, freelance: 1 });
+  assert.equal(r.report.unparsed.workStyle, 1);
+  const [a, d] = r.postings;
+  assert.deepEqual(
+    [a.employment_type_jp, a.work_style, a.company_origin, a.employment_source, a.transfer_risk, a.education, a.seniority_clean, a.work_model],
+    ['正社員', null, 'Foreign-affiliated', 'Direct (company)', 'No', 'Bachelor', 'Manager+', 'Client projects']
+  );
+  assert.deepEqual(
+    [d.employment_type_jp, d.work_style, d.company_origin, d.employment_source, d.transfer_risk, d.education, d.seniority_clean, d.work_model],
+    ['契約社員', 'Hybrid', 'Japanese', 'Haken / agency', 'High-risk', 'None required', 'Senior', 'In-house']
+  );
+
+  const onlyPartTime = importSingleCsv('title,location,employment_type\nA,Tokyo,アルバイト', geography, Papa);
+  assert.ok(onlyPartTime.errors.some((e) => e.message.startsWith('No full-time postings left')));
+});
+
+test('salary rules: single amounts, lower bounds, numeric columns in yen or millions, hourly pay', () => {
+  const salaries = (rows) =>
+    importSingleCsv(['title,location,salary,salary_min,salary_max', ...rows].join('\n'), geography, Papa).postings.map((p) => [
+      p.salary_min_m,
+      p.salary_max_m,
+    ]);
+  assert.deepEqual(salaries(['A,Tokyo,年収800万円,,']), [[8, 8]]);
+  assert.deepEqual(salaries(['A,Tokyo,500万円以上,,']), [[5, null]]);
+  assert.deepEqual(salaries(['A,Tokyo,from 5M,,']), [[5, null]]);
+  assert.deepEqual(salaries(['A,Tokyo,,5000000,7000000']), [[5, 7]]);
+  assert.deepEqual(salaries(['A,Tokyo,,5.5,7']), [[5.5, 7]]);
+  assert.deepEqual(salaries(['A,Tokyo,時給1500円（月額（換算額）25万円）,,']), [[3, 3]]);
+  const hourly = importSingleCsv('title,location,salary\nA,Tokyo,時給1500円\nB,Tokyo,a lot', geography, Papa);
+  assert.deepEqual(hourly.postings.map((p) => p.salary_min_m), [null, null]);
+  assert.deepEqual(hourly.report.unparsed, { salary: 1, hourly: 1, workStyle: 0 });
 });
 
 test('analytics: skill thresholds, medians, salary ordering, source stats, and filters', () => {

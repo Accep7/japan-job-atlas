@@ -11,11 +11,11 @@ const index={municipalities:lookup.municipalities.filter(m=>!m.parent_city).map(
 index.municipality_fields=['code','en','metro_id','kind','population_2020','ring','fill','full_ja','subprefecture'];
 index.ward_fields=['code','en','ja','parent_city','ring','full_ja'];
 fs.writeFileSync('scripts/web-cache/location-index.json',JSON.stringify(index));
-const schema=read('web/data/schema.json');
+const schema=read('scripts/web-cache/schema.json');
 // Location vocabularies are open: the shared resolver checks the official
 // registry on demand. Avoid a second, stale geography table in the schema.
 delete schema.geography;
 for(const key of ['location_code','location_actual_code','location_assumed_code'])schema.columns[key]={type:'string',required:false,allowed:null};
 for(const k of ['location_actual_city','location_assumed_city','location_actual_ward','location_assumed_ward','metro_area'])schema.columns[k].allowed=null;
-fs.writeFileSync('web/data/schema.json',JSON.stringify(schema));
+fs.writeFileSync('scripts/web-cache/schema.json',JSON.stringify(schema));
 

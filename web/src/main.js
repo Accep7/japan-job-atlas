@@ -4,20 +4,17 @@
 import { APP_NAME, DEFAULT_SUBJECT, POSTINGS_PAGE_SIZE } from './config.js';
 import { filterPostings, groupCounts, sourceStats } from './data/analytics.js';
 import { createGeography, quickAreaNames } from './data/geography.js';
-import { importDualCsv, importSingleCsv } from './data/importer.js';
+import { importSingleCsv } from './data/importer.js';
+import { clearUpload, loadUpload, saveUpload } from './data/upload-store.js';
 import { createTranslator, formatUploadError, translateCategory } from './i18n.js';
 import { createMapController } from './map/map-controller.js';
 import { createAppState, createDefaultFilters, storage } from './state.js';
 import { renderDetailsPanel } from './ui/details.js';
-import {
-  buildAboutDialog,
-  buildSchemaTable,
-  syncUploadFileNames,
-  wireDialogLightDismiss,
-  wireUploadModeToggle,
-} from './ui/dialogs.js';
+import { createAgentPromptForm } from './ui/agent-prompt-form.js';
+import { buildAboutDialog, syncUploadFileNames, wireDialogLightDismiss, wireUploadTabs } from './ui/dialogs.js';
 import { el, qs, qsa } from './ui/dom.js';
 import { buildFilterControls, updateFilterSummary } from './ui/filters.js';
+import { renderImportGuide } from './ui/import-guide.js';
 
 const state = createAppState();
 const topologies = {};
@@ -25,6 +22,9 @@ let t = createTranslator(state.lang);
 let cachedFullGeography = null;
 let jaGeoNameMap = null;
 let demoMetaSnapshot = null;
+let selectUploadTab = () => {};
+let promptForm = null;
+let dialogLang = null;
 
 const isMobile = () => matchMedia('(max-width: 760px)').matches;
 
@@ -124,6 +124,18 @@ function renderSources() {
       ? t('demoSource', { date: state.meta.date })
       : t('updated', { date: state.meta?.date || '' });
   root.append(el('span', { text: leadText }));
+  if (state.localSource) {
+    root.append(
+      ' · ',
+      el('button', {
+        id: 'sources-clear',
+        type: 'button',
+        class: 'link-button',
+        text: t('clearData'),
+        onclick: () => openDialog('clear-dialog'),
+      })
+    );
+  }
 
   for (const s of stats.slice(0, 3)) {
     root.append(el('span', { text: ` · ${s.name}` }));
@@ -529,7 +541,12 @@ function syncStaticText() {
     onOpenDialog: openDialog,
   });
   buildAboutDialog({ state, t });
-  buildSchemaTable({ state, t, translateCat });
+  qs('#clear-data').hidden = !state.localSource;
+  if (dialogLang !== state.lang) {
+    dialogLang = state.lang;
+    renderImportGuide(qs('#guide-content'), state.lang);
+    promptForm?.render(state.lang);
+  }
 }
 
 async function getFullGeography() {
@@ -559,52 +576,94 @@ async function loadDemoDataset(preloadedCsv = null) {
   state.drill = null;
 }
 
-async function handleImport(mode, files) {
+// Load an uploaded CSV ({ text, name, subject, savedAt }) into the map. Returns the importer result;
+// state is unchanged when the result has errors.
+async function applyUpload(upload) {
+  const uploadGeo = await getFullGeography();
+  const result = importSingleCsv(upload.text, uploadGeo, Papa);
+  if (result.errors.length) return result;
+  state.geography = uploadGeo;
+  state.ignoredRawColumns = result.ignoredRawColumns;
+  state.postings = result.postings;
+  state.skills = result.skills;
+  state.meta = { ...demoMetaSnapshot, demo: false, subject: upload.subject };
+  state.localSource = { name: upload.name, savedAt: upload.savedAt };
+  state.filters = createDefaultFilters();
+  state.drill = null;
+  return result;
+}
+
+function uploadReport(result, saved) {
+  const { excluded, ignoredColumns, unparsed } = result.report;
+  const parts = [
+    t('loadSuccess', { n: result.postings.length }),
+    t('locationReport', { guesses: result.bestGuessMatches, warnings: result.warnings.length }),
+  ];
+  if (excluded.partTime || excluded.freelance) {
+    parts.push(t('excludedReport', { partTime: excluded.partTime, freelance: excluded.freelance }));
+  }
+  if (ignoredColumns.length) parts.push(t('ignoredColumnsReport', { list: ignoredColumns.join(', ') }));
+  if (unparsed.salary || unparsed.hourly || unparsed.workStyle) {
+    parts.push(t('unparsedReport', { salary: unparsed.salary, hourly: unparsed.hourly, workStyle: unparsed.workStyle }));
+  }
+  parts.push(t(saved ? 'savedNote' : 'notSavedNote'));
+  return parts.join(' ');
+}
+
+const MAX_LISTED_ISSUES = 50;
+
+async function handleImport(file) {
   const errorsEl = qs('#upload-errors');
   const statusEl = qs('#upload-status');
   errorsEl.replaceChildren();
   statusEl.textContent = '';
 
-  const texts = await Promise.all(files.map((f) => f.text()));
-  const uploadGeo = await getFullGeography();
-  const result =
-    mode === 'single'
-      ? importSingleCsv(texts[0], uploadGeo, Papa)
-      : importDualCsv(texts[0], texts[1], { ...state.schema, geography: uploadGeo }, Papa);
+  const upload = { text: await file.text(), name: file.name, subject: getUploadSubject(), savedAt: new Date().toISOString() };
+  const result = await applyUpload(upload);
 
   if (result.errors.length) {
     const list = el('ul');
-    for (const err of result.errors) {
+    for (const err of result.errors.slice(0, MAX_LISTED_ISSUES)) {
       list.append(el('li', { text: formatUploadError(err, state.lang) }));
+    }
+    if (result.errors.length > MAX_LISTED_ISSUES) {
+      list.append(el('li', { text: t('moreIssues', { n: result.errors.length - MAX_LISTED_ISSUES }) }));
     }
     errorsEl.append(el('p', { text: t('errors', { n: result.errors.length }) }), list);
     return false;
   }
 
-  state.geography = uploadGeo;
-  state.ignoredRawColumns = result.ignoredRawColumns;
-  state.postings = result.postings;
-  state.skills = result.skills;
-  state.meta = {
-    ...state.meta,
-    demo: false,
-    subject: getUploadSubject(),
-  };
-  state.localSource = { mode, files };
-  state.filters = createDefaultFilters();
-  state.drill = null;
+  const saved = await saveUpload(upload);
   closeDetails(false);
   syncStaticText();
   update();
 
-  statusEl.textContent = `${t('loadSuccess', { n: state.postings.length })} ${t('locationReport', {
-    guesses: result.bestGuessMatches,
-    warnings: result.warnings.length,
-  })}`;
-  for (const w of result.warnings) {
+  statusEl.textContent = uploadReport(result, saved);
+  for (const w of result.warnings.slice(0, MAX_LISTED_ISSUES)) {
     errorsEl.append(el('p', { class: 'muted', text: t('locationWarning', { row: w.row, value: w.value }) }));
   }
   return true;
+}
+
+// Show the saved survey question (type + label) in the dialog after a reload.
+function setSubjectForm(subject) {
+  if (!subject) return;
+  for (const btn of qsa('#subject-type button')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.type === subject.type));
+  }
+  qs('#subject-label').value = subject.label?.[state.lang] || subject.label?.en || '';
+  syncSubjectForm();
+}
+
+async function clearMyData() {
+  await clearUpload();
+  await loadDemoDataset();
+  qs('#upload-form').reset();
+  qs('#upload-errors').replaceChildren();
+  qs('#upload-status').textContent = '';
+  closeDetails(false);
+  syncStaticText();
+  update();
 }
 
 function wireMobileSheetDrag() {
@@ -655,7 +714,7 @@ function wireMobileSheetDrag() {
   });
 }
 
-function wireEvents(getUploadMode) {
+function wireEvents() {
   document.documentElement.setAttribute('data-focus-input', 'pointer');
   document.addEventListener('pointerdown', () => document.documentElement.setAttribute('data-focus-input', 'pointer'), true);
   document.addEventListener(
@@ -765,8 +824,10 @@ function wireEvents(getUploadMode) {
         other.setAttribute('aria-pressed', String(other === btn));
       }
       syncSubjectForm();
+      promptForm?.refresh();
     });
   }
+  qs('#subject-label').addEventListener('input', () => promptForm?.refresh());
 
   for (const input of qsa('.file-input')) {
     input.addEventListener('change', () => syncUploadFileNames(t));
@@ -775,51 +836,35 @@ function wireEvents(getUploadMode) {
   qs('#upload-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
-      const mode = getUploadMode();
-      const files =
-        mode === 'single'
-          ? [qs('#single-file').files[0]]
-          : [qs('#postings-file').files[0], qs('#skills-file').files[0]];
-      if (files.some((f) => !f)) {
+      const file = qs('#single-file').files[0];
+      if (!file) {
         qs('#upload-errors').textContent = t('fileError');
         return;
       }
-      const ok = await handleImport(mode, files);
-      if (ok) setTimeout(() => qs('#upload-dialog')?.close(), 900);
+      const ok = await handleImport(file);
+      if (ok) setTimeout(() => qs('#upload-dialog')?.close(), 1600);
     } catch {
       qs('#upload-errors').textContent = t('fileError');
     }
   });
 
-  qs('#restore').addEventListener('click', async () => {
+  qs('#clear-data').addEventListener('click', () => {
+    qs('#upload-dialog').close();
+    openDialog('clear-dialog');
+  });
+  qs('#clear-cancel').addEventListener('click', () => qs('#clear-dialog').close());
+  qs('#clear-yes').addEventListener('click', async () => {
+    qs('#clear-dialog').close();
     try {
-      await loadDemoDataset();
-      qs('#upload-form').reset();
-      syncUploadFileNames(t);
-      qs('#upload-errors').replaceChildren();
-      closeDetails(false);
-      syncStaticText();
-      update();
-      qs('#upload-status').textContent = t('refreshSuccess');
+      await clearMyData();
     } catch (err) {
-      qs('#upload-errors').textContent = String(err);
+      console.error(err);
     }
   });
-
-  qs('#refresh').addEventListener('click', async () => {
-    try {
-      if (state.localSource) {
-        await handleImport(state.localSource.mode, state.localSource.files);
-      } else {
-        await loadDemoDataset();
-        closeDetails(false);
-        syncStaticText();
-        update();
-        qs('#upload-status').textContent = t('refreshSuccess');
-      }
-    } catch {
-      qs('#upload-errors').textContent = t('fileError');
-    }
+  qs('#clear-upload').addEventListener('click', () => {
+    qs('#clear-dialog').close();
+    selectUploadTab('guide');
+    openDialog('upload-dialog');
   });
 
   document.addEventListener('click', (e) => {
@@ -883,8 +928,12 @@ function wireEvents(getUploadMode) {
 }
 
 async function init() {
-  const getUploadMode = wireUploadModeToggle();
-  wireEvents(getUploadMode);
+  selectUploadTab = wireUploadTabs();
+  promptForm = createAgentPromptForm(qs('#prompt-form'), () => ({
+    type: qs('#subject-type [aria-pressed="true"]')?.dataset.type || 'occupation',
+    label: qs('#subject-label').value.trim(),
+  }));
+  wireEvents();
 
   try {
     // Load all boot resources in parallel (no sequential waterfall on municipalities or the dataset CSV).
@@ -894,14 +943,14 @@ async function init() {
       const meta = localMeta || (await loadJson('data/meta.json'));
       return [meta, await loadText(meta.dataset_url || 'data/demo-sales.csv')];
     });
-    const [names, schema, [meta, demoCsvText], mainTopo, manifest, municipalitiesLookup, lakesTopo] = await Promise.all([
+    const [names, [meta, demoCsvText], mainTopo, manifest, municipalitiesLookup, lakesTopo, saved] = await Promise.all([
       loadJson('geo/metro-names.json'),
-      loadJson('data/schema.json'),
       datasetPromise,
       loadJson('geo/metro-areas.topo.json'),
       loadJson('geo/metro-manifest.json'),
       loadJson('data/municipalities.json'),
       loadJson('geo/lakes-fit.topo.json'),
+      loadUpload(),
     ]);
 
     mainTopo.objects.areas = mainTopo.objects.prefectures;
@@ -926,13 +975,19 @@ async function init() {
     );
 
     state.names = names;
-    state.schema = schema;
     state.manifest = manifest;
     demoMetaSnapshot = meta;
     cachedFullGeography = createGeography(municipalitiesLookup, names, names.remainders);
 
     // Load the built-in synthetic demo dataset so the atlas is immediately interactive.
     await loadDemoDataset(demoCsvText);
+
+    // Data the user loaded earlier is kept in this browser; it replaces the default dataset.
+    if (saved?.text) {
+      const result = await applyUpload(saved);
+      if (result.errors.length) await clearUpload();
+      else setSubjectForm(saved.subject);
+    }
 
     syncStaticText();
     update();

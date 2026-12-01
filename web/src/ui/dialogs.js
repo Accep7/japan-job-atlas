@@ -1,4 +1,4 @@
-// About modal, schema table, and single/dual CSV upload dialog.
+// About modal and the Use-your-own-data dialog (tabs, file name).
 
 import { el, qs, qsa } from './dom.js';
 
@@ -71,61 +71,10 @@ export function buildAboutDialog({ state, t }) {
   );
 }
 
-export function buildSchemaTable({ state, t, translateCat }) {
-  const root = qs('#schema-table');
-  if (!root || !state.schema) return;
-  root.replaceChildren();
-
-  const jaTypeLabel = {
-    string: '文字列',
-    number: '数値',
-    'list (semicolon separated)': 'リスト（セミコロン区切り）',
-  };
-
-  for (const [titleKey, defs] of [
-    ['schemaPosting', state.schema.columns],
-    ['schemaSkills', state.schema.skills],
-  ]) {
-    root.append(el('h3', { text: t(titleKey) }));
-    const headRow = el(
-      'tr',
-      {},
-      ['schemaColumn', 'schemaType', 'schemaAllowed'].map((k) => el('th', { scope: 'col', text: t(k) }))
-    );
-    const tbody = el('tbody');
-
-    for (const [col, def] of Object.entries(defs)) {
-      const typeLabel = state.lang === 'ja' ? jaTypeLabel[def.type] || def.type : def.type;
-      const allowedText = def.allowed
-        ? def.allowed
-            .map((val) => {
-              const ward = col.endsWith('_ward') ? state.names.wards.find((n) => n.en === val) : null;
-              return state.lang === 'ja' ? `${val} (${ward?.ja || translateCat(val)})` : val;
-            })
-            .join(' / ')
-        : t('freeText');
-
-      tbody.append(
-        el('tr', {}, [
-          el('td', {}, [el('code', { text: col })]),
-          el('td', { text: `${typeLabel} · ${t(def.required ? 'required' : 'optional')}` }),
-          el('td', { text: allowedText }),
-        ])
-      );
-    }
-
-    root.append(el('table', {}, [el('thead', {}, [headRow]), tbody]));
-  }
-}
-
 export function syncUploadFileNames(t) {
-  for (const id of ['single', 'postings', 'skills']) {
-    const input = qs(`#${id}-file`);
-    const label = qs(`#${id}-filename`);
-    if (input && label) {
-      label.textContent = input.files?.[0]?.name || t('noFileChosen');
-    }
-  }
+  const input = qs('#single-file');
+  const label = qs('#single-filename');
+  if (input && label) label.textContent = input.files?.[0]?.name || t('noFileChosen');
 }
 
 export function wireDialogLightDismiss() {
@@ -150,29 +99,35 @@ export function wireDialogLightDismiss() {
   }
 }
 
-export function wireUploadModeToggle() {
-  const buttons = qsa('#upload-mode button');
-  const singleWrap = qs('#single-csv-fields');
-  const dualWrap = qs('#dual-csv-fields');
-  const singleInput = qs('#single-file');
-  const postingsInput = qs('#postings-file');
-  const skillsInput = qs('#skills-file');
 
-  const setMode = (mode) => {
-    const isSingle = mode === 'single';
-    for (const btn of buttons) {
-      btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode));
+/**
+ * Wire the dialog's tablist (click, arrow keys, Home/End). Returns selectTab(id), id being
+ * 'guide', 'prompt' or 'upload'.
+ */
+export function wireUploadTabs() {
+  const tabs = qsa('#upload-tabs [role="tab"]');
+  const select = (id, { focus = false } = {}) => {
+    for (const tab of tabs) {
+      const on = tab.id === `tab-${id}`;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      const panel = qs(`#${tab.getAttribute('aria-controls')}`);
+      if (panel) panel.hidden = !on;
+      if (on && focus) tab.focus();
     }
-    if (singleWrap) singleWrap.hidden = !isSingle;
-    if (dualWrap) dualWrap.hidden = isSingle;
-    if (singleInput) singleInput.required = isSingle;
-    if (postingsInput) postingsInput.required = !isSingle;
-    if (skillsInput) skillsInput.required = !isSingle;
   };
-
-  for (const btn of buttons) {
-    btn.addEventListener('click', () => setMode(btn.dataset.mode));
-  }
-
-  return () => qs('#upload-mode [aria-pressed="true"]')?.dataset.mode || 'single';
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(tab.id.replace('tab-', '')));
+    tab.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      let next = null;
+      if (step) next = tabs[(i + step + tabs.length) % tabs.length];
+      else if (e.key === 'Home') next = tabs[0];
+      else if (e.key === 'End') next = tabs[tabs.length - 1];
+      if (!next) return;
+      e.preventDefault();
+      select(next.id.replace('tab-', ''), { focus: true });
+    });
+  });
+  return select;
 }

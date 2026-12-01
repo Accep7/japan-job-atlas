@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildAgentPrompt, fillTemplate, missingPromptFields, PROMPT_TEMPLATE } from '../web/src/data/agent-prompt.js';
+import { PROMPT_TEXT } from '../web/src/ui/agent-prompt-form.js';
+import { GUIDE } from '../web/src/ui/import-guide.js';
+
+const base = {
+  purpose: 'private',
+  subjectType: 'keyword',
+  subject: 'Power BI',
+  sites: ['Indeed', 'doda'],
+  split: '',
+  period: { mode: 'any' },
+  area: '',
+  maxPostings: 300,
+  depth: 'basic',
+};
+
+test('agent prompt: markers follow purpose, survey type and depth; placeholders are filled', () => {
+  const privateBasic = buildAgentPrompt(base);
+  assert.ok(!/\{\{/.test(privateBasic), 'no markers or placeholders left');
+  assert.ok(!/\n\n\n/.test(privateBasic), 'removed blocks leave no blank runs');
+  assert.match(privateBasic, /PURPOSE: Private analysis\nThis is for my private analysis only/);
+  assert.doesNotMatch(privateBasic, /I intend to publish/);
+  assert.match(privateBasic, /this keyword: "Power BI"/);
+  assert.match(privateBasic, /mention "Power BI" anywhere/);
+  assert.doesNotMatch(privateBasic, /main duties are/);
+  assert.doesNotMatch(privateBasic, /role_family/);
+  assert.match(privateBasic, /Sites: Indeed, doda\. Split: evenly\./);
+  assert.match(privateBasic, /Published: no date filter\. Work location: all of Japan\./);
+  assert.match(privateBasic, /jobs-Power-BI\.csv/);
+  assert.doesNotMatch(privateBasic, /reuse conditions, with a link/);
+
+  const publicFull = buildAgentPrompt({
+    ...base,
+    purpose: 'public',
+    subjectType: 'occupation',
+    subject: 'Truck driver',
+    split: 'Indeed 100, doda 50',
+    period: { mode: 'days', days: 30 },
+    area: 'Hokkaido',
+    maxPostings: 150,
+    depth: 'full',
+  });
+  assert.match(publicFull, /PURPOSE: Publication\nI intend to publish/);
+  assert.match(publicFull, /main duties are "Truck driver" work/);
+  assert.match(publicFull, /\nrole_family {6}after collecting/);
+  assert.doesNotMatch(publicFull, /focus_duty/, 'keyword-only columns are left out of occupation surveys');
+  assert.match(publicFull, /Split: Indeed 100, doda 50\./);
+  assert.match(publicFull, /Published: the last 30 days\. Work location: Hokkaido\./);
+  assert.match(publicFull, /Never exceed 150 in total/);
+  assert.match(publicFull, /- each used site's reuse conditions, with a link;\n- anything you were unsure about\./);
+
+  const keywordFull = buildAgentPrompt({ ...base, depth: 'full', period: { mode: 'since', since: '2026-11-01' } });
+  assert.match(keywordFull, /\nfocus_duty {8}Core/);
+  assert.match(keywordFull, /Published: since 2026-11-01\./);
+});
+
+test('agent prompt: template blocks nest, and copying needs purpose, subject and a site', () => {
+  assert.equal(fillTemplate('a\n{{#X}}\nb\n{{#Y}}\nc\n{{/Y}}\n{{/X}}\nd', { X: true, Y: false }, {}), 'a\nb\nd');
+  assert.equal(fillTemplate('a\n{{#X}}\nb\n{{#Y}}\nc\n{{/Y}}\n{{/X}}\nd', { X: true, Y: true }, {}), 'a\nb\nc\nd');
+  assert.equal(fillTemplate('a {{#X}}in{{/X}}\nb', { X: false }, {}), 'a b');
+  assert.ok(PROMPT_TEMPLATE.includes('{{#FULL}}'));
+  assert.deepEqual(missingPromptFields({ purpose: null, subject: ' ', sites: [] }), ['purpose', 'subject', 'sites']);
+  assert.deepEqual(missingPromptFields(base), []);
+});
+
+test('column guide and prompt form have matching EN/JA content', () => {
+  const shape = (g) => ({
+    rules: g.fileRules.length,
+    head: g.head.length,
+    groups: g.groups.map(([, rows]) => rows.map(([column, ...cells]) => [column, cells.length])),
+    levels: g.levels.length,
+  });
+  assert.deepEqual(shape(GUIDE.ja), shape(GUIDE.en));
+  for (const lang of ['en', 'ja']) {
+    for (const [, rows] of GUIDE[lang].groups) {
+      for (const cells of rows) assert.ok(cells.every((c) => typeof c === 'string' && c.trim()), `${lang}: ${cells[0]}`);
+    }
+  }
+  const keys = (o) =>
+    Object.entries(o)
+      .map(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? `${k}{${keys(v)}}` : k))
+      .sort()
+      .join(',');
+  assert.equal(keys(PROMPT_TEXT.ja), keys(PROMPT_TEXT.en));
+  assert.equal(PROMPT_TEXT.ja.privateText.length, PROMPT_TEXT.en.privateText.length);
+  assert.equal(PROMPT_TEXT.ja.publicText.length, PROMPT_TEXT.en.publicText.length);
+});

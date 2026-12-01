@@ -1,4 +1,0 @@
-key,prefecture,location_assumed_city,location_assumed_ward,salary_min_m,salary_max_m,jp_level
-duplicate,Atlantis,Tokyo,WrongWard,six,8,Excellent
-duplicate,Osaka,Osaka,Chuo,10,5,Business
-,Tokyo,,,,,

@@ -1,6 +1,6 @@
-# Use your own data: import guide (DRAFT)
+# Use your own data: import guide
 
-> Draft for review (2026-11-27). Once agreed, this becomes the in-app guide behind **Use your own data** (EN + JA) and replaces `COLUMNS.md`.
+> The **Column guide** tab behind **Use your own data** is a condensed EN/JA version of this document. Parts marked *Planned* are not built yet.
 
 Load your own job postings and the atlas rebuilds the map, filters and charts from them. Your file is read **in your browser only**. Nothing is uploaded or stored on a server.
 
@@ -14,7 +14,9 @@ Load your own job postings and the atlas rebuilds the map, filters and charts fr
 - **Placeholders mean "not stated".** These are read as not stated: `-`, `n/a`, `none`, `unknown`, `undisclosed`, `negotiable`, `非公開`, `不明`, `応相談`, `—`.
 - **Hidden employer names count as anonymous:** `非公開`, `Confidential`, `事業所の意向により公開していません`.
 - **Full-width characters** (`Ｅｘｃｅｌ`, `２年以上`, `Ｎ２`) are converted to normal width before anything is read. So `Ｅｘｃｅｌ` and `Excel` are the same value.
-- **Template:** download `postings_template.csv` from the upload panel for a ready-made header row.
+- **Template:** download `import_template.csv` from the Column guide tab for a ready-made header row.
+- **Size:** up to 10,000 rows per file.
+- **Your data stays in your browser.** It is kept in this browser's storage (IndexedDB) so it survives reloads, and never sent anywhere. **Clear my data** removes it.
 
 Before loading, choose what your survey is about:
 - **Keyword:** postings that mention a tool or skill, e.g. "Power BI". This enables the tool-duty columns (section 6).
@@ -141,24 +143,21 @@ Occupation surveys ignore these two columns.
 | + skills | Skills ranking per area |
 | + judgement columns | Role family, company origin, employment source, transfer risk, assumed-location and worst-case switches |
 
-## 8. After upload: the import report
+## 8. After upload: the load report
 
-Before the map switches to your data, you see:
-- **Rows:** read / loaded / rejected, with the reason and row number (missing title, duplicate ID, broken CSV).
-- **Columns:**
-  - recognised;
-  - ignored (unknown);
-  - **features on/off**: which filters and charts will be hidden and why.
-- **Unmapped values,** per column: each value with its count and a dropdown of allowed values (or "leave as not stated"). Locations get a prefecture/ward picker.
-  - **Save mapping** downloads your choices as a small file.
-  - **Load mapping** reuses them next time.
-- **Load anyway** continues with everything unmapped as not stated.
+- **Problems that stop loading** are listed with their row numbers: a missing `title` or location column, a broken CSV, more than 10,000 rows, duplicate IDs, a non-http(s) link, an unknown `location_code`, salary minimum above maximum. Fix them and load again.
+- **After loading**, the report shows:
+  - postings loaded, and location best guesses / warnings;
+  - rows left out because they are not full-time (part-time, freelance);
+  - ignored (unknown) columns;
+  - values read as not stated (salaries the atlas could not read, hourly or daily pay, work-style wording).
+- Filters and charts for columns you did not provide are hidden.
+- **Clear my data** asks first, with three choices: **Yes** (remove your file and show the original dataset again), **Cancel**, or **Upload another dataset** (opens this dialog on the Column guide tab).
+- *Planned:* an **unmapped values** step, per column: each value with its count and a dropdown of allowed values (or "leave as not stated"), a prefecture/ward picker for locations, and **Save / Load mapping** to reuse choices.
 
-**Reset to the original dataset** returns to the built-in survey at any time.
+## 9. Atlas's own clean columns (advanced)
 
-## 9. Atlas's own format (advanced)
-
-The atlas's own clean format still loads unchanged: the columns in `COLUMNS.md`, plus an optional skills file. Use it if you already have fully classified data. Lists there use `;`.
+The separate two-file format (postings + skills files) was dropped on 2026-11-29. The single CSV also accepts the atlas's own clean columns if you already have classified data: `salary_min` / `salary_max`, `years_min` / `years_bucket`, `jlpt_required`, `toeic_required`, `location_code`, `location_actual_code`, `location_assumed_code`, `prefecture`.
 
 ## 10. Let your AI agent prepare the file (optional)
 

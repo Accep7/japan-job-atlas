@@ -2,6 +2,9 @@
 
 export const APP_NAME = 'Japan Job Atlas';
 
+// Upper limit on rows in one uploaded CSV (Use your own data).
+export const MAX_IMPORT_ROWS = 10_000;
+
 export const DEFAULT_SUBJECT = {
   type: 'occupation',
   label: {

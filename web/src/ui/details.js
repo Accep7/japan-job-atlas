@@ -409,6 +409,10 @@ export function renderDetailsPanel({
   skillSection.append(control, lists);
   drawSkills();
 
+  // Sections for data the loaded file does not have at all are hidden, not shown empty.
+  salarySection.hidden = !state.postings.some((p) => p.salary_min_m != null || p.salary_max_m != null || p.salary_band);
+  skillSection.hidden = state.skills.length === 0;
+
   // Category frequency charts (skip columns that have zero non-missing values across the whole dataset).
   const categoryKeys = [
     ...DETAIL_CATEGORY_KEYS,
@@ -423,8 +427,9 @@ export function renderDetailsPanel({
     addSection(t(key)).append(renderBars(key));
   }
 
-  // Top companies.
+  // Top companies (hidden when the file has no company names at all).
   const companiesSection = addSection(t('topCompanies'));
+  companiesSection.hidden = !state.postings.some((p) => p.company_clean && p.company_clean !== 'Undisclosed');
   for (const [name, count] of frequencies(rows, 'company_clean').slice(0, 10)) {
     companiesSection.append(
       el('div', { class: 'company-row' }, [el('span', { text: translateCat(name) }), el('b', { text: String(count) })])

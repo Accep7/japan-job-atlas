@@ -202,37 +202,38 @@
     <p data-t="uploadIntro"></p>
     <p class="privacy-note" data-t="privacy"></p>
 
-    <div class="downloads">
-      <a href="data/demo-sales.csv" download data-t="demoDatasetDownload"></a>
-      <a href="templates/postings_template.csv" download data-t="postingTemplate"></a>
-      <a href="templates/posting_skills_template.csv" download data-t="skillsTemplate"></a>
-      <a href="templates/COLUMNS.md" download data-t="schemaDownload"></a>
+    <fieldset class="subject-step">
+      <legend data-t="subjectQuestion"></legend>
+      <div id="subject-type" class="segmented" role="group">
+        <button type="button" data-type="occupation" aria-pressed="true" data-t="occupation"></button>
+        <button type="button" data-type="keyword" aria-pressed="false" data-t="keyword"></button>
+      </div>
+      <label for="subject-label" data-t="subjectLabel"></label>
+      <p id="subject-help" class="muted" data-t="subjectHelp"></p>
+      <input id="subject-label" type="text" maxlength="100" aria-describedby="subject-help">
+    </fieldset>
+
+    <div id="upload-tabs" class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-guide" aria-controls="panel-guide" aria-selected="true" data-t="tabGuide"></button>
+      <button type="button" role="tab" id="tab-prompt" aria-controls="panel-prompt" aria-selected="false" tabindex="-1" data-t="tabPrompt"></button>
+      <button type="button" role="tab" id="tab-upload" aria-controls="panel-upload" aria-selected="false" tabindex="-1" data-t="tabUpload"></button>
     </div>
 
-    <details>
-      <summary data-t="schemaTitle"></summary>
-      <p data-t="schemaNote"></p>
-      <div id="schema-table"></div>
-    </details>
-
-    <form id="upload-form" novalidate>
-      <div id="upload-mode" class="segmented" role="group" aria-label="CSV format">
-        <button type="button" data-mode="single" aria-pressed="true" data-t="singleCsvMode"></button>
-        <button type="button" data-mode="dual" aria-pressed="false" data-t="dualCsvMode"></button>
+    <section id="panel-guide" class="tab-panel" role="tabpanel" aria-labelledby="tab-guide" tabindex="0">
+      <div class="downloads">
+        <a href="data/demo-sales.csv" download data-t="demoDatasetDownload"></a>
+        <a href="templates/import_template.csv" download data-t="templateDownload"></a>
+        <a href="templates/IMPORT-GUIDE.md" download data-t="guideDownload"></a>
       </div>
+      <div id="guide-content" class="import-guide"></div>
+    </section>
 
-      <fieldset class="subject-step">
-        <legend data-t="subjectQuestion"></legend>
-        <div id="subject-type" class="segmented" role="group">
-          <button type="button" data-type="occupation" aria-pressed="true" data-t="occupation"></button>
-          <button type="button" data-type="keyword" aria-pressed="false" data-t="keyword"></button>
-        </div>
-        <label for="subject-label" data-t="subjectLabel"></label>
-        <p id="subject-help" class="muted" data-t="subjectHelp"></p>
-        <input id="subject-label" type="text" maxlength="100" aria-describedby="subject-help">
-      </fieldset>
+    <section id="panel-prompt" class="tab-panel" role="tabpanel" aria-labelledby="tab-prompt" tabindex="0" hidden>
+      <div id="prompt-form" class="prompt-form"></div>
+    </section>
 
-      <div id="single-csv-fields">
+    <section id="panel-upload" class="tab-panel" role="tabpanel" aria-labelledby="tab-upload" tabindex="0" hidden>
+      <form id="upload-form" novalidate>
         <div class="file-picker">
           <label for="single-file" id="single-file-label" data-t="singleCsvLabel"></label>
           <div class="file-control">
@@ -249,51 +250,28 @@
             <span class="file-name" id="single-filename" aria-live="polite"></span>
           </div>
         </div>
+        <button class="primary" type="submit" data-t="validateLoad"></button>
+      </form>
+
+      <div id="upload-status" role="status"></div>
+      <p id="upload-raw-note" class="muted" role="status"></p>
+      <div id="upload-errors" role="alert"></div>
+
+      <div class="dialog-footer">
+        <button id="clear-data" type="button" class="danger-link" data-t="clearData" hidden></button>
       </div>
+    </section>
+  </dialog>
 
-      <div id="dual-csv-fields" hidden>
-        <div class="file-picker">
-          <label for="postings-file" id="postings-file-label" data-t="postingsCsv"></label>
-          <div class="file-control">
-            <input
-              class="file-input sr-only"
-              type="file"
-              id="postings-file"
-              accept=".csv,text/csv"
-              aria-labelledby="postings-file-label postings-choose"
-              aria-describedby="postings-filename"
-            >
-            <label class="file-button" for="postings-file" id="postings-choose" data-t="chooseFile"></label>
-            <span class="file-name" id="postings-filename" aria-live="polite"></span>
-          </div>
-        </div>
-        <div class="file-picker">
-          <label for="skills-file" id="skills-file-label" data-t="skillsCsv"></label>
-          <div class="file-control">
-            <input
-              class="file-input sr-only"
-              type="file"
-              id="skills-file"
-              accept=".csv,text/csv"
-              aria-labelledby="skills-file-label skills-choose"
-              aria-describedby="skills-filename"
-            >
-            <label class="file-button" for="skills-file" id="skills-choose" data-t="chooseFile"></label>
-            <span class="file-name" id="skills-filename" aria-live="polite"></span>
-          </div>
-        </div>
-      </div>
-
-      <button class="primary" type="submit" data-t="validateLoad"></button>
-    </form>
-
-    <div id="upload-status" role="status"></div>
-    <p id="upload-raw-note" class="muted" role="status"></p>
-    <div id="upload-errors" role="alert"></div>
-
-    <div class="dialog-footer">
-      <button id="restore" type="button" data-t="restore"></button>
-      <button id="refresh" type="button" data-t="refresh"></button>
+  <dialog id="clear-dialog" aria-labelledby="clear-dialog-title" aria-describedby="clear-dialog-body">
+    <div class="dialog-heading">
+      <h2 id="clear-dialog-title" data-t="clearTitle"></h2>
+    </div>
+    <p id="clear-dialog-body" data-t="clearBody"></p>
+    <div class="dialog-actions">
+      <button id="clear-yes" type="button" class="primary" data-t="clearYes"></button>
+      <button id="clear-upload" type="button" data-t="clearUploadAnother"></button>
+      <button id="clear-cancel" type="button" data-t="cancel"></button>
     </div>
   </dialog>
 

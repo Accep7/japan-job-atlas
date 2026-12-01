@@ -1,0 +1,138 @@
+// Builds the "copy prompt for my AI agent" text (IMPORT-GUIDE.md section 10). Pure and testable.
+// The template stays in English: agents read it, and the CSV column names are English.
+
+export const PROMPT_TEMPLATE = `You are preparing a dataset of Japanese job postings for the Japan Job Atlas map. I will load your CSV into the atlas in my browser.
+
+PURPOSE: {{PURPOSE}}
+{{#PRIVATE}}This is for my private analysis only; I will not republish individual postings. Use only public pages that robots.txt and the site's terms allow a normal visitor to read.{{/PRIVATE}}
+{{#PUBLIC}}I intend to publish or share results based on this data. Before using a site, read its terms of use and use it only if they allow reuse or republication of its job information. Skip sites that restrict reuse, even if the pages are readable, and tell me. For each site you use, report its reuse conditions (attribution, update or removal duties, required disclosures) with a link.{{/PUBLIC}}
+
+TASK
+Collect full-time job postings in Japan for this {{SUBJECT_TYPE}}: "{{SUBJECT}}".
+{{#KEYWORD}}- Include postings that mention "{{SUBJECT}}" anywhere in the title or description.{{/KEYWORD}}
+{{#OCCUPATION}}- Include postings whose main duties are "{{SUBJECT}}" work. Use the site's own occupation category for it if there is one, otherwise search for it in job titles. Read the duties: exclude jobs that only mention it, support-only or administrative roles around it, and jobs where it is only a possible future assignment.{{/OCCUPATION}}
+- Sites: {{SITES}}. Split: {{SITE_SPLIT}}. If a site is unavailable or excluded, fill its share from the other allowed sites. Never exceed {{MAX_POSTINGS}} in total.
+- Published: {{PERIOD}}. Work location: {{AREA}}.
+- Take postings in each site's default order of its main search results. Skip ads, sponsored cards and "recommended" blocks; do not re-sort; do not cherry-pick. Note the search settings and the date you searched.
+
+RULES
+- Read public pages only, like a normal visitor. Do not log in, do not solve captchas or get around blocks, and do not apply, save or message. Pause a few seconds between pages. If a site blocks you (403/429, captcha, login wall), stop using it and tell me.
+- Full-time only: include permanent, fixed-term contract and dispatch jobs that are full-time. Exclude part-time, パート, アルバイト, casual work and freelance / 業務委託 contracts.
+- One row per posting. Remove duplicates: same link, or same employer and exactly the same title (use a visible corporate number, 法人番号, to recognise the same employer under branch names). Keep the first.
+- Copy factual fields as written in the posting (Japanese is fine); the atlas converts them. Never invent data: if the posting does not say it, leave the cell blank.
+{{#FULL}}- Judgement columns follow the definitions below; if the evidence is not on the posting, leave them blank.{{/FULL}}
+- Leave out recruiters' or contact persons' names, emails and phone numbers. Company names and business work addresses are fine.
+- If you cannot reach {{MAX_POSTINGS}}, stop and report the real number. Never pad.
+
+OUTPUT: one UTF-8 CSV named jobs-{{FILE_SUBJECT}}.csv, header row first, with exactly these columns (always include every column, even if all its cells are blank):
+title            job title as posted (must not be blank)
+location         work location as stated (prefecture/city/ward/address); include the prefecture name if the posting shows it. If several, put all in this cell, main one first. Blank if not stated.
+id               the site's job ID if visible
+url              direct link to the posting
+site             site name, e.g. ハローワーク, Daijob
+company          employer name; 非公開 if hidden
+salary           as written, including the period and main offered amount, e.g. 年収500万円〜700万円, 月給22万円〜25万円; if hourly or daily pay also shows a monthly equivalent, include it
+experience       REQUIRED experience only, as written (e.g. 営業経験3年以上, 経験不問). Leave out preferred / あれば尚可 experience.
+jp_level         Japanese requirement as written, incl. JLPT if given
+en_level         English requirement as written, incl. TOEIC if given
+employment_type  as written, e.g. 正社員 / 契約社員 / 派遣
+work_style       only explicit remote / hybrid / telework / on-site wording, copied as written; blank if not stated (do not infer on-site from an address)
+skills_must      required skills or licences, short names separated by " | ". Use ONE spelling per skill across all rows (e.g. always "Excel", never also エクセル). Keep important levels (普通自動車免許（AT限定可）). Not experience, not duties, not 不問.
+skills_welcome   nice-to-have skills, same format
+{{#FULL}}
+role_family      after collecting everything, define 5–12 groups of similar roles within this survey and label every row consistently
+industry         employer's industry (or the client's, if an agency names it) in 10–20 broad groups of your own, used consistently
+company_origin   Japanese or Foreign-affiliated, only if ownership/origin is stated (e.g. 外資系); a Japanese name or address is not proof
+employment_source  who employs the worker for this job: Direct (company), or Haken / agency only for an explicit dispatch or placement. A staffing company hiring for its own office is Direct.
+employment_source_basis  Stated or Inferred
+location_assumed only if location is blank or vague (e.g. 全国): an office or HQ address shown on the same posting. Never replace an explicit home-based or regional field job with HQ. Otherwise blank.
+                 Exception: if the posting explicitly says the job is in one city while the agency or its office is in another, location is the job city, never the agency's. If that job city has wards (Tokyo's 23 wards or a designated city such as Osaka, Yokohama or Nagoya) and no ward is given, then after collecting everything put in location_assumed the ward of that city that appears most often among this survey's postings in the same city (e.g. 大阪市北区). Keep location as stated (e.g. 大阪市).
+seniority        Junior / Mid / Senior / Manager+, judged from the title or required experience; blank if unclear
+education        minimum required education: High school / Associate / vocational / Bachelor / Master / Doctorate / None required; blank if not stated
+work_model       In-house / Client projects / Dispatch: the work is for the employer itself, for its clients, or on-site at a client (dispatch / SES); blank if unclear
+transfer_risk    No = 転勤なし stated; Possible = transfer possible (転勤あり); High-risk = relocation expected or required (全国転勤, 転勤必須); blank if not stated
+{{#KEYWORD}}
+focus_duty        Core / Listed duty / Requirement only / Nice-to-have only: how central "{{SUBJECT}}" is
+focus_direct_duty Yes if working with "{{SUBJECT}}" is an actual duty, else No
+{{/KEYWORD}}
+{{/FULL}}
+CSV rules: quote cells that contain commas, quotes or line breaks; no extra columns; no summary rows.
+
+When done, give me the file and a short note:
+- postings per site;
+- search settings and date;
+- sites skipped and why (blocked, or their terms);
+{{#PUBLIC}}- each used site's reuse conditions, with a link;
+{{/PUBLIC}}- anything you were unsure about.`;
+
+export const PROMPT_SITES = [
+  'Indeed',
+  'doda',
+  'ハローワーク (Hello Work)',
+  'LinkedIn',
+  'Daijob',
+  'CareerCross',
+  'マイナビ転職',
+  'リクナビNEXT',
+  'エン転職',
+  'Green',
+  'Wantedly',
+];
+
+/** Keep or drop each {{#NAME}}…{{/NAME}} block (innermost first), then fill the placeholders. */
+export function fillTemplate(template, flags, values) {
+  let text = template;
+  let previous;
+  do {
+    previous = text;
+    text = text.replace(/\{\{#([A-Z]+)\}\}(\n?)((?:(?!\{\{#)[\s\S])*?)\{\{\/\1\}\}(\n?)/g, (_, name, open, body, close) => {
+      if (!flags[name]) return '';
+      // A block on its own lines drops the marker lines; an inline block keeps its line break.
+      return open ? body : body + close;
+    });
+  } while (text !== previous);
+  return text.replace(/\{\{([A-Z_]+)\}\}/g, (match, name) => (name in values ? String(values[name]) : match));
+}
+
+function describePeriod(period) {
+  if (period?.mode === 'days' && Number(period.days) > 0) return `the last ${Number(period.days)} days`;
+  if (period?.mode === 'since' && period.since) return `since ${period.since}`;
+  return 'no date filter';
+}
+
+/**
+ * options: { purpose: 'private'|'public', subjectType: 'keyword'|'occupation', subject, sites: string[],
+ *            split: '' (evenly) or text, period: {mode:'any'|'days'|'since', days, since}, area: '' (all of Japan)
+ *            or text, maxPostings, depth: 'basic'|'full' }
+ */
+export function buildAgentPrompt(options) {
+  const subject = String(options.subject || '').trim();
+  const flags = {
+    PRIVATE: options.purpose === 'private',
+    PUBLIC: options.purpose === 'public',
+    KEYWORD: options.subjectType === 'keyword',
+    OCCUPATION: options.subjectType !== 'keyword',
+    FULL: options.depth === 'full',
+  };
+  const values = {
+    PURPOSE: options.purpose === 'public' ? 'Publication' : 'Private analysis',
+    SUBJECT_TYPE: options.subjectType === 'keyword' ? 'keyword' : 'occupation',
+    SUBJECT: subject,
+    FILE_SUBJECT: subject.replace(/[\\/:*?"<>|\s]+/g, '-') || 'survey',
+    SITES: options.sites.join(', '),
+    SITE_SPLIT: String(options.split || '').trim() || 'evenly',
+    PERIOD: describePeriod(options.period),
+    AREA: String(options.area || '').trim() || 'all of Japan',
+    MAX_POSTINGS: Number(options.maxPostings) > 0 ? Math.round(Number(options.maxPostings)) : 300,
+  };
+  return fillTemplate(PROMPT_TEMPLATE, flags, values);
+}
+
+/** What still blocks copying, as keys for the UI: purpose, subject, sites. */
+export function missingPromptFields(options) {
+  const missing = [];
+  if (options.purpose !== 'private' && options.purpose !== 'public') missing.push('purpose');
+  if (!String(options.subject || '').trim()) missing.push('subject');
+  if (!options.sites.length) missing.push('sites');
+  return missing;
+}

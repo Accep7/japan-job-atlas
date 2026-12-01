@@ -60,7 +60,6 @@ const firstLoad = [
   'vendor/d3-7.9.0.min.js',
   'vendor/topojson-client-3.1.0.min.js',
   'vendor/papaparse-5.5.3.min.js',
-  'data/schema.json',
   'data/meta.json',
   meta.dataset_url,
   'data/municipalities.json',
