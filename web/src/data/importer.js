@@ -136,11 +136,23 @@ export function parseExperience(rawText) {
   return { years_min: null, years_bucket: null };
 }
 
+// Official TOEIC Listening & Reading proficiency levels: A 860+, B 730–855, C 470–725 (D and E below).
 function toeicBucket(score) {
-  if (score >= 865) return '865+';
-  if (score >= 735) return '735-860';
-  if (score >= 475) return '475-730';
-  return '0-470';
+  if (score >= 860) return '860+';
+  if (score >= 730) return '730-855';
+  if (score >= 470) return '470-725';
+  return '<470';
+}
+
+// toeic_required as a clean column: current buckets, a bare score, or the pre-2026-12-02 buckets.
+const LEGACY_TOEIC = { '0-470': '<470', '475-730': '470-725', '735-860': '730-855', '865+': '860+' };
+const TOEIC_BUCKETS = new Set(['860+', '730-855', '470-725', '<470']);
+function cleanToeic(value) {
+  if (!value) return null;
+  const text = normalizeWidth(value);
+  if (TOEIC_BUCKETS.has(text)) return text;
+  if (LEGACY_TOEIC[text]) return LEGACY_TOEIC[text];
+  return /^\d{1,3}$/.test(text) ? toeicBucket(Number(text)) : text;
 }
 
 // Level wording, highest first. When a text names several levels ("native or business-level",
@@ -197,7 +209,7 @@ export function parseWorkStyle(rawText) {
 }
 /**
  * Employment type: 正社員 / 契約社員 / 派遣社員. Part-time and freelance rows are excluded
- * (the atlas covers full-time jobs only); unrecognised wording is kept as written.
+ * (the atlas covers full-time jobs only); unrecognized wording is kept as written.
  */
 export function parseEmploymentType(rawText) {
   const text = normalizeWidth(rawText);
@@ -235,7 +247,7 @@ export function parseEducation(rawText) {
   const named = levels.filter(([, re]) => re.test(lower)).map(([level]) => level);
   return named.length ? named[named.length - 1] : null;
 }
-// Fixed judgement categories and the Japanese / alternative spellings accepted for them.
+// Fixed judgment categories and the Japanese / alternative spellings accepted for them.
 export const CHOICES = {
   company_origin: {
     Japanese: ['日系', '日系企業', '日本企業'],
@@ -342,7 +354,7 @@ function salaryNumber(raw) {
 
 /**
  * Parse the Use-your-own-data CSV (one file, UTF-8, comma or tab separated).
- * Blocking problems go to `errors`; the rest is summarised in `report` for the upload status.
+ * Blocking problems go to `errors`; the rest is summarized in `report` for the upload status.
  */
 export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT_ROWS, mappings = [] } = {}) {
   const errors = [];
@@ -435,7 +447,7 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
     (k) => fieldLookup.has(k)
   );
   if (!hasLocationCol) {
-    errors.push({ file: 'postings', row: 1, message: 'Requires a location column' });
+    errors.push({ file: 'postings', row: 1, message: 'Requires a location column (or prefecture, location_code or location_assumed)' });
   }
   if (!parsed.data.length) {
     errors.push({ file: 'postings', row: 2, message: 'At least one posting is required' });
@@ -473,7 +485,7 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
 
     const key = get(rawRow, 'id') || get(rawRow, 'key') || get(rawRow, 'url') || `row-${rowNum}`;
     if (seenKeys.has(key)) {
-      errors.push({ file: 'postings', row: rowNum, message: `Duplicate key: ${key}` });
+      errors.push({ file: 'postings', row: rowNum, message: `Duplicate id: ${key}` });
       return;
     }
     seenKeys.add(key);
@@ -681,7 +693,7 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
       jp_level: jp.level,
       jlpt_required: get(rawRow, 'jlpt_required') || jp.cert,
       en_level: en.level,
-      toeic_required: get(rawRow, 'toeic_required') || en.cert,
+      toeic_required: cleanToeic(get(rawRow, 'toeic_required')) || en.cert,
       other_languages: splitMulti(get(rawRow, 'other_languages')),
       salary_min_m,
       salary_max_m,

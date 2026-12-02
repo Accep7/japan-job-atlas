@@ -15,7 +15,7 @@ Open `http://127.0.0.1:8080`. The built-in synthetic sales demo dataset (`web/da
 You can load your own data in the browser via **Use your own data**. Nothing is uploaded: the file is read in the browser and kept in its storage (IndexedDB) until you choose **Clear my data**. The dialog has three tabs:
 - **Column guide:** every column, its format and examples, what it powers and what is hidden without it (EN/JA). Full version: `web/templates/IMPORT-GUIDE.md`; header-only template: `web/templates/import_template.csv`.
 - **Agent prompt:** a short form (purpose, sites, period, area, limit, depth) that builds a prompt for an AI agent to collect postings into this CSV format.
-- **Upload:** one CSV or TSV, up to 10,000 rows, with `title` and `location` plus optional free-text `salary`, `experience`, `jp_level`, `en_level`, `employment_type`, `work_style`, pipe-separated `skills_must` / `skills_welcome` and judgement columns. Part-time and freelance rows are left out; the load report lists them, ignored columns and unreadable values.
+- **Upload:** one CSV or TSV, up to 10,000 rows, with `title` and `location` plus optional free-text `salary`, `experience`, `jp_level`, `en_level`, `employment_type`, `work_style`, pipe-separated `skills_must` / `skills_welcome` and judgment columns. Part-time and freelance rows are left out; the load report lists them, ignored columns and unreadable values.
 
 ### Your own default dataset
 

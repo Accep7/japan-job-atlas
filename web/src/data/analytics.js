@@ -10,7 +10,7 @@ export const ORDINAL_SCALES = {
   jp_level: ['Native', 'Fluent', 'Business', 'Conversational', 'Basic', 'None required'],
   en_level: ['Native', 'Fluent', 'Business', 'Conversational', 'Basic', 'None required'],
   jlpt_required: ['N1', 'N2', 'N3', 'N4', 'N5'],
-  toeic_required: ['865+', '735-860', '475-730', '0-470'],
+  toeic_required: ['860+', '730-855', '470-725', '<470'],
   work_style: ['Remote', 'Hybrid', 'On-site'],
   seniority_clean: ['Manager+', 'Senior', 'Mid', 'Junior'],
   transfer_risk: ['No', 'Possible', 'High-risk'],

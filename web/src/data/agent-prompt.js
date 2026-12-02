@@ -18,9 +18,9 @@ Collect full-time job postings in Japan for this {{SUBJECT_TYPE}}: "{{SUBJECT}}"
 RULES
 - Read public pages only, like a normal visitor. Do not log in, do not solve captchas or get around blocks, and do not apply, save or message. Pause a few seconds between pages. If a site blocks you (403/429, captcha, login wall), stop using it and tell me.
 - Full-time only: include permanent, fixed-term contract and dispatch jobs that are full-time. Exclude part-time, パート, アルバイト, casual work and freelance / 業務委託 contracts.
-- One row per posting. Remove duplicates: same link, or same employer and exactly the same title (use a visible corporate number, 法人番号, to recognise the same employer under branch names). Keep the first.
+- One row per posting. Remove duplicates: same link, or same employer and exactly the same title (use a visible corporate number, 法人番号, to recognize the same employer under branch names). Keep the first.
 - Copy factual fields as written in the posting (Japanese is fine); the atlas converts them. Never invent data: if the posting does not say it, leave the cell blank.
-{{#FULL}}- Judgement columns follow the definitions below; if the evidence is not on the posting, leave them blank.{{/FULL}}
+{{#FULL}}- Judgment columns follow the definitions below; if the evidence is not on the posting, leave them blank.{{/FULL}}
 - Leave out recruiters' or contact persons' names, emails and phone numbers. Company names and business work addresses are fine.
 - If you cannot reach {{MAX_POSTINGS}}, stop and report the real number. Never pad.
 
@@ -37,7 +37,7 @@ jp_level         Japanese requirement as written, incl. JLPT if given
 en_level         English requirement as written, incl. TOEIC if given
 employment_type  as written, e.g. 正社員 / 契約社員 / 派遣
 work_style       only explicit remote / hybrid / telework / on-site wording, copied as written; blank if not stated (do not infer on-site from an address)
-skills_must      required skills or licences, short names separated by " | ". Use ONE spelling per skill across all rows (e.g. always "Excel", never also エクセル). Keep important levels (普通自動車免許（AT限定可）). Not experience, not duties, not 不問.
+skills_must      required skills or licenses, short names separated by " | ". Use ONE spelling per skill across all rows (e.g. always "Excel", never also エクセル). Keep important levels (普通自動車免許（AT限定可）). Not experience, not duties, not 不問.
 skills_welcome   nice-to-have skills, same format
 {{#FULL}}
 role_family      after collecting everything, define 5–12 groups of similar roles within this survey and label every row consistently

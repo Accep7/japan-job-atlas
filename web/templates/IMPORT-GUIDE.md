@@ -40,14 +40,14 @@ The name you type appears in the page title.
 - **Sixteen core cities** can be drilled down to wards: Tokyo (23 special wards), Yokohama, Kawasaki, Sagamihara, Chiba, Saitama, Osaka, Sakai, Kobe, Kyoto, Nagoya, Fukuoka, Kitakyushu, Shizuoka, Hamamatsu (3 current wards), and Sapporo. Other cities keep municipality matching and metro membership without ward drill-down.
 - **Prefecture only:** counted in Prefecture and Region views. In Metro view, a wholly included prefecture goes to its metro; otherwise it stays in a per-prefecture “city not stated” bucket, included in the global total and shown in area details. Tokyo as a city means its 23 special wards; Tama municipalities use their own names.
 - **Remote / unstated locations:** `Remote`, `Japan`, `全国` and other non-specific values have no place on the map. Those postings are listed as **"no location"** and are excluded from the map counts (still counted in the total).
-- **Unrecognised locations** don't stop loading: if a cell lists several places, the first one the atlas recognises is used; otherwise the posting is kept without a place on the map and the load report lists it. The mapping picker and saved mappings described below are planned for the raw-text importer.
+- **Unrecognized locations** don't stop loading: if a cell lists several places, the first one the atlas recognizes is used; otherwise the posting is kept without a place on the map and the load report lists it. The mapping picker and saved mappings described below are planned for the raw-text importer.
 
 ## 3. Recommended basic columns
 
 | Column | What to put in it | If missing |
 |---|---|---|
 | `id` | Your own unique ID per posting | Made from `url`, otherwise from the row number. Duplicate IDs are rejected. |
-| `url` | Link to the original posting (`http(s)://` only) | Postings show without a link. Duplicate URLs are flagged. |
+| `url` | Link to the original posting (`http(s)://` only) | Postings show without a link. Without an `id` column, a repeated URL is rejected as a duplicate. |
 | `site` | Where the posting came from: `LinkedIn`, `Indeed`, `doda`, … | The "sources" line under the title is hidden. |
 | `company` | Employer name. `非公開`, `Confidential` and `Undisclosed` count as anonymous. | The **Top companies** list is hidden, and posting cards show no company. |
 
@@ -58,10 +58,10 @@ Paste these as they appear in the posting. The site converts them into the categ
 | Column | Accepted examples | Becomes | Powers | If missing |
 |---|---|---|---|---|
 | `salary` | `400万円〜600万円`, `年収500万円`, `4,000,000-6,000,000 JPY`, `5M–7M`, `月給30万円` (×12), `from 5M` | Annual min/max in **million JPY**, plus a band: `<4`, `4-6`, `6-8`, `8-10`, `10+` | Salary medians, the salary-band chart and the **Salary band** filter | Salary section and filter hidden |
-| `experience` | **Required** experience only: `3年以上`, `3+ years`, `Over 3 years`, `必須 営業経験3年以上`, `未経験可` / `経験不問` / `No experience` (= 0). Preferred experience (`あれば尚可`, `歓迎`, `preferred`) does not count as a minimum. | Minimum years and a bucket: `<1`, `1-2`, `3-4`, `5+` | Experience chart | Chart hidden |
-| `jp_level` | `ネイティブ`, `ビジネスレベル`, `日常会話`, `JLPT N2`, `不問` | `None required` / `Basic` / `Conversational` / `Business` / `Fluent` / `Native`; JLPT `N1`–`N5` picked up from the same text | **Japanese level** filter and chart, JLPT chart | Filter and charts hidden |
-| `en_level` | `Business level`, `TOEIC 800`, `ビジネス英語`, `Native` | Same levels as Japanese; a TOEIC score becomes a bucket: `0-470`, `475-730`, `735-860`, `865+` | **English level** filter and chart, TOEIC chart | Filter and charts hidden |
-| `employment_type` | `正社員`, `Permanent`, `契約社員`, `有期雇用`, `Contract`, `派遣`, `紹介予定派遣` | 正社員 / 契約社員 / 派遣社員 | Employment-type chart | Chart hidden |
+| `experience` | **Required** experience only: `3年以上`, `3+ years`, `Over 3 years`, `必須 営業経験3年以上`, `未経験可` / `経験不問` / `No experience` (= 0). Preferred experience (`あれば尚可`, `歓迎`, `preferred`) does not count as a minimum. | Minimum years and a bucket: `<1`, `1-2`, `3-4`, `5+` | **Experience** filter and chart | Filter and chart hidden |
+| `jp_level` | `ネイティブ`, `ビジネスレベル`, `日常会話`, `JLPT N2`, `不問` | `None required` / `Basic` / `Conversational` / `Business` / `Fluent` / `Native`; JLPT `N1`–`N5` picked up from the same text | **Japanese level** and **JLPT** filters and charts | Filters and charts hidden |
+| `en_level` | `Business level`, `TOEIC 800`, `ビジネス英語`, `Native` | Same levels as Japanese; a TOEIC score becomes a bucket on the official TOEIC L&R levels: `<470` (D–E), `470-725` (C), `730-855` (B), `860+` (A) | **English level** and **TOEIC** filters and charts | Filters and charts hidden |
+| `employment_type` | `正社員`, `Permanent`, `契約社員`, `有期雇用`, `Contract`, `派遣`, `紹介予定派遣` | 正社員 / 契約社員 / 派遣社員 | **Employment type** filter and chart | Filter and chart hidden |
 | `work_style` | `Remote`, `フルリモート`, `Hybrid`, `一部在宅`, `On-site`, `出社` | `Remote` / `Hybrid` / `On-site` | **Work style** filter and chart | Filter and chart hidden |
 
 **Full-time only:** the atlas covers full-time jobs.
@@ -89,13 +89,13 @@ Paste these as they appear in the posting. The site converts them into the categ
 
 - **Skills are shown exactly as you write them.** Spellings that differ only in upper/lower case or character width are merged, e.g. `power bi` = `Power BI` and `Ｅｘｃｅｌ` = `Excel`.
 - **Different names for the same skill are not merged.** `エクセル` and `Excel` stay separate, so use one name per skill.
-- **Skills are skills or licences,** not experience. `営業経験` belongs in `experience`.
+- **Skills are skills or licenses,** not experience. `営業経験` belongs in `experience`.
 - **Repeats are counted once:** a skill listed twice in one posting counts once.
 - **There's no automatic tagging from description text.** To see skills, supply these columns.
 - **With only one list,** use `skills_must`.
 - **If neither column is present,** the Skills section is hidden.
 
-## 6. Judgement columns (optional, used as-is)
+## 6. Judgment columns (optional, used as-is)
 
 These need a person (or your own research) to decide: the site can't derive them from the posting text.
 - If a column is present, its filter or chart appears.
@@ -108,8 +108,8 @@ Whatever values you use become the filter options and chart bars. The 12 most co
 | Column | Meaning | Examples | Powers |
 |---|---|---|---|
 | `role_family` | Group of similar roles within your survey | `Data analyst`, `BI developer` · `Long-haul`, `Local delivery` | **Role family** filter and chart |
-| `industry` | Employer's (or client's) industry. Use **broad groups (10–20)**, not detailed official codes. | `Retail & e-commerce`, `物流`, `不動産` | Industry chart |
-| `data_domain` | Business area the job works on; a list separated by `\|` | `Sales \| Marketing` | Data-domain chart |
+| `industry` | Employer's (or client's) industry. Use **broad groups (10–20)**, not detailed official codes. | `Retail & e-commerce`, `物流`, `不動産` | **Industry** filter and chart |
+| `data_domain` | Business area the job works on; a list separated by `\|` | `Sales \| Marketing` | **Data domain** filter and chart |
 
 ### Fixed categories (values must match; Japanese equivalents accepted)
 
@@ -117,7 +117,7 @@ Whatever values you use become the filter options and chart bars. The 12 most co
 |---|---|---|
 | `company_origin` | `Japanese` (日系), `Foreign-affiliated` (外資系) | **Company origin** filter and chart |
 | `employment_source` | `Direct (company)` (直接雇用), `Haken / agency` (派遣・紹介会社) | **Employment source** filter and chart |
-| `transfer_risk` | Risk of relocation (転勤):<br>• `No` = the posting says 転勤なし.<br>• `Possible` = transfer is possible (転勤あり, 転勤の可能性あり).<br>• `High-risk` = relocation is expected or required, often nationwide or overseas (全国転勤, 転勤必須, 定期的な異動).<br>Blank = not stated. A missing statement is **not** "No". | Transfer-risk chart |
+| `transfer_risk` | Risk of relocation (転勤):<br>• `No` = the posting says 転勤なし.<br>• `Possible` = transfer is possible (転勤あり, 転勤の可能性あり).<br>• `High-risk` = relocation is expected or required, often nationwide or overseas (全国転勤, 転勤必須, 定期的な異動).<br>Blank = not stated. A missing statement is **not** "No". | **Transfer risk** filter and chart |
 | `employment_type_basis`, `employment_source_basis` | `Stated`, `Inferred`, `Assumed worst` | **Include assumed-worst employment** switch; hidden unless at least one of these is present |
 | `seniority` | `Junior`, `Mid`, `Senior`, `Manager+` (ジュニア, ミドル, シニア, 管理職): the level the posting hires for, judged from its title or required experience | **Seniority** filter and chart |
 | `education` | Minimum required education: `High school` (高卒), `Associate / vocational` (短大・専門卒), `Bachelor` (大卒), `Master` (修士), `Doctorate` (博士), `None required` (学歴不問). Blank = not stated. | Education chart |
@@ -141,11 +141,11 @@ Occupation surveys ignore these two columns.
 | + `url`, `site`, `company` | Links to originals, sources line, Top companies |
 | + parsed columns (section 4) | Salary, language, experience, employment-type and work-style filters and charts |
 | + skills | Skills ranking per area |
-| + judgement columns | Role family, company origin, employment source, transfer risk, assumed-location and worst-case switches |
+| + judgment columns | Role family, company origin, employment source, transfer risk, assumed-location and worst-case switches |
 
 ## 8. After upload: the load report
 
-- **Problems that stop loading** are listed with their row numbers: a missing `title` or location column, a broken CSV, more than 10,000 rows, duplicate IDs, a non-http(s) link, an unknown `location_code`, salary minimum above maximum. Fix them and load again.
+- **Problems that stop loading** are listed with their row numbers: a missing `title` or location column, a broken CSV, more than 10,000 rows, duplicate IDs (or duplicate URLs when there is no `id` column), a non-http(s) link, an unknown `location_code`, salary minimum above maximum. Fix them and load again.
 - **After loading**, the report shows:
   - postings loaded, and location best guesses / warnings;
   - rows left out because they are not full-time (part-time, freelance);
@@ -164,7 +164,7 @@ Occupation surveys ignore these two columns.
 
 **What it covers** (one section per column, most frequent values first, 20 shown with **Show all**, a search box, and **Set the rest to not stated** per section)
 - **Fixed categories:** `work_style`, `employment_type`, `jp_level` / `en_level`, `company_origin`, `employment_source`, `transfer_risk`, `seniority`, `education`, `work_model`. A dropdown of the allowed values, or *not stated*.
-- **Location:** unrecognised places, plus ambiguous ones such as bare `Kita-ku`, which list their candidate places. Pick a prefecture, then optionally a municipality, or a ward for the 16 core cities, with type-to-search in EN/JA, or choose *no place on the map*.
+- **Location:** unrecognized places, plus ambiguous ones such as bare `Kita-ku`, which list their candidate places. Pick a prefecture, then optionally a municipality, or a ward for the 16 core cities, with type-to-search in EN/JA, or choose *no place on the map*.
 - **Salary:** min/max boxes with a per-value unit switch: yearly (million yen) or monthly (10,000 yen ×12).
   - **Hourly or daily pay:** an opt-in conversion with editable assumptions shown on screen (8 h/day, 20 days/month, ×12). The default stays *not stated*.
 - **Experience:** a minimum-years box.
@@ -221,7 +221,7 @@ These become the prompt's placeholders.
 | `{{PERIOD}}` | No date filter, the last N days, or since a date | no date filter |
 | `{{AREA}}` | All of Japan, or selected prefectures | All of Japan |
 | `{{MAX_POSTINGS}}` | Upper limit on postings | 300 |
-| `{{DEPTH}}` | **Basic:** sections 2–5. **Full:** also judgement columns, which takes the agent more reading. | Basic |
+| `{{DEPTH}}` | **Basic:** sections 2–5. **Full:** also judgment columns, which takes the agent more reading. | Basic |
 
 ### 10.3 Prompt template
 
@@ -245,9 +245,9 @@ Collect full-time job postings in Japan for this {{SUBJECT_TYPE}}: "{{SUBJECT}}"
 RULES
 - Read public pages only, like a normal visitor. Do not log in, do not solve captchas or get around blocks, and do not apply, save or message. Pause a few seconds between pages. If a site blocks you (403/429, captcha, login wall), stop using it and tell me.
 - Full-time only: include permanent, fixed-term contract and dispatch jobs that are full-time. Exclude part-time, パート, アルバイト, casual work and freelance / 業務委託 contracts.
-- One row per posting. Remove duplicates: same link, or same employer and exactly the same title (use a visible corporate number, 法人番号, to recognise the same employer under branch names). Keep the first.
+- One row per posting. Remove duplicates: same link, or same employer and exactly the same title (use a visible corporate number, 法人番号, to recognize the same employer under branch names). Keep the first.
 - Copy factual fields as written in the posting (Japanese is fine); the atlas converts them. Never invent data: if the posting does not say it, leave the cell blank.
-{{#FULL}}- Judgement columns follow the definitions below; if the evidence is not on the posting, leave them blank.{{/FULL}}
+{{#FULL}}- Judgment columns follow the definitions below; if the evidence is not on the posting, leave them blank.{{/FULL}}
 - Leave out recruiters' or contact persons' names, emails and phone numbers. Company names and business work addresses are fine.
 - If you cannot reach {{MAX_POSTINGS}}, stop and report the real number. Never pad.
 
@@ -264,7 +264,7 @@ jp_level         Japanese requirement as written, incl. JLPT if given
 en_level         English requirement as written, incl. TOEIC if given
 employment_type  as written, e.g. 正社員 / 契約社員 / 派遣
 work_style       only explicit remote / hybrid / telework / on-site wording, copied as written; blank if not stated (do not infer on-site from an address)
-skills_must      required skills or licences, short names separated by " | ". Use ONE spelling per skill across all rows (e.g. always "Excel", never also エクセル). Keep important levels (普通自動車免許（AT限定可）). Not experience, not duties, not 不問.
+skills_must      required skills or licenses, short names separated by " | ". Use ONE spelling per skill across all rows (e.g. always "Excel", never also エクセル). Keep important levels (普通自動車免許（AT限定可）). Not experience, not duties, not 不問.
 skills_welcome   nice-to-have skills, same format
 {{#FULL}}
 role_family      after collecting everything, define 5–12 groups of similar roles within this survey and label every row consistently

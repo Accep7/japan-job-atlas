@@ -1,6 +1,6 @@
 # Public sales showcase: synthetic demo data
 
-This is synthetic demo data modelled on the structure of a 2026-11-27 snapshot of public ハローワーク sales (営業) listings. It contains no real vacancies. All company names are fictional and any resemblance to real companies is coincidental. Titles and source labels are synthetic. Names are checked offline against all private employers and a Japanese/English deny-list of major real firms; no external registry was consulted.
+This is synthetic demo data modeled on the structure of a 2026-11-27 snapshot of public ハローワーク sales (営業) listings. It contains no real vacancies. All company names are fictional and any resemblance to real companies is coincidental. Titles and source labels are synthetic. Names are checked offline against all private employers and a Japanese/English deny-list of major real firms; no external registry was consulted.
 
 **Salary and all other distributions were adjusted for demonstration and do not represent the real market.**
 
@@ -16,7 +16,7 @@ Leak checks cover every private ID/URL, private employer names anywhere in publi
 
 Non-public employer token 非公開 is missing data, not one employer; it is excluded from the named-company cap. There are 180 named fictional employers, each with at most four rows and a consistent company origin. Foreign-affiliated employers use fictional Japan K.K. names.
 
-Role-specific products determine titles and industries together. Energy rows explicitly mention solar power. English and foreign affiliation concentrate in Tokyo / IT / medical / overseas. Remote work is restricted to IT and recruitment/advertising. Salary bands favour experience, specialist roles and metropolitan regions; dispatch has a lower selection weight. High bands (8-10 / 10+) require MR/pharmaceuticals/medical devices, IT/SaaS/cloud, specialist finance, overseas/export, foreign affiliation in metro areas, or senior/manager titles. Care products, welfare equipment, route/food sales, consumer/response sales, education and daily-life services are capped at the 6-8 band even with foreign affiliation or seniority. Generic English healthcare and wholesale export titles without an identifiable product are conservatively capped too. Whole salary values are swapped between eligible rows to preserve every band and format count. Bands refer to the annual minimum. Dispatch always uses Haken / agency, as do all Mock Agent rows. Title tags are checked against experience, work style and transfer risk.
+Role-specific products determine titles and industries together. Energy rows explicitly mention solar power. English and foreign affiliation concentrate in Tokyo / IT / medical / overseas. Remote work is restricted to IT and recruitment/advertising. Salary bands favor experience, specialist roles and metropolitan regions; dispatch has a lower selection weight. High bands (8-10 / 10+) require MR/pharmaceuticals/medical devices, IT/SaaS/cloud, specialist finance, overseas/export, foreign affiliation in metro areas, or senior/manager titles. Care products, welfare equipment, route/food sales, consumer/response sales, education and daily-life services are capped at the 6-8 band even with foreign affiliation or seniority. Generic English healthcare and wholesale export titles without an identifiable product are conservatively capped too. Whole salary values are swapped between eligible rows to preserve every band and format count. Bands refer to the annual minimum. Dispatch always uses Haken / agency, as do all Mock Agent rows. Title tags are checked against experience, work style and transfer risk.
 
 ## Target versus actual
 
@@ -122,7 +122,7 @@ Every share below uses all 400 rows as denominator and is asserted within ±3 pe
 | company concentration | ≤4 per named employer | 3 |
 | skills_must: filled | 85% ±3pp | 340 (85.00%) |
 | skills_welcome: filled | 45% ±3pp | 180 (45.00%) |
-| skills: vocabulary | Normalised; 1–4 required; role-specific | Validated |
+| skills: vocabulary | Normalized; 1–4 required; role-specific | Validated |
 | site: DemoBoard Japan | 45% ±3pp | 180 (45.00%) |
 | site: Kyujin Demo | 25% ±3pp | 100 (25.00%) |
 | site: Sample Careers | 15% ±3pp | 60 (15.00%) |

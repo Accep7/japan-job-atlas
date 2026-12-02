@@ -6,7 +6,7 @@ All datasets the atlas uses are stored here, in the app's single-CSV import form
 |---|---|---:|---|
 | `sales-demo.csv` | Synthetic 営業 (sales) demo: fictional companies, adjusted distributions. See `sales-demo-README.md`. | 400 | yes |
 | `powerbi.csv` | Power BI job postings survey, Nov 2026, converted by `scripts/convert-powerbi-to-import.mjs` (report: `powerbi-conversion-report.md`) | 310 | no, local only |
-| `sales.csv` | 営業 (sales) job postings survey, Nov 2026, the source the demo was modelled on | 410 | no, local only |
+| `sales.csv` | 営業 (sales) job postings survey, Nov 2026, the source the demo was modeled on | 410 | no, local only |
 
 Real survey data never goes into git: `.gitignore` keeps everything here local except the demo and the READMEs.
 

@@ -110,6 +110,8 @@ const consumed=new Set(mappings.flatMap(m=>m[1].split(', ')).filter(k=>sourceFie
 consumed.add('salary_band'); consumed.add('years_bucket'); // audited derived classifications
 const dropped=sourceFields.filter(k=>!consumed.has(k));
 const toeicScore={'0-470':0,'475-730':475,'735-860':735,'865+':865};
+// The clean data keeps the old buckets; the atlas now uses the official TOEIC levels (2026-12-02).
+const toeicNow={'0-470':'<470','475-730':'470-725','735-860':'730-855','865+':'860+'};
 const output=kept.map(p=>{
   assert(clean(p.title),'Missing title'); assert(p.key,'Missing key');
   if(p.url)assert(['https:','http:'].includes(new URL(p.url).protocol),'Invalid URL');
@@ -165,7 +167,7 @@ for(let i=0;i<kept.length;i++){
   compare(p,'jlpt_required',norm(p.jlpt_required),r.jp_level.match(/JLPT (N[1-5])/i)?.[1]||null,'');
   compare(p,'en_level',norm(p.en_level),language(r.en_level),'Explicit classified level takes priority over score; guide does not specify precedence.');
   const score=r.en_level.match(/TOEIC (\d+)/)?.[1];
-  compare(p,'toeic_required',norm(p.toeic_required),score===undefined?null:+score<=470?'0-470':+score<=730?'475-730':+score<=860?'735-860':'865+','Representative score preserves bucket only; original exact score unavailable in clean column.');
+  compare(p,'toeic_required',toeicNow[norm(p.toeic_required)]??norm(p.toeic_required),score===undefined?null:+score<470?'<470':+score<730?'470-725':+score<860?'730-855':'860+','Representative score preserves bucket only; original exact score unavailable in clean column.');
   for(const [kind,col] of [['Must','skills_must'],['Welcome','skills_welcome']]){
     const expected=skills.filter(s=>s.posting_key===p.key&&(!kindPresent?kind==='Must':fold(s.kind)===fold(kind))).map(s=>s.skill);
     compare(p,col,set(expected),set(r[col]?r[col].split('|'):[]),'Case/width normalized sets; original spellings retained in output.');

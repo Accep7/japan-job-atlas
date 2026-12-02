@@ -11,7 +11,7 @@ export const ui = {
     autoFilledReport: "{n} values were filled from your saved choices.",
     nothingToReview: "Nothing to review: every value in the loaded file was read.",
     reviewValues: "Review values",
-    reading: "Only full-time jobs are included; part-time and freelance postings are left out.\nSalary: yearly, in million yen. Monthly pay ×12 (bonuses not included); a single amount is both minimum and maximum; hourly or daily pay is not converted unless a conversion was chosen; bands follow the advertised minimum; medians use disclosed values only.\nExperience: the minimum required years only.\nLanguages: level words (Business, ネイティブ …) and JLPT / TOEIC requirements are read separately.\nWork style and transfer risk: only explicit statements; blank means not stated.\nLocation: if a posting lists several places, the first recognised one is used. An ambiguous name prefers a city over a town or village, then the larger 2020 Census population. Remote, nationwide or unrecognised locations count in totals but are not drawn on the map.\nSkills: counted once per posting, as written in the data.",
+    reading: "Only full-time jobs are included; part-time and freelance postings are left out.\nSalary: yearly, in million yen. Monthly pay ×12 (bonuses not included); a single amount is both minimum and maximum; hourly or daily pay is not converted unless a conversion was chosen; bands follow the advertised minimum; medians use disclosed values only.\nExperience: the minimum required years only.\nLanguages: level words (Business, ネイティブ …) and JLPT / TOEIC requirements are read separately.\nWork style and transfer risk: only explicit statements; blank means not stated.\nLocation: if a posting lists several places, the first recognized one is used. An ambiguous name prefers a city over a town or village, then the larger 2020 Census population. Remote, nationwide or unrecognized locations count in totals but are not drawn on the map.\nSkills: counted once per posting, as written in the data.",
     readingTitle: "How values are read",
     skillsHow: "Each skill counts once per posting, exactly as written in the data: spellings that differ only in case or character width are merged, different names (エクセル / Excel) are not.",
     salaryMixed: "This area mixes yearly (年収) and monthly (月給 ×12) figures. Monthly ×12 leaves out bonuses, so it can understate yearly pay.",
@@ -22,12 +22,12 @@ export const ui = {
     help_employment_type_jp: "Full-time jobs only: part-time and freelance postings are not included.",
     help_salary_band: "Banded by the advertised yearly minimum, in million yen.",
     help_years_bucket: "Minimum required experience. Preferred experience (歓迎, あれば尚可) does not count.",
-    unplaced: "{n} postings have no place on the map (remote, nationwide or an unrecognised location). They count in the totals but are not drawn.",
+    unplaced: "{n} postings have no place on the map (remote, nationwide or an unrecognized location). They count in the totals but are not drawn.",
     moreIssues: '…and {n} more.',
     notSavedNote: 'This browser does not allow saving, so the data lasts until you close or reload the tab.',
     savedNote: 'Saved in this browser; it will still be here after a reload.',
     unparsedReport: 'Read as not stated: {salary} salaries, {hourly} hourly/daily pay, {workStyle} work styles, {location} locations (kept, but not on the map).',
-    unknownLocationWarning: 'Row {row}: location “{value}” not recognised; the posting is kept without a place on the map.',
+    unknownLocationWarning: 'Row {row}: location “{value}” not recognized; the posting is kept without a place on the map.',
     ignoredColumnsReport: 'Ignored columns: {list}.',
     excludedReport: 'Left out (not full-time): {partTime} part-time, {freelance} freelance, {chosen} by your choices.',
     cancel: 'Cancel',
@@ -55,7 +55,7 @@ export const ui = {
     filters: 'Filters',
     refine: 'Refine your view',
     postings: 'Postings',
-    scaleNote: 'Log scale · colour follows log(1 + count), recalculated after every filter.',
+    scaleNote: 'Log scale · color follows log(1 + count), recalculated after every filter.',
     zeroNote: '0 postings · inactive',
     mapHint: 'Select a blue area to explore. Scroll or pinch to zoom. Smaller labels appear as you zoom in.',
     loading: 'Loading the atlas…',
@@ -152,12 +152,12 @@ export const ui = {
     mobileUpload: 'Use your own data',
     dataLimitation: 'This is a snapshot of selected listings, not a census of vacancies. Counts describe postings, not hires; missing salary or language information is not inferred.',
     method: 'This dataset contains {n} {subject} job postings in Japan with {skills} distinct skill tags. The source list is derived from the loaded table. Original links open the publisher’s posting.',
-    assumption: '“Assumed” uses stated evidence first, then employer or client headquarters, with agency offices as a fallback. Conservative employment assumptions are flagged and can be excluded using the filters. “Stated only” derives geography from the actual city; a ward is never inferred from a missing actual ward.',
+    assumption: '“Assumed locations” uses stated evidence first, then employer or client headquarters, with agency offices as a fallback. Conservative employment assumptions are flagged and can be excluded using the filters. “Stated locations only” derives geography from the actual city; a ward is never inferred from a missing actual ward.',
     methodTitle: 'A transparent snapshot',
     locationTitle: 'How to read assumptions',
     limitsTitle: 'Limits of the data',
     mapCreditTitle: 'Map data & attribution',
-    mapCredit: 'Sources: MLIT N03 2024 administrative boundaries; Statistics Bureau 2015 Population Census metro membership; Digital Agency Address Base Registry names. Simplified and aggregated on one shared topology; modified boundaries are not an official map. Public Data License 1.0 (compatible with CC BY 4.0).',
+    mapCredit: 'Sources: MLIT National Land Numerical Information N03 (2024) administrative boundaries, CC BY 4.0; Digital Agency Address Base Registry place names, CC BY 4.0; Statistics Bureau Population Census: 2015 metropolitan-area membership and 2020 municipal populations (used to resolve ambiguous place names), e-Stat terms of use (compatible with CC BY 4.0). Simplified and aggregated on one shared topology; the modified boundaries are not an official map.',
     localMethod: 'The current map uses your local CSV file(s). Counts, categories and source names reflect the loaded table.',
     mentioned: 'skill mentions',
     canonical: 'distinct skills',
@@ -199,7 +199,7 @@ export const ui = {
     salaryMixed: "このエリアには年収と月給（×12）が混在しています。月給×12は賞与を含まないため、年収より低めに出ることがあります。",
     salaryHow: "年収（百万円）で表示します。月給は12倍し、賞与は含みません。金額が1つなら下限・上限とも同額、「〜から」は下限のみです。時給・日給は、読み込み時に換算を選んだ場合を除き換算しません。給与帯は記載された下限で区分します。",
     salaryHowTitle: "給与の読み取り方",
-    help_transfer_risk: "「No」は求人に転勤なしとある場合のみです。空欄は「記載なし」で、「No」ではありません。",
+    help_transfer_risk: "「なし」は求人に「転勤なし」とある場合のみです。空欄は「記載なし」で、「なし」ではありません。",
     help_work_style: "明記されたリモート・ハイブリッド・出社の表現のみです。住所からは推測しません。",
     help_employment_type_jp: "フルタイムの求人のみです。パート・アルバイトと業務委託は含みません。",
     help_salary_band: "求人に記載の年収の下限（百万円）で区分しています。",
@@ -256,22 +256,22 @@ export const ui = {
     validateLoad: '検証して読み込む',
     prefecture: '都道府県',
     region: '地方',
-    metro_area: '都市圏',
+    metro_area: '大都市圏',
     assumed: '推定所在地を含む',
     stated: '明記された所在地のみ',
     location: '所在地の根拠',
     locationHelp: '推定には雇用主・顧客の本社や紹介会社の所在地を含みます。「明記された所在地のみ」では、求人に記載された市区町村を使います。',
     duty: '{subject}の担当業務',
-    direct: '{subject}が主な業務の求人のみ',
+    direct: '{subject}を直接担当する求人のみ',
     worst: '雇用条件の保守的推定を含む',
     worstHelp: '契約形態や雇用元の不明部分を保守的に推定した求人を含めます。',
-    role_family: '職種',
+    role_family: '職種グループ',
     jp_level: '日本語レベル',
     en_level: '英語レベル',
     salary_band: '給与帯',
     company_origin: '企業区分',
     employment_source: '雇用元',
-    work_style: '勤務形態',
+    work_style: '働き方',
     all: 'すべて',
     count: '{total}件中 {n}件',
     excluded: '{n}件を除外：実際の市区町村が非公開・未記載',
@@ -294,8 +294,8 @@ export const ui = {
     skills: 'スキル',
     top: '上位Nスキル',
     percent: '求人のX%以上',
-    pareto: '言及数の累積X%',
-    thresholdHelp: '上位N件：多い順にNスキル。X%以上：地域内求人のX%以上に登場するスキル。パレート：重複を除いたスキル言及数の累積がX%に達する最小の上位リスト。必須・歓迎を別々に計算します。',
+    pareto: 'パレート · 累積X%',
+    thresholdHelp: '上位Nスキル：多い順にN件。X%以上：地域内求人のX%以上に登場するスキル。パレート：重複を除いたスキル言及数の累積がX%に達する最小の上位リスト。必須・歓迎を別々に計算します。',
     must: 'MUST · 必須',
     welcome: 'WELCOME · 歓迎',
     none: 'データなし',
@@ -334,12 +334,12 @@ export const ui = {
     mobileUpload: 'データを読み込む',
     dataLimitation: '一部の求人をまとめたスナップショットであり、全求人を網羅する調査ではありません。件数は採用人数ではなく掲載数です。給与や言語要件の未記載部分は推定していません。',
     method: '日本の{subject}求人{n}件を収録し、{skills}種類のスキルタグを集計しています。出典一覧は読み込んだ表から集計しています。元のリンクで掲載サイトを確認できます。',
-    assumption: '「推定」は明記情報を優先し、次に雇用主・顧客の本社、最後に紹介会社の所在地を使います。雇用条件の保守的推定にはフラグがあり、絞り込みで除外できます。「明記のみ」では実際の市区町村から地理区分を導出し、区の未記載情報は補完しません。',
+    assumption: '「推定所在地を含む」は明記情報を優先し、次に雇用主・顧客の本社、最後に紹介会社の所在地を使います。雇用条件の保守的推定にはフラグがあり、絞り込みで除外できます。「明記された所在地のみ」では実際の市区町村から地理区分を導出し、区の未記載情報は補完しません。',
     methodTitle: '調査・集計の方法',
     locationTitle: '推定所在地について',
     limitsTitle: 'データの制約',
     mapCreditTitle: '地図データ・出典',
-    mapCredit: '出典：国土交通省・国土数値情報 N03（2024年）、総務省統計局・平成27年国勢調査（大都市圏の構成市区町村）、デジタル庁・アドレス・ベース・レジストリ（名称）。共通境界を簡素化・統合した加工地図です。国が作成した地図ではありません。公共データ利用規約1.0（CC BY 4.0互換）。',
+    mapCredit: '出典：国土交通省「国土数値情報（行政区域データ）N03」2024年（CC BY 4.0）、デジタル庁「アドレス・ベース・レジストリ」（地名、CC BY 4.0）、総務省統計局「国勢調査」平成27年（大都市圏の構成市区町村）・令和2年（同名地名の判定に使う市区町村人口）（e-Stat利用規約、CC BY 4.0互換）。共通境界を簡素化・統合した加工地図であり、国が作成した地図ではありません。',
     localMethod: '現在はローカルCSVを表示しています。件数、分類、求人サイトは読み込んだ表に基づきます。',
     mentioned: 'スキル言及',
     canonical: 'スキル種類',
@@ -476,7 +476,7 @@ const EN_TO_JA_PAIRS = [
   ['Adaptability and resilience', '適応力・回復力'],
   ['Associate / vocational qualification', '短大・専門資格'],
   ['Automotive', '自動車'],
-  ['BI reporting and visualisation', 'BIレポート・可視化'],
+  ['BI reporting and visualization', 'BIレポート・可視化'],
   ['Bachelor degree', '学士号'],
   ['Business analysis and requirements', '業務分析・要件定義'],
   ['Business and industry systems', '業務・業界システム'],
@@ -490,16 +490,16 @@ const EN_TO_JA_PAIRS = [
   ['Data analysis and insight', 'データ分析・洞察'],
   ['Data engineering and architecture', 'データエンジニアリング・設計'],
   ['Data governance and quality', 'データ統制・品質'],
-  ['Data modelling', 'データモデリング'],
+  ['Data modeling', 'データモデリング'],
   ['Databases and data warehousing', 'データベース・DWH'],
   ['Degree or academic background', '学位・学歴'],
-  ['Driving licence', '運転免許'],
+  ['Driver’s license', '運転免許'],
   ['E-commerce operations', 'EC運営'],
   ['ERP and planning systems', 'ERP・計画システム'],
   ['ETL and data pipelines', 'ETL・データパイプライン'],
   ['Electronics and semiconductors', '電子機器・半導体'],
   ['Energy and utilities', 'エネルギー・公益事業'],
-  ['Experimentation and optimisation', '実験・最適化'],
+  ['Experimentation and optimization', '実験・最適化'],
   ['Finance, accounting and FP&A', '財務・会計・FP&A'],
   ['Games and entertainment', 'ゲーム・エンタメ'],
   ['Google Sheets', 'Google スプレッドシート'],
@@ -513,7 +513,7 @@ const EN_TO_JA_PAIRS = [
   ['Manufacturing and engineering', '製造・エンジニアリング'],
   ['Marketing and customer analytics', 'マーケティング・顧客分析'],
   ['Master degree / MBA', '修士号・MBA'],
-  ['Organisation and prioritisation', '段取り・優先順位付け'],
+  ['Organization and prioritization', '段取り・優先順位付け'],
   ['People management and leadership', '組織管理・リーダーシップ'],
   ['Pharma, healthcare and life sciences', '製薬・医療・生命科学'],
   ['Power Platform / low-code automation', 'Power Platform・ローコード自動化'],
@@ -525,7 +525,7 @@ const EN_TO_JA_PAIRS = [
   ['Product management', '製品管理'],
   ['Professional certification', '専門資格'],
   ['Project / process certification', 'プロジェクト・プロセス資格'],
-  ['Project and programme management', 'プロジェクト・プログラム管理'],
+  ['Project and program management', 'プロジェクト・プログラム管理'],
   ['Real estate and construction', '不動産・建設'],
   ['Risk, audit and compliance', 'リスク・監査・コンプライアンス'],
   ['Sales and account management', '営業・顧客管理'],
@@ -540,7 +540,7 @@ const EN_TO_JA_PAIRS = [
   ['Travel and hospitality', '旅行・ホスピタリティ'],
   ['VBA / macros', 'VBA・マクロ'],
   ['Web content and digital advertising tools', 'Webコンテンツ・デジタル広告ツール'],
-  ['BI & visualisation tool', 'BI・可視化ツール'],
+  ['BI & visualization tool', 'BI・可視化ツール'],
   ['ERP / CRM / business system', 'ERP・CRM・業務システム'],
   ['analytics method', '分析手法'],
   ['certification', '資格'],
@@ -607,15 +607,28 @@ export const categories = Object.fromEntries(
   })
 );
 
+// The UI uses American English. Category names from older datasets (the Power BI survey's
+// skill taxonomy) use British spelling: show them in American spelling and translate both.
+const BRITISH_TO_AMERICAN = {
+  'BI reporting and visualisation': 'BI reporting and visualization',
+  'BI & visualisation tool': 'BI & visualization tool',
+  'Data modelling': 'Data modeling',
+  'Driving licence': 'Driver’s license',
+  'Experimentation and optimisation': 'Experimentation and optimization',
+  'Organisation and prioritisation': 'Organization and prioritization',
+  'Project and programme management': 'Project and program management',
+};
+
 export function translateCategory(value, lang) {
   if (value == null || value === '') {
     return lang === 'ja' ? '記載なし' : 'Not stated';
   }
   const normalized = String(value).normalize('NFKC');
+  const american = BRITISH_TO_AMERICAN[value] ?? BRITISH_TO_AMERICAN[normalized];
   if (lang === 'ja') {
-    return categories[value] ?? categories[normalized] ?? value;
+    return categories[value] ?? categories[normalized] ?? (american && categories[american]) ?? value;
   }
-  return JA_TO_EN_CATEGORIES[value] ?? JA_TO_EN_CATEGORIES[normalized] ?? value;
+  return JA_TO_EN_CATEGORIES[value] ?? JA_TO_EN_CATEGORIES[normalized] ?? american ?? value;
 }
 
 export function createTranslator(lang, defaults = {}) {
@@ -631,18 +644,15 @@ export function createTranslator(lang, defaults = {}) {
 
 export function formatUploadError(error, lang) {
   if (lang === 'en') {
-    return `${error.file}, row ${error.row}: ${error.message}`;
+    return `Row ${error.row}: ${error.message}`;
   }
 
   const prefixes = {
-    'Missing required column: ': '必須列がありません：',
-    'Unsupported column: ': '未対応の列：',
-    'Duplicate key: ': 'keyの重複：',
-    'Unknown city: ': '未対応の市区町村：',
-    'Unknown actual city: ': '未対応の明記市区町村：',
-    'Unknown assumed city: ': '未対応の推定市区町村：',
-    'Orphan posting_key: ': '求人に存在しないposting_key：',
-    'Invalid location_code: ': '不正なlocation_code：',
+    'Duplicate id: ': 'IDの重複：',
+    'Unknown prefecture: ': '都道府県を特定できません：',
+    'Unknown city: ': '市区町村を特定できません：',
+    'Unknown actual city: ': '市区町村を特定できません：',
+    'Unknown assumed city: ': '推定勤務地の市区町村を特定できません：',
   };
 
   let msg = error.message;
@@ -654,13 +664,10 @@ export function formatUploadError(error, lang) {
   }
 
   const exact = {
-    'Requires prefecture or location_assumed_city column': 'prefectureまたはlocation_assumed_city列が必要です',
-    'Requires title and location columns': 'title列とlocation列が必要です',
-    'Requires prefecture or location_assumed_city': '都道府県または推定市区町村が必要です',
     'At least one posting is required': '最低1件の求人が必要です',
     'The file is empty': 'ファイルが空です',
     'Requires a title column': 'title列が必要です',
-    'Requires a location column': 'location列（またはprefecture / location_code列）が必要です',
+    'Requires a location column (or prefecture, location_code or location_assumed)': 'location列（またはprefecture、location_code、location_assumed列）が必要です',
     'No full-time postings left after excluding part-time and freelance rows': 'パート・アルバイトと業務委託を除くと、フルタイムの求人が残りません',
     'Duplicate column headers': '列名が重複しています',
     'Salary minimum exceeds maximum': '給与下限が上限を超えています',
@@ -672,8 +679,9 @@ export function formatUploadError(error, lang) {
     .replace(/ must not be blank$/, 'は必須です')
     .replace(/ must be a non-negative number$/, 'は0以上の数値にしてください')
     .replace(/^Too many rows: (\d+) \(limit (\d+)\)$/, '行数が多すぎます：$1行（上限$2行）')
-    .replace(/^Unknown (.+?): /, '未対応の$1：');
+    .replace(/^Unknown (.+) ward: /, '$1の区を特定できません：')
+    .replace(/^Invalid (\w+): /, '$1の値が正しくありません：')
+    .replace(/^Unknown (.+?): /, '$1を特定できません：');
 
-  const fileLabel = error.file === 'skills' ? 'スキル' : '求人';
-  return `${fileLabel}・${error.row}行目：${msg}`;
+  return `${error.row}行目：${msg}`;
 }

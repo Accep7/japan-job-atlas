@@ -89,8 +89,10 @@ test('salary, experience, language, and work style parsers handle JP and EN rang
 
   assert.deepEqual(parseLanguageLevel('日本語能力試験 JLPT N2', true), { level: null, cert: 'N2' });
   assert.deepEqual(parseLanguageLevel('ネイティブ', true), { level: 'Native', cert: null });
-  assert.deepEqual(parseLanguageLevel('TOEIC 730+', false), { level: null, cert: '475-730' });
-  assert.deepEqual(parseLanguageLevel('TOEIC 860以上', false), { level: null, cert: '735-860' });
+  assert.deepEqual(parseLanguageLevel('TOEIC 730+', false), { level: null, cert: '730-855' });
+  assert.deepEqual(parseLanguageLevel('TOEIC 860以上', false), { level: null, cert: '860+' });
+  assert.deepEqual(parseLanguageLevel('TOEIC 725', false), { level: null, cert: '470-725' });
+  assert.deepEqual(parseLanguageLevel('TOEIC 465', false), { level: null, cert: '<470' });
 
   assert.equal(parseWorkStyle('フルリモート'), 'Remote');
   assert.equal(parseWorkStyle('一部在宅'), 'Hybrid');
@@ -113,7 +115,7 @@ test('import guide rules: required columns, empty file, row limit, placeholders,
   assert.deepEqual(msg(importSingleCsv('', geography, Papa)), ['The file is empty']);
   assert.deepEqual(msg(importSingleCsv('\uFEFF \r\n', geography, Papa)), ['The file is empty']);
   assert.ok(msg(importSingleCsv('location\nTokyo', geography, Papa)).includes('Requires a title column'));
-  assert.ok(msg(importSingleCsv('title,company\nA,B', geography, Papa)).includes('Requires a location column'));
+  assert.ok(msg(importSingleCsv('title,company\nA,B', geography, Papa)).some((m) => m.startsWith('Requires a location column')));
   // A single location column is enough on its own (no delimiter to detect).
   assert.deepEqual(msg(importSingleCsv('title\tlocation\nA\tTokyo', geography, Papa)), []);
 
@@ -288,7 +290,7 @@ test('generic rules from the cleaning dictionaries: languages, work style, educa
   assert.equal(level('Not required (JD); business English preferred', false), 'None required');
   assert.equal(level('None'), 'None required');
   assert.equal(level('Business Conversation Level (TOEIC 735–860)', false), 'Business');
-  assert.equal(parseLanguageLevel('TOEIC：800程度', false).cert, '735-860');
+  assert.equal(parseLanguageLevel('TOEIC：800程度', false).cert, '730-855');
 
   assert.equal(parseWorkStyle('Remote Work and WFH Flex Time'), 'Hybrid');
   assert.equal(parseWorkStyle('※リモートワーク・ハイブリッドワーク不可'), 'On-site');

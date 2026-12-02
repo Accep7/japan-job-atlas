@@ -39,7 +39,7 @@ export const PROMPT_TEXT = {
     max: 'Upper limit on postings',
     depth: 'Depth',
     basic: 'Basic: the columns the atlas parses (sections 2–5)',
-    full: 'Full: also judgement columns (more reading for the agent)',
+    full: 'Full: also judgment columns (more reading for the agent)',
     preview: 'Prompt',
     copy: 'Copy prompt for my AI agent',
     copied: 'Copied. Paste it into your agent, then load the CSV it returns in the Upload tab.',

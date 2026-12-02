@@ -24,7 +24,7 @@ export const GUIDE = {
     groups: [
       ['Required', [
         ['title', 'Job title as posted. Data Analyst (Power BI), 大型ドライバー', 'Posting list in the area panel', 'The file is rejected'],
-        ['location', 'Work location as stated, any precision, English or Japanese. 東京都港区, Minato-ku, Tokyo, Osaka, 神奈川県横浜市西区. If several, the first recognised one places the posting. Remote, Japan, 全国 and unrecognised places are kept but have no place on the map.', 'The map: prefecture, region, metro area, wards of the 16 core cities', 'The file is rejected (unless prefecture or location_code is given)'],
+        ['location', 'Work location as stated, any precision, English or Japanese. 東京都港区, Minato-ku, Tokyo, Osaka, 神奈川県横浜市西区. If several, the first recognized one places the posting. Remote, Japan, 全国 and unrecognized places are kept but have no place on the map.', 'The map: prefecture, region, metro area, wards of the 16 core cities', 'The file is rejected (unless prefecture or location_code is given)'],
       ]],
       ['Recommended', [
         ['id', 'Your own unique ID per posting', 'Duplicate check', 'Made from url, otherwise the row number'],
@@ -37,10 +37,10 @@ export const GUIDE = {
       ['Parsed for you (free text)', [
         ['salary', '400万円〜600万円, 年収500万円, 4,000,000-6,000,000 JPY, 5M–7M, 月給30万円 (×12), from 5M. A single amount is both min and max. Hourly or daily pay is left as not stated unless a monthly equivalent is given. Or use salary_min / salary_max as numbers (yen, or millions under 1,000).', 'Salary medians and bands, Salary band filter', 'Salary section and filter hidden'],
         ['experience', 'Required experience only: 3年以上, 3+ years, 未経験可 / 経験不問 (= 0)', 'Experience filter and chart', 'Hidden'],
-        ['jp_level', 'ネイティブ, ビジネスレベル, 日常会話, JLPT N2, 不問', 'Japanese level and JLPT filters', 'Hidden'],
-        ['en_level', 'Business level, TOEIC 800, ビジネス英語, Native', 'English level and TOEIC filters', 'Hidden'],
-        ['employment_type', '正社員, Permanent, 契約社員, Contract, 派遣, 紹介予定派遣 → 正社員 / 契約社員 / 派遣社員', 'Employment type filter', 'Hidden'],
-        ['work_style', 'Remote, フルリモート, Hybrid, 一部在宅, On-site, 出社 → Remote / Hybrid / On-site. Other wording counts as not stated.', 'Work style filter', 'Hidden'],
+        ['jp_level', 'ネイティブ, ビジネスレベル, 日常会話, JLPT N2, 不問', 'Japanese level and JLPT filters and charts', 'Hidden'],
+        ['en_level', 'Business level, TOEIC 800, ビジネス英語, Native', 'English level and TOEIC filters and charts', 'Hidden'],
+        ['employment_type', '正社員, Permanent, 契約社員, Contract, 派遣, 紹介予定派遣 → 正社員 / 契約社員 / 派遣社員', 'Employment type filter and chart', 'Hidden'],
+        ['work_style', 'Remote, フルリモート, Hybrid, 一部在宅, On-site, 出社 → Remote / Hybrid / On-site. Other wording counts as not stated.', 'Work style filter and chart', 'Hidden'],
       ]],
       ['Skills', [
         ['skills_must', 'Required skills, separated by |. Shown as written; case and width differences are merged, different names (エクセル vs Excel) are not.', 'Skills ranking in the area panel', 'Skills section hidden'],
@@ -49,17 +49,17 @@ export const GUIDE = {
       ['Your own categories (any values)', [
         ['role_family', 'Groups of similar roles: Data analyst, BI developer…', 'Role family filter and chart', 'Hidden'],
         ['industry', 'Employer’s industry in 10–20 broad groups', 'Industry filter and chart', 'Hidden'],
-        ['data_domain', 'Business areas, separated by |: Sales | Marketing', 'Data domain filter', 'Hidden'],
+        ['data_domain', 'Business areas, separated by |: Sales | Marketing', 'Data domain filter and chart', 'Hidden'],
       ]],
       ['Fixed categories (Japanese equivalents accepted)', [
-        ['company_origin', 'Japanese (日系) / Foreign-affiliated (外資系)', 'Company origin filter', 'Hidden'],
-        ['employment_source', 'Direct (company) (直接雇用) / Haken / agency (派遣・紹介会社)', 'Employment source filter', 'Hidden'],
-        ['transfer_risk', 'No (転勤なし) / Possible (転勤あり) / High-risk (全国転勤, 転勤必須). Blank = not stated.', 'Transfer risk filter', 'Hidden'],
+        ['company_origin', 'Japanese (日系) / Foreign-affiliated (外資系)', 'Company origin filter and chart', 'Hidden'],
+        ['employment_source', 'Direct (company) (直接雇用) / Haken / agency (派遣・紹介会社)', 'Employment source filter and chart', 'Hidden'],
+        ['transfer_risk', 'No (転勤なし) / Possible (転勤あり) / High-risk (全国転勤, 転勤必須). Blank = not stated.', 'Transfer risk filter and chart', 'Hidden'],
         ['employment_type_basis, employment_source_basis', 'Stated / Inferred / Assumed worst', 'Include assumed-worst employment switch', 'Switch has no effect'],
         ['seniority', 'Junior / Mid / Senior / Manager+ (ジュニア, ミドル, シニア, 管理職)', 'Seniority chart', 'Hidden'],
         ['education', 'High school / Associate / vocational / Bachelor / Master / Doctorate / None required (高卒, 短大・専門卒, 大卒, 修士, 博士, 学歴不問)', 'Education chart', 'Hidden'],
         ['work_model', 'In-house (自社内) / Client projects (客先) / Dispatch (派遣・SES常駐)', 'Work model chart', 'Hidden'],
-        ['location_assumed', 'Best-guess work location when the posting does not state one, e.g. the HQ. Same formats as location.', 'Location evidence switch (Stated / Assumed)', 'The map uses location only'],
+        ['location_assumed', 'Best-guess work location when the posting does not state one, e.g. the HQ. Same formats as location.', 'Location evidence switch (Stated locations only / Assumed locations)', 'The map uses location only'],
       ]],
       ['Keyword surveys only', [
         ['focus_duty', 'Core / Listed duty / Requirement only / Nice-to-have only: how central the keyword is', 'Keyword-duty chart', 'Hidden'],
@@ -72,7 +72,7 @@ export const GUIDE = {
       ['+ url, site, company', 'Links, sources line, Top companies'],
       ['+ parsed columns', 'Salary, language, experience, employment-type and work-style filters and charts'],
       ['+ skills', 'Skills ranking per area'],
-      ['+ judgement columns', 'Role family, industry, company origin, employment source, transfer risk, assumed-location and worst-case switches'],
+      ['+ judgment columns', 'Role family, industry, company origin, employment source, transfer risk, assumed-location and worst-case switches'],
     ],
   },
   ja: {
@@ -93,7 +93,7 @@ export const GUIDE = {
     groups: [
       ['必須', [
         ['title', '求人に記載の職種名。Data Analyst (Power BI)、大型ドライバー', 'エリアパネルの求人一覧', 'ファイルを読み込めません'],
-        ['location', '記載どおりの勤務地（精度・言語は問いません）。東京都港区、Minato-ku, Tokyo、Osaka、神奈川県横浜市西区。複数ある場合は最初に特定できたものを使います。Remote、Japan、全国や特定できない勤務地の求人は残しますが、地図には配置しません。', '地図：都道府県、地方、都市圏、16市の区', 'ファイルを読み込めません（prefectureまたはlocation_codeがある場合を除く）'],
+        ['location', '記載どおりの勤務地（精度・言語は問いません）。東京都港区、Minato-ku, Tokyo、Osaka、神奈川県横浜市西区。複数ある場合は最初に特定できたものを使います。Remote、Japan、全国や特定できない勤務地の求人は残しますが、地図には配置しません。', '地図：都道府県、地方、大都市圏、16都市の区', 'ファイルを読み込めません（prefectureまたはlocation_codeがある場合を除く）'],
       ]],
       ['推奨', [
         ['id', '求人ごとの固有ID', '重複チェック', 'url、なければ行番号から作成'],
@@ -106,10 +106,10 @@ export const GUIDE = {
       ['自動で解析（自由記述）', [
         ['salary', '400万円〜600万円、年収500万円、4,000,000-6,000,000 JPY、5M–7M、月給30万円（×12）、from 5M。金額が1つなら下限・上限とも同額。時給・日給は月額換算がない限り「記載なし」。数値の場合はsalary_min / salary_max（円、または1,000未満なら百万円単位）も使えます。', '給与の中央値と帯、給与帯フィルター', '給与セクションとフィルターを隠す'],
         ['experience', '必須の経験のみ：3年以上、3+ years、未経験可 / 経験不問（＝0年）', '経験年数フィルターとグラフ', '隠す'],
-        ['jp_level', 'ネイティブ、ビジネスレベル、日常会話、JLPT N2、不問', '日本語レベル・JLPTフィルター', '隠す'],
-        ['en_level', 'Business level、TOEIC 800、ビジネス英語、Native', '英語レベル・TOEICフィルター', '隠す'],
-        ['employment_type', '正社員、Permanent、契約社員、Contract、派遣、紹介予定派遣 → 正社員 / 契約社員 / 派遣社員', '雇用形態フィルター', '隠す'],
-        ['work_style', 'Remote、フルリモート、Hybrid、一部在宅、On-site、出社 → Remote / Hybrid / On-site。その他の表現は「記載なし」', '働き方フィルター', '隠す'],
+        ['jp_level', 'ネイティブ、ビジネスレベル、日常会話、JLPT N2、不問', '日本語レベル・JLPTのフィルターとグラフ', '隠す'],
+        ['en_level', 'Business level、TOEIC 800、ビジネス英語、Native', '英語レベル・TOEICのフィルターとグラフ', '隠す'],
+        ['employment_type', '正社員、Permanent、契約社員、Contract、派遣、紹介予定派遣 → 正社員 / 契約社員 / 派遣社員', '雇用形態のフィルターとグラフ', '隠す'],
+        ['work_style', 'Remote、フルリモート、Hybrid、一部在宅、On-site、出社 → Remote / Hybrid / On-site。その他の表現は「記載なし」', '働き方のフィルターとグラフ', '隠す'],
       ]],
       ['スキル', [
         ['skills_must', '必須スキルを「|」区切りで。記載どおり表示し、大文字・小文字や全角・半角の違いはまとめますが、別名（エクセルとExcel）はまとめません。', 'エリアパネルのスキル順位', 'スキルセクションを隠す'],
@@ -118,30 +118,30 @@ export const GUIDE = {
       ['独自の分類（値は自由）', [
         ['role_family', '似た職種のグループ：Data analyst、BI developer など', '職種グループのフィルターとグラフ', '隠す'],
         ['industry', '企業の業界（10〜20の大分類）', '業界のフィルターとグラフ', '隠す'],
-        ['data_domain', '業務領域を「|」区切りで：Sales | Marketing', 'データ領域フィルター', '隠す'],
+        ['data_domain', '業務領域を「|」区切りで：Sales | Marketing', 'データ領域のフィルターとグラフ', '隠す'],
       ]],
       ['決まった分類（日本語表記も可）', [
-        ['company_origin', 'Japanese（日系）/ Foreign-affiliated（外資系）', '企業区分フィルター', '隠す'],
-        ['employment_source', 'Direct (company)（直接雇用）/ Haken / agency（派遣・紹介会社）', '雇用元フィルター', '隠す'],
-        ['transfer_risk', 'No（転勤なし）/ Possible（転勤あり）/ High-risk（全国転勤、転勤必須）。空欄＝記載なし', '転勤リスクフィルター', '隠す'],
-        ['employment_type_basis, employment_source_basis', 'Stated / Inferred / Assumed worst', '最悪想定の雇用を含めるスイッチ', 'スイッチは効果なし'],
+        ['company_origin', 'Japanese（日系）/ Foreign-affiliated（外資系）', '企業区分のフィルターとグラフ', '隠す'],
+        ['employment_source', 'Direct (company)（直接雇用）/ Haken / agency（派遣・紹介会社）', '雇用元のフィルターとグラフ', '隠す'],
+        ['transfer_risk', 'No（転勤なし）/ Possible（転勤あり）/ High-risk（全国転勤、転勤必須）。空欄＝記載なし', '転勤リスクのフィルターとグラフ', '隠す'],
+        ['employment_type_basis, employment_source_basis', 'Stated / Inferred / Assumed worst', '「雇用条件の保守的推定を含む」スイッチ', 'スイッチは効果なし'],
         ['seniority', 'Junior / Mid / Senior / Manager+（ジュニア、ミドル、シニア、管理職）', 'レベルのグラフ', '隠す'],
         ['education', 'High school / Associate / vocational / Bachelor / Master / Doctorate / None required（高卒、短大・専門卒、大卒、修士、博士、学歴不問）', '学歴のグラフ', '隠す'],
         ['work_model', 'In-house（自社内）/ Client projects（客先）/ Dispatch（派遣・SES常駐）', '就業形態のグラフ', '隠す'],
-        ['location_assumed', '求人に勤務地がない場合の推定勤務地（本社など）。locationと同じ形式', '所在地の根拠スイッチ（明記 / 推定）', 'locationのみで地図を作成'],
+        ['location_assumed', '求人に勤務地がない場合の推定勤務地（本社など）。locationと同じ形式', '所在地の根拠スイッチ（明記された所在地のみ / 推定所在地を含む）', 'locationのみで地図を作成'],
       ]],
       ['キーワード調査のみ', [
         ['focus_duty', 'Core / Listed duty / Requirement only / Nice-to-have only：キーワードが仕事でどれだけ中心か', 'キーワード業務のグラフ', '隠す'],
-        ['focus_direct_duty', 'Yes / No：キーワードを使う作業が実際の業務か', '直接業務のみスイッチ', '隠す'],
+        ['focus_direct_duty', 'Yes / No：キーワードを使う作業が実際の業務か', '「（キーワード）を直接担当する求人のみ」スイッチ', '隠す'],
       ]],
     ],
     levelsTitle: 'データ量ごとに使える機能',
     levels: [
-      ['title + location', '都道府県・地方・都市圏・16市の区ごとの件数、エリアごとの求人一覧'],
+      ['title + location', '都道府県・地方・大都市圏・16都市の区ごとの件数、エリアごとの求人一覧'],
       ['+ url、site、company', 'リンク、掲載元表示、主な企業'],
       ['+ 自動解析の列', '給与、語学、経験、雇用形態、働き方のフィルターとグラフ'],
       ['+ スキル', 'エリアごとのスキル順位'],
-      ['+ 判断の列', '職種グループ、業界、企業区分、雇用元、転勤リスク、推定勤務地・最悪想定のスイッチ'],
+      ['+ 判断の列', '職種グループ、業界、企業区分、雇用元、転勤リスク、推定所在地・保守的推定のスイッチ'],
     ],
   },
 };
