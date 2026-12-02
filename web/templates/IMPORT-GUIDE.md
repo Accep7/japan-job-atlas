@@ -119,7 +119,7 @@ Whatever values you use become the filter options and chart bars. The 12 most co
 | `employment_source` | `Direct (company)` (直接雇用), `Haken / agency` (派遣・紹介会社) | **Employment source** filter and chart |
 | `transfer_risk` | Risk of relocation (転勤):<br>• `No` = the posting says 転勤なし.<br>• `Possible` = transfer is possible (転勤あり, 転勤の可能性あり).<br>• `High-risk` = relocation is expected or required, often nationwide or overseas (全国転勤, 転勤必須, 定期的な異動).<br>Blank = not stated. A missing statement is **not** "No". | **Transfer risk** filter and chart |
 | `employment_type_basis`, `employment_source_basis` | `Stated`, `Inferred`, `Assumed worst` | **Include assumed-worst employment** switch; hidden unless at least one of these is present |
-| `seniority` | `Junior`, `Mid`, `Senior`, `Manager+` (ジュニア, ミドル, シニア, 管理職): the level the posting hires for, judged from its title or required experience | **Seniority** filter and chart |
+| `seniority` | `Junior`, `Mid`, `Senior`, `Manager+` (ジュニア or 若手, ミドル or 中堅, シニア, 管理職): the level the posting hires for, judged from its title or required experience | **Seniority** filter and chart |
 | `education` | Minimum required education: `High school` (高卒), `Associate / vocational` (短大・専門卒), `Bachelor` (大卒), `Master` (修士), `Doctorate` (博士), `None required` (学歴不問). Blank = not stated. | Education chart |
 | `work_model` | Where and for whom the work is done: `In-house` (自社内), `Client projects` (客先・クライアント案件), `Dispatch` (派遣・SES常駐) | **Work model** filter and chart |
 | `location_assumed` | Best-guess work location when the posting doesn't state one, e.g. the company HQ. Same formats as `location`. Also used for the agency-city exception in section 10.3: a city stated without a ward gets that city's most frequent ward in the survey here, while `location` keeps the city as stated. | **Location evidence** switch (Stated only / Assumed). Without it, the map uses `location` only and the switch is hidden. |
@@ -141,7 +141,7 @@ Occupation surveys ignore these two columns.
 | + `url`, `site`, `company` | Links to originals, sources line, Top companies |
 | + parsed columns (section 4) | Salary, language, experience, employment-type and work-style filters and charts |
 | + skills | Skills ranking per area |
-| + judgment columns | Role family, company origin, employment source, transfer risk, assumed-location and worst-case switches |
+| + judgment columns | Role family, industry, company origin, employment source, transfer risk, seniority, education, work model, assumed-location and worst-case switches |
 
 ## 8. After upload: the load report
 

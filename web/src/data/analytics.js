@@ -13,6 +13,8 @@ export const ORDINAL_SCALES = {
   toeic_required: ['860+', '730-855', '470-725', '<470'],
   work_style: ['Remote', 'Hybrid', 'On-site'],
   seniority_clean: ['Manager+', 'Senior', 'Mid', 'Junior'],
+  education: ['Doctorate', 'Master', 'Bachelor', 'Associate / vocational', 'High school', 'None required'],
+  work_model: ['In-house', 'Client projects', 'Dispatch'],
   transfer_risk: ['No', 'Possible', 'High-risk'],
 };
 
@@ -31,6 +33,8 @@ export const FILTER_FIELDS = [
   'company_origin',
   'work_style',
   'transfer_risk',
+  'seniority_clean',
+  'work_model',
 ];
 
 const SOURCE_DISPLAY_NAMES = {

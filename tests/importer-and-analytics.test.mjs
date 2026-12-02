@@ -314,3 +314,28 @@ test('generic rules from the cleaning dictionaries: languages, work style, educa
 
   assert.deepEqual(parseExperience('At least three years’ experience'), { years_min: 3, years_bucket: '3-4' });
 });
+
+test('seniority, education and work model: tighter education wording, JA aliases, filters and charts', async () => {
+  const { parseEducation } = await import('../web/src/data/importer.js');
+  const { FILTER_FIELDS, ORDINAL_SCALES } = await import('../web/src/data/analytics.js');
+  // 専門 alone (専門知識, 専門性) is not a school.
+  assert.equal(parseEducation('専門知識があれば尚可'), null);
+  assert.equal(parseEducation('専門学校卒以上'), 'Associate / vocational');
+  assert.equal(parseEducation('高専卒以上'), 'Associate / vocational');
+
+  const csv = 'title,location,seniority,education,work_model\nA,Tokyo,若手,大卒,自社内\nB,Osaka,中堅,修士,SES\nC,Kyoto,管理職以上,,客先';
+  const { postings, errors } = importSingleCsv(csv, geography, Papa);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(postings.map((p) => p.seniority_clean), ['Junior', 'Mid', 'Manager+']);
+  assert.deepEqual(postings.map((p) => p.education), ['Bachelor', 'Master', null]);
+  assert.deepEqual(postings.map((p) => p.work_model), ['In-house', 'Dispatch', 'Client projects']);
+
+  assert.ok(FILTER_FIELDS.includes('seniority_clean') && FILTER_FIELDS.includes('work_model'));
+  assert.ok(!FILTER_FIELDS.includes('education'), 'education is a chart only');
+  assert.deepEqual(ORDINAL_SCALES.work_model, ['In-house', 'Client projects', 'Dispatch']);
+  for (const key of ['seniority_clean', 'education', 'work_model']) {
+    assert.ok(ui.en[key] && ui.ja[key], `label for ${key}`);
+  }
+  assert.equal(translateCategory('Native', 'ja'), 'ネイティブ');
+  assert.equal(translateCategory('Junior', 'ja'), 'ジュニア');
+});

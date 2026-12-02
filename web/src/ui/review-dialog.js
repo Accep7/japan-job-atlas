@@ -121,7 +121,7 @@ export const REVIEW_TEXT = {
       company_origin: '企業区分',
       employment_source: '雇用元',
       transfer_risk: '転勤リスク',
-      seniority: 'レベル',
+      seniority: 'ポジションのレベル',
       education: '学歴',
       work_model: '就業形態',
     },

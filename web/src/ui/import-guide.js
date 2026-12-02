@@ -56,9 +56,9 @@ export const GUIDE = {
         ['employment_source', 'Direct (company) (直接雇用) / Haken / agency (派遣・紹介会社)', 'Employment source filter and chart', 'Hidden'],
         ['transfer_risk', 'No (転勤なし) / Possible (転勤あり) / High-risk (全国転勤, 転勤必須). Blank = not stated.', 'Transfer risk filter and chart', 'Hidden'],
         ['employment_type_basis, employment_source_basis', 'Stated / Inferred / Assumed worst', 'Include assumed-worst employment switch', 'Switch has no effect'],
-        ['seniority', 'Junior / Mid / Senior / Manager+ (ジュニア, ミドル, シニア, 管理職)', 'Seniority chart', 'Hidden'],
+        ['seniority', 'Junior / Mid / Senior / Manager+ (ジュニア or 若手, ミドル or 中堅, シニア, 管理職)', 'Seniority filter and chart', 'Hidden'],
         ['education', 'High school / Associate / vocational / Bachelor / Master / Doctorate / None required (高卒, 短大・専門卒, 大卒, 修士, 博士, 学歴不問)', 'Education chart', 'Hidden'],
-        ['work_model', 'In-house (自社内) / Client projects (客先) / Dispatch (派遣・SES常駐)', 'Work model chart', 'Hidden'],
+        ['work_model', 'In-house (自社内) / Client projects (客先) / Dispatch (派遣・SES常駐)', 'Work model filter and chart', 'Hidden'],
         ['location_assumed', 'Best-guess work location when the posting does not state one, e.g. the HQ. Same formats as location.', 'Location evidence switch (Stated locations only / Assumed locations)', 'The map uses location only'],
       ]],
       ['Keyword surveys only', [
@@ -72,7 +72,7 @@ export const GUIDE = {
       ['+ url, site, company', 'Links, sources line, Top companies'],
       ['+ parsed columns', 'Salary, language, experience, employment-type and work-style filters and charts'],
       ['+ skills', 'Skills ranking per area'],
-      ['+ judgment columns', 'Role family, industry, company origin, employment source, transfer risk, assumed-location and worst-case switches'],
+      ['+ judgment columns', 'Role family, industry, company origin, employment source, transfer risk, seniority, education, work model, assumed-location and worst-case switches'],
     ],
   },
   ja: {
@@ -125,9 +125,9 @@ export const GUIDE = {
         ['employment_source', 'Direct (company)（直接雇用）/ Haken / agency（派遣・紹介会社）', '雇用元のフィルターとグラフ', '隠す'],
         ['transfer_risk', 'No（転勤なし）/ Possible（転勤あり）/ High-risk（全国転勤、転勤必須）。空欄＝記載なし', '転勤リスクのフィルターとグラフ', '隠す'],
         ['employment_type_basis, employment_source_basis', 'Stated / Inferred / Assumed worst', '「雇用条件の保守的推定を含む」スイッチ', 'スイッチは効果なし'],
-        ['seniority', 'Junior / Mid / Senior / Manager+（ジュニア、ミドル、シニア、管理職）', 'レベルのグラフ', '隠す'],
+        ['seniority', 'Junior / Mid / Senior / Manager+（ジュニア・若手、ミドル・中堅、シニア、管理職）', 'ポジションのレベルのフィルターとグラフ', '隠す'],
         ['education', 'High school / Associate / vocational / Bachelor / Master / Doctorate / None required（高卒、短大・専門卒、大卒、修士、博士、学歴不問）', '学歴のグラフ', '隠す'],
-        ['work_model', 'In-house（自社内）/ Client projects（客先）/ Dispatch（派遣・SES常駐）', '就業形態のグラフ', '隠す'],
+        ['work_model', 'In-house（自社内）/ Client projects（客先）/ Dispatch（派遣・SES常駐）', '就業形態のフィルターとグラフ', '隠す'],
         ['location_assumed', '求人に勤務地がない場合の推定勤務地（本社など）。locationと同じ形式', '所在地の根拠スイッチ（明記された所在地のみ / 推定所在地を含む）', 'locationのみで地図を作成'],
       ]],
       ['キーワード調査のみ', [
@@ -141,7 +141,7 @@ export const GUIDE = {
       ['+ url、site、company', 'リンク、掲載元表示、主な企業'],
       ['+ 自動解析の列', '給与、語学、経験、雇用形態、働き方のフィルターとグラフ'],
       ['+ スキル', 'エリアごとのスキル順位'],
-      ['+ 判断の列', '職種グループ、業界、企業区分、雇用元、転勤リスク、推定所在地・保守的推定のスイッチ'],
+      ['+ 判断の列', '職種グループ、業界、企業区分、雇用元、転勤リスク、ポジションのレベル、学歴、就業形態、推定所在地・保守的推定のスイッチ'],
     ],
   },
 };

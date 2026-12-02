@@ -5,7 +5,7 @@ import { locate } from '../data/geography.js';
 import { el, qs } from './dom.js';
 
 // Filters whose values follow a reading rule worth stating next to them.
-const FILTER_HELP = new Set(['years_bucket', 'salary_band', 'employment_type_jp', 'work_style', 'transfer_risk']);
+const FILTER_HELP = new Set(['years_bucket', 'salary_band', 'employment_type_jp', 'work_style', 'transfer_risk', 'seniority_clean', 'work_model']);
 
 export function buildFilterControls({ state, t, translateCat, getSubject, onFilterChange, onOpenDialog }) {
   const root = qs('#filter-controls');

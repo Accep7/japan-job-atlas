@@ -31,6 +31,9 @@ const DETAIL_CATEGORY_KEYS = [
   'employment_source',
   'transfer_risk',
   'work_style',
+  'seniority_clean',
+  'education',
+  'work_model',
 ];
 
 function getSelectionPrefectures(area, topologies) {

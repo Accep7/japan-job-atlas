@@ -239,7 +239,8 @@ export function parseEducation(rawText) {
     ['Doctorate', /doctor|ph\.?d|博士/],
     ['Master', /master|修士|大学院/],
     ['Bachelor', /bachelor|university|college degree|\bdegree\b|学士|学位|大学卒|大卒|四年制/],
-    ['Associate / vocational', /associate|vocational|technical college|diploma|短大|専門|高専/],
+    // 専門 alone also matches 専門知識 / 専門性, so only school words count.
+    ['Associate / vocational', /associate|vocational|technical college|diploma|短大|短期大学|専門学校|専門卒|専修学校|高専|高等専門学校/],
     ['High school', /high[\s-]*school|高卒|高校/],
     ['None required', /学歴不問|no degree|not required|不問/],
   ];
@@ -264,7 +265,7 @@ export const CHOICES = {
     Possible: ['転勤あり', '転勤の可能性あり', 'あり'],
     'High-risk': ['High risk', '全国転勤', '転勤必須'],
   },
-  seniority: { Junior: ['ジュニア'], Mid: ['ミドル'], Senior: ['シニア'], 'Manager+': ['Manager', '管理職'] },
+  seniority: { Junior: ['ジュニア', '若手'], Mid: ['ミドル', '中堅'], Senior: ['シニア'], 'Manager+': ['Manager', '管理職', '管理職以上'] },
   education: {
     'High school': ['高卒', '高校卒'],
     'Associate / vocational': ['短大・専門卒', '短大卒', '専門卒', 'Associate', 'Vocational'],
