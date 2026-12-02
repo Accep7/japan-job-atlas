@@ -13,6 +13,7 @@ import {
   yenAmounts,
 } from '../data/value-review.js';
 import { el } from './dom.js';
+import { localName } from '../i18n.js';
 
 const PAGE = 20;
 
@@ -126,6 +127,61 @@ export const REVIEW_TEXT = {
       work_model: '就業形態',
     },
   },
+  ru: {
+    title: 'Проверка значений',
+    introUpload:
+      'Некоторые значения в файле не удалось прочитать. Выберите, что они означают, или оставьте «не указано». Ваш выбор запоминается в этом браузере и используется и при следующих загрузках.',
+    introEdit:
+      'Значения из загруженного файла, которые не удалось прочитать, и значения, заполненные из сохранённых сопоставлений. Измените любой выбор; «Применить» обновит карту.',
+    rows: 'строк: {n}',
+    values: 'значений: {n}',
+    search: 'Поиск значений',
+    restNotStated: 'Остальным — «не указано»',
+    showAll: 'Показать все ({n})',
+    choose: 'Выбрать…',
+    notStated: 'Не указано',
+    exclude: 'Исключить (не полная занятость)',
+    fromSaved: 'из сохранённых сопоставлений',
+    noPlace: 'Без места на карте',
+    candidates: 'Возможные места:',
+    placeSearch: 'Найти место',
+    prefecture: 'Префектура',
+    place: 'Город / район',
+    wholePrefecture: 'Вся префектура',
+    chosenPlace: 'Выбрано: {place}',
+    min: 'Мин.',
+    max: 'Макс.',
+    yearly: 'в год, млн иен',
+    monthly: 'в месяц, 10 000 иен (×12)',
+    hourlyNote: 'Почасовая или дневная оплата. Пересчитайте по этим допущениям или оставьте «не указано»:',
+    hoursPerDay: 'часов / день',
+    daysPerMonth: 'дней / месяц',
+    convert: 'Пересчитать в годовую',
+    years: 'Минимум лет',
+    apply: 'Применить и загрузить',
+    applyEdit: 'Применить',
+    loadAnyway: 'Загрузить как есть',
+    cancel: 'Отмена',
+    saveFile: 'Сохранить сопоставления (CSV)',
+    loadFile: 'Загрузить сопоставления',
+    loaded: 'Загружено сопоставлений из файла: {n}.',
+    pending: 'Выбрано значений: {done} из {total}. Значения с «Выбрать…» останутся «не указано», и о них спросят снова.',
+    columns: {
+      location: 'Место работы',
+      salary: 'Зарплата',
+      experience: 'Опыт',
+      employment_type: 'Тип занятости',
+      work_style: 'Формат работы',
+      jp_level: 'Японский язык',
+      en_level: 'Английский язык',
+      company_origin: 'Происхождение компании',
+      employment_source: 'Источник найма',
+      transfer_risk: 'Риск переезда',
+      seniority: 'Уровень позиции',
+      education: 'Образование',
+      work_model: 'Модель работы',
+    },
+  },
 };
 
 const fill = (text, args) => Object.entries(args).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), text);
@@ -169,7 +225,7 @@ export function openReviewDialog(options) {
     const m = byCode.get(code);
     if (m) return placeLabel(m, byCode, lookup, lang);
     const pref = prefectures.find((p) => `${p.code}000` === code);
-    return pref ? (lang === 'ja' ? pref.ja : pref.en) : code;
+    return pref ? localName(pref, lang) : code;
   };
 
   // All places for type-to-search, labelled in the current language.
@@ -178,13 +234,13 @@ export function openReviewDialog(options) {
     'datalist',
     { id: 'review-places' },
     [
-      ...prefectures.map((p) => el('option', { value: lang === 'ja' ? p.ja : p.en })),
+      ...prefectures.map((p) => el('option', { value: localName(p, lang) })),
       ...placeOptions.map((p) => el('option', { value: p.label })),
     ]
   );
   const codeForLabel = (label) => {
     const text = String(label || '').trim();
-    const pref = prefectures.find((p) => p.en === text || p.ja === text);
+    const pref = prefectures.find((p) => p.en === text || p.ja === text || localName(p, lang) === text);
     if (pref) return `${pref.code}000`;
     return placeOptions.find((p) => p.label === text)?.code || null;
   };
@@ -305,7 +361,7 @@ export function openReviewDialog(options) {
     const prefSelect = el(
       'select',
       { 'aria-label': T.prefecture },
-      [el('option', { value: '', text: T.prefecture }), ...prefectures.map((p) => el('option', { value: p.code, text: lang === 'ja' ? p.ja : p.en }))]
+      [el('option', { value: '', text: T.prefecture }), ...prefectures.map((p) => el('option', { value: p.code, text: localName(p, lang) }))]
     );
     const placeSelect = el('select', { 'aria-label': T.place, disabled: '' }, [el('option', { value: '', text: T.place })]);
     prefSelect.addEventListener('change', () => {
@@ -316,9 +372,9 @@ export function openReviewDialog(options) {
       placeSelect.append(el('option', { value: `${code}000`, text: T.wholePrefecture }));
       const members = (lookup.municipalities || []).filter((m) => m.prefecture === code);
       for (const m of members.filter((m) => !m.parent_city)) {
-        placeSelect.append(el('option', { value: m.code, text: lang === 'ja' ? m.ja : m.en }));
+        placeSelect.append(el('option', { value: m.code, text: localName(m, lang) }));
         for (const w of members.filter((w) => w.parent_city === m.code)) {
-          placeSelect.append(el('option', { value: w.code, text: `　${lang === 'ja' ? w.ja : w.en}` }));
+          placeSelect.append(el('option', { value: w.code, text: `　${localName(w, lang)}` }));
         }
       }
     });

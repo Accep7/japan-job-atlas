@@ -160,19 +160,19 @@ export function sourceStats(rows) {
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
+const POSTING_META = {
+  en: { employer: 'Employer not disclosed', salary: 'Salary not stated', unit: ' M JPY/year' },
+  ja: { employer: '企業名非公開', salary: '給与記載なし', unit: ' 百万円/年' },
+  ru: { employer: 'Работодатель не раскрыт', salary: 'Зарплата не указана', unit: ' млн иен/год' },
+};
+
 export function postingMeta(posting, lang, translate = (v) => v) {
-  const ja = lang === 'ja';
-  const employer = unknown(posting.company_clean)
-    ? ja
-      ? '企業名非公開'
-      : 'Employer not disclosed'
-    : translate(posting.company_clean);
+  const text = POSTING_META[lang] || POSTING_META.en;
+  const employer = unknown(posting.company_clean) ? text.employer : translate(posting.company_clean);
 
   const salary = unknown(posting.salary_band)
-    ? ja
-      ? '給与記載なし'
-      : 'Salary not stated'
-    : translate(posting.salary_band) + (ja ? ' 百万円/年' : ' M JPY/year');
+    ? text.salary
+    : translate(posting.salary_band) + text.unit;
 
   return `${employer} · ${salary}`;
 }

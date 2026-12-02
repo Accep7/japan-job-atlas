@@ -1,6 +1,6 @@
 # Japan Job Atlas
 
-An interactive, buildless static choropleth atlas of job postings in Japan across **Prefecture**, **Region**, **Metro area**, **Municipality**, **Hokkaido subprefecture**, and **Ward** (16 designated cities + Tokyo 23 special wards) levels, with English and Japanese UI.
+An interactive, buildless static choropleth atlas of job postings in Japan across **Prefecture**, **Region**, **Metro area**, **Municipality**, **Hokkaido subprefecture**, and **Ward** (16 designated cities + Tokyo 23 special wards) levels, with an English, Japanese and Russian interface.
 
 ## Quick Start
 
@@ -13,7 +13,7 @@ npm run dev
 Open `http://127.0.0.1:8080`. The built-in synthetic sales demo dataset (`web/data/demo-sales.csv`, 400 fictional postings across all 47 prefectures) loads automatically.
 
 You can load your own data in the browser via **Use your own data**. Nothing is uploaded: the file is read in the browser and kept in its storage (IndexedDB) until you choose **Clear my data**. The dialog has three tabs:
-- **Column guide:** every column, its format and examples, what it powers and what is hidden without it (EN/JA). Full version: `web/templates/IMPORT-GUIDE.md`; header-only template: `web/templates/import_template.csv`.
+- **Column guide:** every column, its format and examples, what it powers and what is hidden without it (EN/JA/RU). Full version: `web/templates/IMPORT-GUIDE.md`; header-only template: `web/templates/import_template.csv`.
 - **Agent prompt:** a short form (purpose, sites, period, area, limit, depth) that builds a prompt for an AI agent to collect postings into this CSV format.
 - **Upload:** one CSV or TSV, up to 10,000 rows, with `title` and `location` plus optional free-text `salary`, `experience`, `jp_level`, `en_level`, `employment_type`, `work_style`, pipe-separated `skills_must` / `skills_welcome` and judgment columns. Part-time and freelance rows are left out; the load report lists them, ignored columns and unreadable values.
 
@@ -38,7 +38,7 @@ All tests run on a clean clone with zero external dependencies and no private da
 
 - `web/index.html` — Semantic HTML5 shell with native modal `<dialog closedby="any">` and FOUC-free `color-scheme` sync
 - `web/styles/main.css` — Layered modern CSS (`@layer`, `light-dark()`, responsive desktop/mobile sheets)
-- `web/src/config.js`, `state.js`, `i18n.js` — Configuration, state store, bilingual EN/JA dictionary
+- `web/src/config.js`, `state.js`, `i18n.js`, `i18n-ru.js` — Configuration, state store, EN/JA/RU interface text and place names (Russian in the Polivanov system)
 - `web/src/data/` — Japanese JIS geography resolver (`geography.js`), filtering/aggregations (`analytics.js`), single & dual CSV importers (`importer.js`)
 - `web/src/geo/` — Pole of inaccessibility with binary max-heap & curved watermark baselines (`polygon.js`), TopoJSON arc-mesh & polygon subtraction (`topology.js`)
 - `web/src/map/` — Color palettes (`colors.js`), label collision engine (`layout.js`), camera limits and motion (`camera.js`), D3 map controller (`map-controller.js`)

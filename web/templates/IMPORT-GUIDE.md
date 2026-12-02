@@ -1,6 +1,6 @@
 # Use your own data: import guide
 
-> The **Column guide** tab behind **Use your own data** is a condensed EN/JA version of this document.
+> The **Column guide** tab behind **Use your own data** is a condensed EN/JA/RU version of this document.
 
 Load your own job postings and the atlas rebuilds the map, filters and charts from them. Your file is read **in your browser only**. Nothing is uploaded or stored on a server.
 

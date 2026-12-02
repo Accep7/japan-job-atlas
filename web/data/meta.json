@@ -6,11 +6,13 @@
     "type": "occupation",
     "label": {
       "en": "Sales (demo)",
-      "ja": "営業（デモ）"
+      "ja": "営業（デモ）",
+      "ru": "Продажи (демо)"
     }
   },
   "title": {
     "en": "{subject} job postings in Japan",
-    "ja": "日本の{subject}求人"
+    "ja": "日本の{subject}求人",
+    "ru": "Вакансии в Японии: {subject}"
   }
 }

@@ -1,5 +1,8 @@
 // Japanese administrative geography index, location resolver, and display naming.
 
+import { localName } from '../i18n.js';
+import { RU_KIND } from '../i18n-ru.js';
+
 export const TOKYO_ISLANDS = new Set([
   '13361', '13362', '13363', '13364', '13381', '13382', '13401', '13402', '13421',
 ]);
@@ -720,6 +723,14 @@ export function municipalityName(g, lang, typed = false) {
   if (lang === 'ja') {
     return g.full_ja + (g.qualifyJa ? `（${g.qualifier.ja}）` : '');
   }
+  if (lang === 'ru') {
+    const name = localName({ code: g.municipality_code, en: g.city }, lang);
+    return (
+      (typed ? `${RU_KIND[g.kind] || RU_KIND.city} ` : '') +
+      name +
+      (g.qualifier ? ` (округ ${localName({ en: g.qualifier.en }, lang)})` : '')
+    );
+  }
   return g.city + (typed ? ` ${kindLabel(g.kind)}` : '') + (g.qualifier ? ` (${g.qualifier.en})` : '');
 }
 
@@ -731,6 +742,10 @@ export function displayCityName(city, lang, names) {
   const c = names.cities.find((item) => item.en === city);
   if (lang === 'ja') {
     return c?.code === '13100' ? '東京23区' : c?.ja || city;
+  }
+  if (lang === 'ru') {
+    if (c?.code === '13100') return 'Токио (23 района)';
+    return (cityHasPrefectureName(city, names) ? 'Город ' : '') + localName(c || { en: city }, lang);
   }
   return city + (cityHasPrefectureName(city, names) ? ' City' : '');
 }
@@ -768,15 +783,26 @@ export function quickAreaNames(view, geography, names) {
 export function placeTitle(selection, lang, names, geography) {
   const { view, name, code, remainder = false } = selection;
   const ja = lang === 'ja';
-  const formatPref = (p) => (ja ? p.ja : p.en === 'Tokyo' || p.en === 'Hokkaido' ? p.en : `${p.en} Prefecture`);
-  const regionJa = (r) => names.regions.find((n) => n.en === r)?.ja || r;
+  const ru = lang === 'ru';
+  const rest = (title) => (ja ? `${title}（その他）` : ru ? `${title} (остальная часть)` : `Rest of ${title}`);
+  const formatPref = (p) => {
+    if (ja) return p.ja;
+    const bare = p.en === 'Tokyo' || p.en === 'Hokkaido';
+    if (ru) return bare ? localName(p, lang) : `Префектура ${localName(p, lang)}`;
+    return bare ? p.en : `${p.en} Prefecture`;
+  };
+  const regionName = (r) => localName(names.regions.find((n) => n.en === r) || { en: r, ja: r }, lang) || r;
 
   if (view === 'subprefecture') {
     const sub = geography.find((g) => g.subprefecture?.code === code)?.subprefecture;
-    const title = ja ? sub?.ja || name : `${sub?.en || name} Subprefecture`;
+    const title = ja
+      ? sub?.ja || name
+      : ru
+        ? `Округ ${localName({ en: sub?.en || name }, lang)}`
+        : `${sub?.en || name} Subprefecture`;
     return {
-      line1: remainder ? (ja ? `${title}（その他）` : `Rest of ${title}`) : title,
-      line2: ja ? '北海道' : 'Hokkaido',
+      line1: remainder ? rest(title) : title,
+      line2: ja ? '北海道' : ru ? 'Хоккайдо' : 'Hokkaido',
     };
   }
 
@@ -787,17 +813,23 @@ export function placeTitle(selection, lang, names, geography) {
 
     const ward = view === 'ward' ? parent.wards.find((w) => w.code === code) : null;
     const isTokyoSpecial = parent.municipality_code === '13100';
-    const line1 = ward
-      ? ja
-        ? ward.ja
-        : `${ward.en}${isTokyoSpecial ? ' City' : ' Ward'}`
-      : isTokyoSpecial
-        ? ja
-          ? '東京23区'
-          : 'Tokyo City (23 wards)'
-        : municipalityName(parent, lang, true);
+    let line1;
+    if (ward) {
+      if (ja) line1 = ward.ja;
+      else if (ru) line1 = `${isTokyoSpecial ? 'Специальный район' : 'Район'} ${localName(ward, lang)}`;
+      else line1 = `${ward.en}${isTokyoSpecial ? ' City' : ' Ward'}`;
+    } else if (isTokyoSpecial) {
+      line1 = ja ? '東京23区' : ru ? 'Токио (23 специальных района)' : 'Tokyo City (23 wards)';
+    } else {
+      line1 = municipalityName(parent, lang, true);
+    }
 
-    const parentCity = ward && !isTokyoSpecial ? (ja ? parent.full_ja : `${parent.city} City`) : '';
+    let parentCity = '';
+    if (ward && !isTokyoSpecial) {
+      if (ja) parentCity = parent.full_ja;
+      else if (ru) parentCity = `город ${localName({ code: parent.municipality_code, en: parent.city }, lang)}`;
+      else parentCity = `${parent.city} City`;
+    }
     return {
       line1,
       parentCity,
@@ -807,7 +839,7 @@ export function placeTitle(selection, lang, names, geography) {
   }
 
   if (view === 'region') {
-    return { line1: ja ? `${regionJa(name)}地方` : `${name} Region`, line2: '' };
+    return { line1: ja ? `${regionName(name)}地方` : ru ? `Регион ${regionName(name)}` : `${name} Region`, line2: '' };
   }
 
   const metro = names.metros.find((m) => m.en === name);
@@ -823,12 +855,12 @@ export function placeTitle(selection, lang, names, geography) {
       .map(([en]) => names.prefectures.find((p) => p.en === en))
       .filter(Boolean);
 
-    const title = ja ? (metro.id === 'greater-tokyo' ? '首都圏' : metro.ja) : metro.en;
+    const title = ja ? (metro.id === 'greater-tokyo' ? '首都圏' : metro.ja) : localName(metro, lang);
     return {
-      line1: remainder ? (ja ? `${title}（その他）` : `Rest of ${title}`) : title,
+      line1: remainder ? rest(title) : title,
       line2:
-        (ja ? '大都市圏 · ' : 'Metro area · ') +
-        memberPrefs.map((p) => (ja ? p.ja : p.en)).join(ja ? '、' : ', '),
+        (ja ? '大都市圏 · ' : ru ? 'Агломерация · ' : 'Metro area · ') +
+        memberPrefs.map((p) => localName(p, lang)).join(ja ? '、' : ', '),
     };
   }
 
@@ -837,11 +869,14 @@ export function placeTitle(selection, lang, names, geography) {
   );
   if (pref) {
     const title = formatPref(pref);
+    const hokkaido = pref.en === 'Hokkaido';
     return {
-      line1: remainder ? (ja ? `${title}（その他）` : `Rest of ${title}`) : title,
+      line1: remainder ? rest(title) : title,
       line2: ja
-        ? regionJa(pref.region) + (pref.en === 'Hokkaido' ? '地方' : '')
-        : pref.region + (pref.en === 'Hokkaido' ? ' region' : ''),
+        ? regionName(pref.region) + (hokkaido ? '地方' : '')
+        : ru
+          ? `Регион ${regionName(pref.region)}`
+          : pref.region + (hokkaido ? ' region' : ''),
     };
   }
 

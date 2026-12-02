@@ -339,3 +339,28 @@ test('seniority, education and work model: tighter education wording, JA aliases
   assert.equal(translateCategory('Native', 'ja'), 'ネイティブ');
   assert.equal(translateCategory('Junior', 'ja'), 'ジュニア');
 });
+
+test('every interface language has the same keys and placeholders (EN / JA / RU)', async () => {
+  const { LANGUAGE_CODES, localName, cyrillic } = await import('../web/src/i18n.js');
+  const { GUIDE } = await import('../web/src/ui/import-guide.js');
+  const { PROMPT_TEXT } = await import('../web/src/ui/agent-prompt-form.js');
+  const { REVIEW_TEXT } = await import('../web/src/ui/review-dialog.js');
+  const flat = (o, pre = '') =>
+    Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? flat(v, `${pre}${k}.`) : [[`${pre}${k}`, v]]));
+  const marks = (s) => [...String(s).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
+  assert.deepEqual(LANGUAGE_CODES, ['en', 'ja', 'ru']);
+  for (const [name, table] of [['ui', ui], ['GUIDE', GUIDE], ['PROMPT_TEXT', PROMPT_TEXT], ['REVIEW_TEXT', REVIEW_TEXT]]) {
+    const en = new Map(flat(table.en));
+    for (const lang of LANGUAGE_CODES) {
+      const other = new Map(flat(table[lang]));
+      assert.deepEqual([...other.keys()].sort(), [...en.keys()].sort(), `${name}.${lang} keys`);
+      for (const [k, v] of en) assert.equal(marks(other.get(k)), marks(v), `${name}.${lang}.${k} placeholders`);
+    }
+  }
+  assert.equal(localName({ code: '13', en: 'Tokyo', ja: '東京都' }, 'ru'), 'Токио');
+  assert.equal(localName({ code: '13104', en: 'Shinjuku', ja: '新宿区' }, 'ru'), 'Синдзюку');
+  assert.equal(cyrillic('Hachioji'), 'Хатиодзи');
+  assert.equal(cyrillic('Sendai'), 'Сэндай');
+  assert.equal(translateCategory('Native', 'ru'), 'Родной');
+  assert.equal(translateCategory('正社員', 'ru'), 'Бессрочный договор (сэйсяин)');
+});

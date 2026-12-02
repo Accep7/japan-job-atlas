@@ -10,6 +10,7 @@ export const DEFAULT_SUBJECT = {
   label: {
     en: 'Selected role',
     ja: '対象職種',
+    ru: 'Выбранная профессия',
   },
 };
 
@@ -48,8 +49,8 @@ export const CITY_GHOST_PRESET = {
 // Placement overrides for curved background watermarks.
 // Unlisted areas use their mainland's principal axis. Directions are screen-space.
 export const GHOST_LAYOUT = {
-  Tokyo: { en: 'Tokyo', ja: '東京' },
-  Osaka: { en: 'Osaka', ja: '大阪市' },
+  Tokyo: { en: 'Tokyo', ja: '東京', ru: 'Токио' },
+  Osaka: { en: 'Osaka', ja: '大阪市', ru: 'Осака' },
   'Tokyo-remainder': { direction: [1, 0.55] },
   'Osaka-remainder': {
     wrapAround: { side: 'east', maxTurn: 30, maxGlyphTurn: 8, margin: 0.5 },

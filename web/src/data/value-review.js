@@ -2,6 +2,7 @@
 // is stored, merged, applied and written to / read from the mapping CSV. Pure and testable.
 
 import { fold } from './analytics.js';
+import { localName } from '../i18n.js';
 
 export const EXCLUDE = 'excluded';
 export const LEVELS = ['Native', 'Fluent', 'Business', 'Conversational', 'Basic', 'None required'];
@@ -147,7 +148,12 @@ export function placeCandidates(text, lookup, limit = 12) {
   return found
     .sort((a, b) => (b.population_2020 || 0) - (a.population_2020 || 0))
     .slice(0, limit)
-    .map((m) => ({ code: m.code, en: placeLabel(m, byCode, lookup, 'en'), ja: placeLabel(m, byCode, lookup, 'ja') }));
+    .map((m) => ({
+      code: m.code,
+      en: placeLabel(m, byCode, lookup, 'en'),
+      ja: placeLabel(m, byCode, lookup, 'ja'),
+      ru: placeLabel(m, byCode, lookup, 'ru'),
+    }));
 }
 
 /** "Kita, Osaka City, Osaka" / "大阪府大阪市北区" style label for a municipality or ward entry. */
@@ -155,5 +161,6 @@ export function placeLabel(m, byCode, lookup, lang) {
   const pref = (lookup.prefectures || []).find((p) => p.code === m.prefecture);
   if (lang === 'ja') return `${pref?.ja || ''}${m.full_ja || m.ja}`;
   const parent = m.parent_city ? byCode.get(m.parent_city) : null;
+  if (lang === 'ru') return [localName(m, lang), parent && localName(parent, lang), pref && localName(pref, lang)].filter(Boolean).join(', ');
   return [m.en, parent?.en, pref?.en].filter(Boolean).join(', ');
 }

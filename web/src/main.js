@@ -7,7 +7,8 @@ import { createGeography, quickAreaNames } from './data/geography.js';
 import { importSingleCsv } from './data/importer.js';
 import { clearMappings, clearUpload, loadMappings, loadUpload, saveMappings, saveUpload } from './data/upload-store.js';
 import { csvToMappings, mappingIndex, mappingKey, mappingsToCsv, mergeMappings, placeLabel } from './data/value-review.js';
-import { createTranslator, formatUploadError, translateCategory } from './i18n.js';
+import { createTranslator, formatUploadError, localName, translateCategory } from './i18n.js';
+import { createLanguageMenu } from './ui/language-menu.js';
 import { createMapController } from './map/map-controller.js';
 import { createAppState, createDefaultFilters, storage } from './state.js';
 import { renderDetailsPanel } from './ui/details.js';
@@ -22,7 +23,8 @@ const state = createAppState();
 const topologies = {};
 let t = createTranslator(state.lang);
 let cachedFullGeography = null;
-let jaGeoNameMap = null;
+let geoNameEntries = null;
+let languageMenu = null;
 let demoMetaSnapshot = null;
 let selectUploadTab = () => {};
 let promptForm = null;
@@ -62,8 +64,9 @@ function getSubjectLabel() {
 }
 
 function translateCat(value) {
-  if (state.lang === 'ja' && jaGeoNameMap?.has(value)) {
-    return jaGeoNameMap.get(value);
+  // Prefecture, region and metro names used as category values follow the interface language.
+  if (state.lang !== 'en' && geoNameEntries?.has(value)) {
+    return localName(geoNameEntries.get(value), state.lang);
   }
   return translateCategory(value, state.lang);
 }
@@ -443,7 +446,7 @@ function getUploadSubject() {
   const type = qs('#subject-type [aria-pressed="true"]')?.dataset.type || 'occupation';
   const raw = qs('#subject-label').value.trim();
   const label = raw || (type === 'occupation' ? t('occupationExample') : getSubjectLabel());
-  return { type, label: { en: label, ja: label } };
+  return { type, label: { en: label, ja: label, ru: label } };
 }
 
 function syncStaticText() {
@@ -462,10 +465,7 @@ function syncStaticText() {
     node.textContent = t(node.dataset.t);
   }
 
-  const langBtn = qs('#language');
-  langBtn.textContent = state.lang === 'en' ? '日本語' : 'EN';
-  langBtn.lang = state.lang === 'en' ? 'ja' : 'en';
-  langBtn.setAttribute('aria-label', state.lang === 'en' ? '日本語に切り替え' : 'Switch to English');
+  languageMenu?.sync();
 
   const ariaMappings = [
     ['zoom-in', 'zoomIn'],
@@ -870,11 +870,15 @@ function wireEvents() {
     map.updateData();
   });
 
-  qs('#language').addEventListener('click', () => {
-    state.lang = state.lang === 'en' ? 'ja' : 'en';
-    storage.set('atlas-language', state.lang);
-    syncStaticText();
-    update();
+  languageMenu = createLanguageMenu(qs('#language-menu'), {
+    getLang: () => state.lang,
+    label: () => t('language'),
+    onChange: (lang) => {
+      state.lang = lang;
+      storage.set('atlas-language', state.lang);
+      syncStaticText();
+      update();
+    },
   });
 
   qs('#filters-open').addEventListener('click', showFilters);
@@ -1104,9 +1108,7 @@ async function init() {
       names[c.en] = names.wards.filter((w) => w.parent_city === c.code);
     }
 
-    jaGeoNameMap = new Map(
-      [...names.prefectures, ...names.regions, ...names.metros].map((item) => [item.en, item.ja])
-    );
+    geoNameEntries = new Map([...names.prefectures, ...names.regions, ...names.metros].map((item) => [item.en, item]));
 
     state.names = names;
     state.manifest = manifest;

@@ -1,4 +1,5 @@
 // Centralized application state store and guarded storage helpers.
+import { LANGUAGE_CODES } from './i18n.js';
 
 export const storage = {
   get(key) {
@@ -35,8 +36,9 @@ export function createDefaultFilters() {
 
 export function detectInitialLanguage() {
   const stored = storage.get('atlas-language');
-  if (stored === 'en' || stored === 'ja') return stored;
-  return typeof navigator !== 'undefined' && navigator.language?.startsWith('ja') ? 'ja' : 'en';
+  if (LANGUAGE_CODES.includes(stored)) return stored;
+  const browser = typeof navigator !== 'undefined' ? navigator.language || '' : '';
+  return LANGUAGE_CODES.find((code) => browser.toLowerCase().startsWith(code)) || 'en';
 }
 
 export function detectInitialTheme() {

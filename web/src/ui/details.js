@@ -14,6 +14,7 @@ import {
   wardNotStatedCounts,
 } from '../data/analytics.js';
 import { displayCityName, locationByCode } from '../data/geography.js';
+import { localName } from '../i18n.js';
 import { layerFeatures } from '../geo/topology.js';
 import { el, qs } from './dom.js';
 
@@ -90,7 +91,7 @@ function renderPlaceHeading(title, { state, onSelectWholeArea }) {
     state.selection.view === 'metro_area' &&
     state.names.metros.some((m) => m.en === state.selection.name)
   ) {
-    const prefix = state.lang === 'ja' ? '大都市圏 · ' : 'Metro area · ';
+    const prefix = { ja: '大都市圏 · ', ru: 'Агломерация · ' }[state.lang] || 'Metro area · ';
     const sep = state.lang === 'ja' ? '、' : ', ';
     subtitle.append(prefix);
     title.line2
@@ -98,7 +99,7 @@ function renderPlaceHeading(title, { state, onSelectWholeArea }) {
       .split(sep)
       .forEach((label, idx) => {
         if (idx) subtitle.append(sep);
-        const pref = state.names.prefectures.find((p) => (state.lang === 'ja' ? p.ja : p.en) === label);
+        const pref = state.names.prefectures.find((p) => localName(p, state.lang) === label);
         subtitle.append(pref ? makeLink(label, { view: 'prefecture', name: pref.en, code: pref.code }) : label);
       });
   } else if (title.line2) {
@@ -168,8 +169,12 @@ export function renderDetailsPanel({
       state.lang === 'ja'
         ? parent.full_ja
         : parent.municipality_code === '13100'
-          ? 'Tokyo City (23 wards)'
-          : `${parent.city} City`;
+          ? state.lang === 'ru'
+            ? 'Токио (23 района)'
+            : 'Tokyo City (23 wards)'
+          : state.lang === 'ru'
+            ? `город ${localName({ code: parent.municipality_code, en: parent.city }, 'ru')}`
+            : `${parent.city} City`;
     root.append(
       el('p', {
         class: 'muted ward-not-stated',
@@ -203,7 +208,7 @@ export function renderDetailsPanel({
           text: t('wholePrefecture'),
           onclick: () => onSelectWholeArea(wholeArea),
         }),
-        state.lang === 'ja' ? `：${wholeTotal}件` : `: ${wholeTotal} postings`,
+        { ja: `：${wholeTotal}件`, ru: ` — вакансий: ${wholeTotal}` }[state.lang] || `: ${wholeTotal} postings`,
       ])
     );
   }
@@ -230,7 +235,7 @@ export function renderDetailsPanel({
     root.append(
       el('p', {
         class: 'muted metro-remainder-note',
-        text: t('metroRemainderMembers', { metro: state.lang === 'ja' ? metro.ja : metro.en, n: memberCount }),
+        text: t('metroRemainderMembers', { metro: localName(metro, state.lang), n: memberCount }),
       }),
       el('p', { class: 'muted whole-metro-total', text: t('wholeMetro', { n: wholeTotal }) })
     );
@@ -254,14 +259,14 @@ export function renderDetailsPanel({
     if (pref && ids.length) {
       const metroLabels = ids.map((id) => {
         const m = state.names.metros.find((item) => item.id === id);
-        return state.lang === 'ja' ? m.ja : m.en;
+        return localName(m, state.lang);
       });
       root.append(
         el('p', {
           class: 'muted remainder-note',
           text: t('partlyInMetro', {
-            prefecture: state.lang === 'ja' ? pref.ja : pref.en,
-            metros: metroLabels.join(state.lang === 'ja' ? '・' : ' and '),
+            prefecture: localName(pref, state.lang),
+            metros: metroLabels.join({ ja: '・', ru: ' и ' }[state.lang] || ' and '),
           }),
         })
       );

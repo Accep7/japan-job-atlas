@@ -12,16 +12,24 @@ const DATASETS = {
     file: 'powerbi.csv',
     meta: {
       date: '2026-11-26',
-      subject: { type: 'keyword', label: { en: 'Power BI', ja: 'Power BI' } },
-      title: { en: '{subject} job postings in Japan, Nov 2026', ja: '日本の{subject}求人・2026年11月' },
+      subject: { type: 'keyword', label: { en: 'Power BI', ja: 'Power BI', ru: 'Power BI' } },
+      title: {
+        en: '{subject} job postings in Japan, Nov 2026',
+        ja: '日本の{subject}求人・2026年11月',
+        ru: 'Вакансии в Японии: {subject}, ноябрь 2026',
+      },
     },
   },
   sales: {
     file: 'sales.csv',
     meta: {
       date: '2026-11-27',
-      subject: { type: 'occupation', label: { en: 'Sales', ja: '営業' } },
-      title: { en: '{subject} job postings in Japan, Nov 2026', ja: '日本の{subject}求人・2026年11月' },
+      subject: { type: 'occupation', label: { en: 'Sales', ja: '営業', ru: 'Продажи' } },
+      title: {
+        en: '{subject} job postings in Japan, Nov 2026',
+        ja: '日本の{subject}求人・2026年11月',
+        ru: 'Вакансии в Японии: {subject}, ноябрь 2026',
+      },
     },
   },
   demo: null,

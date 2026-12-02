@@ -44,7 +44,10 @@
         <span aria-hidden="true">◐</span>
         <span class="theme-label"></span>
       </button>
-      <button id="language" type="button" lang="ja">日本語</button>
+      <div id="language-menu" class="language-menu">
+        <button id="language" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="language-list">EN</button>
+        <ul id="language-list" class="language-list" role="menu" hidden></ul>
+      </div>
     </nav>
   </header>
 

@@ -21,6 +21,7 @@ import {
   groupCounts,
   visibleAreaCounts,
 } from '../data/analytics.js';
+import { localName } from '../i18n.js';
 import {
   cityHasPrefectureName,
   displayCityName,
@@ -256,20 +257,18 @@ export function createMapController({
       if (sub) return insightTitle(name, null, 'subprefecture', code, whole).line1;
       const muni = locationByCode(code, state.geography);
       if (muni) {
-        return muni.ward_code
-          ? state.lang === 'ja'
-            ? muni.wards.find((w) => w.code === code)?.ja || muni.ward
-            : muni.ward
-          : municipalityName(muni, state.lang);
+        if (!muni.ward_code) return municipalityName(muni, state.lang);
+        const ward = muni.wards.find((w) => w.code === code);
+        return ward ? localName(ward, state.lang) || muni.ward : muni.ward;
       }
     }
     const pool = city
       ? state.names[city]
       : [...state.names.prefectures, ...state.names.regions, ...state.names.metros, ...(state.names.remainders || [])];
     const entry = pool?.find((n) => n.en === name);
-    const label = entry ? (state.lang === 'ja' ? entry.ja : entry.en) : name;
+    const label = entry ? localName(entry, state.lang) : name;
     if (!city && isShownAsRemainder({ name, code, whole }, state.view)) {
-      return state.lang === 'ja' ? `${label}（その他）` : `Rest of ${label}`;
+      return { ja: `${label}（その他）`, ru: `${label} (остальная часть)` }[state.lang] || `Rest of ${label}`;
     }
     return label;
   }
@@ -1376,9 +1375,7 @@ export function createMapController({
 
       const preset = city ? CITY_GHOST_PRESET : AREA_GHOST_PRESET;
       const rawName = city
-        ? state.lang === 'ja'
-          ? state.names.cities.find((c) => c.en === city)?.ja || city
-          : city
+        ? localName(state.names.cities.find((c) => c.en === city) || { en: city }, state.lang)
         : mapName(id.replace(/-remainder$/, ''));
       const rawText = options[state.lang] || rawName;
       const text = state.lang !== 'ja' && preset.case === 'upper' ? rawText.toUpperCase() : rawText;
@@ -2184,7 +2181,7 @@ export function createMapController({
       for (const s of ghosts) {
         const displayName = s.city
           ? s.options[state.lang] ||
-            (state.lang === 'ja' ? state.names.cities.find((c) => c.en === s.city)?.ja || s.city : s.city)
+            localName(state.names.cities.find((c) => c.en === s.city) || { en: s.city }, state.lang)
           : mapName(s.id.replace(/-remainder$/, ''));
         s.text = state.lang !== 'ja' && s.preset.case === 'upper' ? displayName.toUpperCase() : displayName;
         s.watermark.attr('data-name', s.text);

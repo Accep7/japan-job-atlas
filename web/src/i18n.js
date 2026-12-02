@@ -1,7 +1,17 @@
-// Bilingual (EN / JA) UI copy and category translation tables.
+// Interface languages (EN / JA / RU): UI copy, category translations and place names.
+
+import { RU_CATEGORIES, RU_CITIES, RU_METROS, RU_PREFECTURES, RU_REGIONS, RU_UI, cyrillic } from './i18n-ru.js';
+
+export const LANGUAGES = [
+  { code: 'en', name: 'English' },
+  { code: 'ja', name: '日本語' },
+  { code: 'ru', name: 'Русский' },
+];
+export const LANGUAGE_CODES = LANGUAGES.map((l) => l.code);
 
 export const ui = {
   en: {
+    language: 'Language',
     clearForget: "Also forget my saved value choices",
     choicesLoaded: "Loaded {n} value choices ({skipped} rows skipped).",
     loadChoices: "Load mapping",
@@ -189,6 +199,7 @@ export const ui = {
     partlyInMetro: 'Partly in the {metros} metro areas; this area shows the rest of {prefecture}.',
   },
   ja: {
+    language: '言語',
     clearForget: "保存した値の選択も削除する",
     choicesLoaded: "{n}件の選択を読み込みました（{skipped}行をスキップ）。",
     loadChoices: "選択を読み込む",
@@ -375,6 +386,7 @@ export const ui = {
     metroRemainderMembers: '{metro}のうち、この倍率で個別表示されていない市区町村：{n}',
     partlyInMetro: '{prefecture}の一部は{metros}に含まれます。このエリアは残りの地域を表示します。',
   },
+  ru: RU_UI,
 };
 
 const EN_TO_JA_PAIRS = [
@@ -630,17 +642,40 @@ const BRITISH_TO_AMERICAN = {
   'Project and programme management': 'Project and program management',
 };
 
+const RU_BY_KEY = new Map(Object.entries(RU_CATEGORIES).map(([en, ru]) => [en.toLowerCase(), ru]));
+
 export function translateCategory(value, lang) {
   if (value == null || value === '') {
-    return lang === 'ja' ? '記載なし' : 'Not stated';
+    return lang === 'ja' ? '記載なし' : lang === 'ru' ? 'Не указано' : 'Not stated';
   }
   const normalized = String(value).normalize('NFKC');
   const american = BRITISH_TO_AMERICAN[value] ?? BRITISH_TO_AMERICAN[normalized];
   if (lang === 'ja') {
     return categories[value] ?? categories[normalized] ?? (american && categories[american]) ?? value;
   }
-  return JA_TO_EN_CATEGORIES[value] ?? JA_TO_EN_CATEGORIES[normalized] ?? american ?? value;
+  const en = JA_TO_EN_CATEGORIES[value] ?? JA_TO_EN_CATEGORIES[normalized] ?? american ?? value;
+  if (lang === 'ru') return RU_BY_KEY.get(String(en).toLowerCase()) ?? en;
+  return en;
 }
+
+/**
+ * A place's name in the interface language. Works for prefectures ({code: '13'}), regions
+ * ({en: 'Kanto'}), metros ({id}), municipalities and wards ({code: '13101', en, ja}).
+ */
+export function localName(entry, lang) {
+  if (!entry) return '';
+  if (lang === 'ja') return entry.ja || entry.en || '';
+  if (lang !== 'ru') return entry.en || '';
+  return (
+    (entry.code && (RU_CITIES[entry.code] || RU_PREFECTURES[entry.code])) ||
+    (entry.id && RU_METROS[entry.id]) ||
+    RU_REGIONS[entry.en] ||
+    cyrillic(entry.en) ||
+    ''
+  );
+}
+
+export { cyrillic };
 
 export function createTranslator(lang, defaults = {}) {
   return (key, args = {}) => {
@@ -653,46 +688,80 @@ export function createTranslator(lang, defaults = {}) {
   };
 }
 
+const UPLOAD_ERRORS = {
+  ja: {
+    prefixes: {
+      'Duplicate id: ': 'IDの重複：',
+      'Unknown prefecture: ': '都道府県を特定できません：',
+      'Unknown city: ': '市区町村を特定できません：',
+      'Unknown actual city: ': '市区町村を特定できません：',
+      'Unknown assumed city: ': '推定勤務地の市区町村を特定できません：',
+    },
+    exact: {
+      'At least one posting is required': '最低1件の求人が必要です',
+      'The file is empty': 'ファイルが空です',
+      'Requires a title column': 'title列が必要です',
+      'Requires a location column (or prefecture, location_code or location_assumed)':
+        'location列（またはprefecture、location_code、location_assumed列）が必要です',
+      'No full-time postings left after excluding part-time and freelance rows':
+        'パート・アルバイトと業務委託を除くと、フルタイムの求人が残りません',
+      'Duplicate column headers': '列名が重複しています',
+      'Salary minimum exceeds maximum': '給与下限が上限を超えています',
+      'URL must be an absolute http(s) link': 'URLはhttp(s)の絶対URLにしてください',
+    },
+    patterns: [
+      [/ must not be blank$/, 'は必須です'],
+      [/ must be a non-negative number$/, 'は0以上の数値にしてください'],
+      [/^Too many rows: (\d+) \(limit (\d+)\)$/, '行数が多すぎます：$1行（上限$2行）'],
+      [/^Unknown (.+) ward: /, '$1の区を特定できません：'],
+      [/^Invalid (\w+): /, '$1の値が正しくありません：'],
+      [/^Unknown (.+?): /, '$1を特定できません：'],
+    ],
+    row: (row, msg) => `${row}行目：${msg}`,
+  },
+  ru: {
+    prefixes: {
+      'Duplicate id: ': 'Повторяющийся id: ',
+      'Unknown prefecture: ': 'Префектура не распознана: ',
+      'Unknown city: ': 'Муниципалитет не распознан: ',
+      'Unknown actual city: ': 'Муниципалитет не распознан: ',
+      'Unknown assumed city: ': 'Муниципалитет в предполагаемом месте не распознан: ',
+    },
+    exact: {
+      'At least one posting is required': 'Нужна хотя бы одна вакансия',
+      'The file is empty': 'Файл пуст',
+      'Requires a title column': 'Нужен столбец title',
+      'Requires a location column (or prefecture, location_code or location_assumed)':
+        'Нужен столбец location (или prefecture, location_code, location_assumed)',
+      'No full-time postings left after excluding part-time and freelance rows':
+        'После исключения частичной занятости и фриланса не осталось вакансий с полной занятостью',
+      'Duplicate column headers': 'Названия столбцов повторяются',
+      'Salary minimum exceeds maximum': 'Минимальная зарплата больше максимальной',
+      'URL must be an absolute http(s) link': 'URL должен быть полной ссылкой http(s)',
+    },
+    patterns: [
+      [/^(.+) must not be blank$/, '$1: значение обязательно'],
+      [/^(.+) must be a non-negative number$/, '$1: нужно неотрицательное число'],
+      [/^Too many rows: (\d+) \(limit (\d+)\)$/, 'Слишком много строк: $1 (максимум $2)'],
+      [/^Unknown (.+) ward: /, 'Район не распознан ($1): '],
+      [/^Invalid (\w+): /, 'Неверное значение $1: '],
+      [/^Unknown (.+?): /, 'Не распознано ($1): '],
+    ],
+    row: (row, msg) => `Строка ${row}: ${msg}`,
+  },
+};
+
 export function formatUploadError(error, lang) {
-  if (lang === 'en') {
-    return `Row ${error.row}: ${error.message}`;
-  }
-
-  const prefixes = {
-    'Duplicate id: ': 'IDの重複：',
-    'Unknown prefecture: ': '都道府県を特定できません：',
-    'Unknown city: ': '市区町村を特定できません：',
-    'Unknown actual city: ': '市区町村を特定できません：',
-    'Unknown assumed city: ': '推定勤務地の市区町村を特定できません：',
-  };
-
+  const table = UPLOAD_ERRORS[lang];
+  if (!table) return `Row ${error.row}: ${error.message}`;
   let msg = error.message;
-  for (const [en, ja] of Object.entries(prefixes)) {
+  for (const [en, local] of Object.entries(table.prefixes)) {
     if (msg.startsWith(en)) {
-      msg = ja + msg.slice(en.length);
+      msg = local + msg.slice(en.length);
       break;
     }
   }
-
-  const exact = {
-    'At least one posting is required': '最低1件の求人が必要です',
-    'The file is empty': 'ファイルが空です',
-    'Requires a title column': 'title列が必要です',
-    'Requires a location column (or prefecture, location_code or location_assumed)': 'location列（またはprefecture、location_code、location_assumed列）が必要です',
-    'No full-time postings left after excluding part-time and freelance rows': 'パート・アルバイトと業務委託を除くと、フルタイムの求人が残りません',
-    'Duplicate column headers': '列名が重複しています',
-    'Salary minimum exceeds maximum': '給与下限が上限を超えています',
-    'URL must be an absolute http(s) link': 'URLはhttp(s)の絶対URLにしてください',
-  };
-
-  msg = exact[msg] || msg;
-  msg = msg
-    .replace(/ must not be blank$/, 'は必須です')
-    .replace(/ must be a non-negative number$/, 'は0以上の数値にしてください')
-    .replace(/^Too many rows: (\d+) \(limit (\d+)\)$/, '行数が多すぎます：$1行（上限$2行）')
-    .replace(/^Unknown (.+) ward: /, '$1の区を特定できません：')
-    .replace(/^Invalid (\w+): /, '$1の値が正しくありません：')
-    .replace(/^Unknown (.+?): /, '$1を特定できません：');
-
-  return `${error.row}行目：${msg}`;
+  msg = table.exact[msg] || msg;
+  for (const [re, out] of table.patterns) msg = msg.replace(re, out);
+  return table.row(error.row, msg);
 }

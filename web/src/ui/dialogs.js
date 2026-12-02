@@ -42,21 +42,21 @@ export function buildAboutDialog({ state, t }) {
         href: 'https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2024.html',
         target: '_blank',
         rel: 'noopener noreferrer',
-        text: state.lang === 'ja' ? '国土数値情報（行政区域）' : 'MLIT · Administrative Areas',
+        text: { ja: '国土数値情報（行政区域）', ru: 'MLIT · административные границы' }[state.lang] || 'MLIT · Administrative Areas',
       }),
       ' · ',
       el('a', {
         href: 'geo/SOURCES.md',
         target: '_blank',
         rel: 'noopener noreferrer',
-        text: state.lang === 'ja' ? '出典・加工の詳細' : 'Sources & processing',
+        text: { ja: '出典・加工の詳細', ru: 'Источники и обработка' }[state.lang] || 'Sources & processing',
       }),
       ' · ',
       el('a', {
         href: 'vendor/LICENSES.md',
         target: '_blank',
         rel: 'noopener noreferrer',
-        text: state.lang === 'ja' ? 'ライブラリのライセンス' : 'Library licenses',
+        text: { ja: 'ライブラリのライセンス', ru: 'Лицензии библиотек' }[state.lang] || 'Library licenses',
       }),
     ]),
     el('p', {}, [
@@ -65,13 +65,13 @@ export function buildAboutDialog({ state, t }) {
         target: '_blank',
         rel: 'noopener noreferrer',
         text:
-          state.lang === 'ja'
-            ? '出典：国土数値情報（湖沼データ、2005年）（国土交通省）'
-            : 'Source: MLIT National Land Numerical Information, Lakes (2005)',
+          {
+            ja: '出典：国土数値情報（湖沼データ、2005年）（国土交通省）',
+            ru: 'Источник: MLIT, National Land Numerical Information, озёра (2005)',
+          }[state.lang] || 'Source: MLIT National Land Numerical Information, Lakes (2005)',
       }),
-      state.lang === 'ja'
-        ? '。Japan Job Atlasが選別・簡略化して作成。'
-        : '. Selected and simplified by Japan Job Atlas.',
+      { ja: '。Japan Job Atlasが選別・簡略化して作成。', ru: '. Отобрано и упрощено Japan Job Atlas.' }[state.lang] ||
+        '. Selected and simplified by Japan Job Atlas.',
     ])
   );
 }
