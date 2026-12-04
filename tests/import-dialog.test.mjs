@@ -61,6 +61,9 @@ test('agent prompt: template blocks nest, and copying needs purpose, subject and
   assert.equal(fillTemplate('a\n{{#X}}\nb\n{{#Y}}\nc\n{{/Y}}\n{{/X}}\nd', { X: true, Y: true }, {}), 'a\nb\nc\nd');
   assert.equal(fillTemplate('a {{#X}}in{{/X}}\nb', { X: false }, {}), 'a b');
   assert.ok(PROMPT_TEMPLATE.includes('{{#FULL}}'));
+  // Part-time and freelance postings are skipped by the agent, never collected.
+  assert.match(PROMPT_TEMPLATE, /Skip part-time .* entirely/);
+  assert.match(PROMPT_TEMPLATE, /must not appear in the CSV and do not count toward the {{MAX_POSTINGS}} limit/);
   assert.deepEqual(missingPromptFields({ purpose: null, subject: ' ', sites: [] }), ['purpose', 'subject', 'sites']);
   assert.deepEqual(missingPromptFields(base), []);
 });

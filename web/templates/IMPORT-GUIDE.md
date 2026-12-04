@@ -64,9 +64,9 @@ Paste these as they appear in the posting. The site converts them into the categ
 | `employment_type` | `正社員`, `Permanent`, `契約社員`, `有期雇用`, `Contract`, `派遣`, `紹介予定派遣` | 正社員 / 契約社員 / 派遣社員 | **Employment type** filter and chart | Filter and chart hidden |
 | `work_style` | `Remote`, `フルリモート`, `Hybrid`, `一部在宅`, `On-site`, `出社` | `Remote` / `Hybrid` / `On-site` | **Work style** filter and chart | Filter and chart hidden |
 
-**Full-time only:** the atlas covers full-time jobs.
-- Rows whose `employment_type` is part-time (`パート`, `アルバイト`, `Part-time`, `バイト`) or a freelance contract (`業務委託`, `Freelance`) are **excluded**. Freelance contracts are not employment.
-- The import report counts them separately, so they never reach the map.
+**Full-time only:** the atlas covers full-time jobs. Part-time and freelance postings do not belong in the file at all: the agent prompt tells the agent to skip them without collecting them.
+- As a safety net for files made by hand or by other tools, rows whose `employment_type` is part-time (`パート`, `アルバイト`, `Part-time`, `バイト`) or a freelance contract (`業務委託`, `Freelance`) are still **left out** on loading. Freelance contracts are not employment.
+- The load report counts them separately, so they never reach the map.
 
 **Salary rules:**
 - Monthly amounts are ×12.
@@ -244,7 +244,11 @@ Collect full-time job postings in Japan for this {{SUBJECT_TYPE}}: "{{SUBJECT}}"
 
 RULES
 - Read public pages only, like a normal visitor. Do not log in, do not solve captchas or get around blocks, and do not apply, save or message. Pause a few seconds between pages. If a site blocks you (403/429, captcha, login wall), stop using it and tell me.
-- Full-time only: include permanent, fixed-term contract and dispatch jobs that are full-time. Exclude part-time, パート, アルバイト, casual work and freelance / 業務委託 contracts.
+- Full-time only: include permanent, fixed-term contract and dispatch jobs that are full-time. Skip part-time (パート, アルバイト, casual work) and freelance / 業務委託 contracts entirely:
+  - if the site has an employment-type filter, use it to leave them out of the search;
+  - if a search result already shows it, do not open it;
+  - if you only find out on the posting page, drop it.
+  They must not appear in the CSV and do not count toward the {{MAX_POSTINGS}} limit.
 - One row per posting. Remove duplicates: same link, or same employer and exactly the same title (use a visible corporate number, 法人番号, to recognize the same employer under branch names). Keep the first.
 - Copy factual fields as written in the posting (Japanese is fine); the atlas converts them. Never invent data: if the posting does not say it, leave the cell blank.
 {{#FULL}}- Judgment columns follow the definitions below; if the evidence is not on the posting, leave them blank.{{/FULL}}

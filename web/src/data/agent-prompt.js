@@ -17,7 +17,11 @@ Collect full-time job postings in Japan for this {{SUBJECT_TYPE}}: "{{SUBJECT}}"
 
 RULES
 - Read public pages only, like a normal visitor. Do not log in, do not solve captchas or get around blocks, and do not apply, save or message. Pause a few seconds between pages. If a site blocks you (403/429, captcha, login wall), stop using it and tell me.
-- Full-time only: include permanent, fixed-term contract and dispatch jobs that are full-time. Exclude part-time, パート, アルバイト, casual work and freelance / 業務委託 contracts.
+- Full-time only: include permanent, fixed-term contract and dispatch jobs that are full-time. Skip part-time (パート, アルバイト, casual work) and freelance / 業務委託 contracts entirely:
+  - if the site has an employment-type filter, use it to leave them out of the search;
+  - if a search result already shows it, do not open it;
+  - if you only find out on the posting page, drop it.
+  They must not appear in the CSV and do not count toward the {{MAX_POSTINGS}} limit.
 - One row per posting. Remove duplicates: same link, or same employer and exactly the same title (use a visible corporate number, 法人番号, to recognize the same employer under branch names). Keep the first.
 - Copy factual fields as written in the posting (Japanese is fine); the atlas converts them. Never invent data: if the posting does not say it, leave the cell blank.
 {{#FULL}}- Judgment columns follow the definitions below; if the evidence is not on the posting, leave them blank.{{/FULL}}
