@@ -1813,9 +1813,9 @@
     color: light-dark(#a4262c, #f1707b);
   }
 
-  /* One fixed size whatever the tab, so switching tabs never moves the window; content scrolls inside. */
+  /* Pinned by its top edge: switching tabs never moves the window, and its height follows the tab (up to 90dvh). */
   #upload-dialog[open] {
-    height: 90dvh;
+    margin-block: 5dvh auto;
   }
 
   #clear-dialog {
