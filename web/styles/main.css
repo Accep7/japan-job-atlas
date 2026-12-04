@@ -1172,6 +1172,33 @@
       margin-block-start: 3px;
       font-size: 12px;
     }
+
+    input[type="radio"] {
+      border-radius: 50%;
+
+      &:checked::after {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent-contrast);
+      }
+    }
+  }
+
+  .location-modes legend {
+    margin-block-end: 2px;
+  }
+
+  .location-modes .check-label {
+    font-weight: 400;
+  }
+
+  .unplaced-insights {
+    width: 100%;
+    margin-block-start: 8px;
+    font-size: 13px;
+    text-align: start;
   }
 
   .check-options {

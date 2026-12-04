@@ -7,7 +7,7 @@ import { el, qs } from './dom.js';
 // Filters whose values follow a reading rule worth stating next to them.
 const FILTER_HELP = new Set(['years_bucket', 'salary_band', 'employment_type_jp', 'work_style', 'seniority_clean', 'work_model']);
 
-export function buildFilterControls({ state, t, translateCat, getSubject, onFilterChange, onOpenDialog }) {
+export function buildFilterControls({ state, t, translateCat, getSubject, onFilterChange, onOpenDialog, onShowUnplaced }) {
   const root = qs('#filter-controls');
   if (!root) return;
   root.replaceChildren();
@@ -18,23 +18,35 @@ export function buildFilterControls({ state, t, translateCat, getSubject, onFilt
     return section;
   };
 
-  // Location evidence mode (assumed vs stated-only).
+  // Location evidence mode (assumed vs stated-only): radio options, each with what it does.
   const locSection = addSection();
-  locSection.append(el('label', { for: 'location-mode', text: t('location') }));
-  const locationSelect = el('select', {
-    id: 'location-mode',
-    'aria-describedby': 'location-help',
-    onchange: (e) => {
-      state.filters.location = e.target.value;
-      onFilterChange();
-    },
-  });
+  const locFieldset = el('fieldset', { class: 'location-modes' }, [el('legend', { text: t('location') })]);
   for (const mode of ['assumed', 'stated']) {
-    const option = el('option', { value: mode, text: t(mode) });
-    option.selected = state.filters.location === mode;
-    locationSelect.append(option);
+    const input = el('input', {
+      id: `location-${mode}`,
+      type: 'radio',
+      name: 'location-mode',
+      value: mode,
+      onchange: (e) => {
+        if (!e.target.checked) return;
+        state.filters.location = mode;
+        onFilterChange();
+      },
+    });
+    input.checked = state.filters.location === mode;
+    const text = el('span', { text: t(mode) });
+    text.append(el('small', { text: t(`${mode}Desc`) }));
+    locFieldset.append(el('label', { class: 'check-label', for: input.id }, [input, text]));
   }
-  locSection.append(locationSelect, el('p', { id: 'location-help', class: 'muted', text: t('locationHelp') }));
+  // Opens the insights panel for the filtered postings the map cannot place in this mode.
+  const unplacedButton = el('button', {
+    id: 'unplaced-insights',
+    type: 'button',
+    class: 'unplaced-insights',
+    onclick: () => onShowUnplaced?.(),
+  });
+  unplacedButton.hidden = true;
+  locSection.append(locFieldset, unplacedButton);
 
   const addCheckbox = (parent, id, label, checked, onChange, helpText) => {
     const input = el('input', {
@@ -126,6 +138,13 @@ export function updateFilterSummary({ state, t }) {
       const unplaced = state.postings.filter((p) => !locate(p, 'assumed', state.geography)).length;
       excludedEl.textContent = unplaced ? t('unplaced', { n: unplaced }) : '';
     }
+  }
+
+  const unplacedButton = qs('#unplaced-insights');
+  if (unplacedButton) {
+    const n = state.unplaced?.length || 0;
+    unplacedButton.hidden = n === 0;
+    unplacedButton.textContent = t(state.filters.location === 'stated' ? 'unplacedButtonStated' : 'unplacedButtonAssumed', { n });
   }
 
   const activeCount =

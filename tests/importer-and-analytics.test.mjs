@@ -216,6 +216,15 @@ test('a blank location_actual_code keeps the posting out of "Stated locations on
   assert.equal(locate(postings[0], 'stated', geography), null);
   assert.equal(locate(postings[0], 'assumed', geography)?.location_code, '13101');
   assert.equal(locate(postings[1], 'stated', geography)?.location_code, '13103');
+
+  // The "not on the map" panel gets exactly the filtered postings the map leaves out.
+  const filters = { location: 'stated', categories: {}, worst: true, direct: false };
+  assert.deepEqual(filterPostings(postings, filters, geography).map((p) => p.title), ['Stated workplace']);
+  assert.deepEqual(
+    filterPostings(postings, filters, geography, { placed: false }).map((p) => p.title),
+    ['Undisclosed workplace']
+  );
+  assert.deepEqual(filterPostings(postings, { ...filters, location: 'assumed' }, geography, { placed: false }), []);
 });
 
 test('unrecognised locations do not block loading: other listed places are tried, else the posting is kept unplaced', () => {

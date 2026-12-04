@@ -284,6 +284,27 @@ function selectArea(name, city = state.drill, selectionView = state.view, code =
   map.refreshOverlays();
 }
 
+// Opens the insights panel for a selection that is not one map area: the wards outside a
+// drilled city ('elsewhere') or the filtered postings the map cannot place ('unplaced').
+function openAreaPanel(selection) {
+  if (!isMobile() && innerWidth < 1280 && !document.body.classList.contains('filters-collapsed')) {
+    state.autoCollapsedFilters = true;
+    document.body.classList.add('filters-collapsed');
+  }
+  state.returnFocus = document.activeElement;
+  state.postingsVisibleLimit = POSTINGS_PAGE_SIZE;
+  state.selection = selection;
+  document.body.classList.remove('mobile-filters');
+  syncMobileSheetInert();
+  map.syncSelectionHighlight();
+  const detailsEl = qs('#details');
+  detailsEl.hidden = false;
+  detailsEl.dataset.snap = 'half';
+  renderDetails();
+  qs('#detail-title').focus();
+  map.refreshOverlays();
+}
+
 function selectWholeArea(area, focus = true) {
   map.stopCamera();
   if (state.drill) {
@@ -425,9 +446,12 @@ const map = createMapController({
 function update() {
   if (getSubject().type === 'occupation') state.filters.direct = false;
   state.filtered = filterPostings(state.postings, state.filters, state.geography);
+  state.unplaced = filterPostings(state.postings, state.filters, state.geography, { placed: false });
   updateFilterSummary({ state, t });
   map.updateData();
-  if (state.selection) renderDetails();
+  // The "not on the map" panel closes once no filtered posting is off the map.
+  if (state.selection?.view === 'unplaced' && !state.unplaced.length) closeDetails();
+  else if (state.selection) renderDetails();
 }
 
 function syncSubjectForm() {
@@ -542,6 +566,12 @@ function syncStaticText() {
     getSubject,
     onFilterChange: update,
     onOpenDialog: openDialog,
+    onShowUnplaced: () => {
+      openAreaPanel({ view: 'unplaced', name: 'unplaced' });
+      // No area to fly to: keep the mapped postings in view beside the panel.
+      map.stopCamera();
+      map.zoomToData(false);
+    },
   });
   buildAboutDialog({ state, t });
   qs('#clear-data').hidden = !state.localSource;
@@ -907,20 +937,7 @@ function wireEvents() {
   });
 
   qs('#elsewhere').addEventListener('click', () => {
-    if (!isMobile() && innerWidth < 1280 && !document.body.classList.contains('filters-collapsed')) {
-      state.autoCollapsedFilters = true;
-      document.body.classList.add('filters-collapsed');
-    }
-    state.returnFocus = document.activeElement;
-    state.postingsVisibleLimit = POSTINGS_PAGE_SIZE;
-    state.selection = { view: 'elsewhere', city: state.drill, code: map.coreCode(state.drill) };
-    map.syncSelectionHighlight();
-    const detailsEl = qs('#details');
-    detailsEl.hidden = false;
-    detailsEl.dataset.snap = 'half';
-    renderDetails();
-    qs('#detail-title').focus();
-    map.refreshOverlays();
+    openAreaPanel({ view: 'elsewhere', city: state.drill, code: map.coreCode(state.drill) });
   });
 
   qs('#zoom-in').addEventListener('click', () => map.zoomBy(1.5));

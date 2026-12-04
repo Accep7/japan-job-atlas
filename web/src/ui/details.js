@@ -14,7 +14,7 @@ import {
   unknown,
   wardNotStatedCounts,
 } from '../data/analytics.js';
-import { displayCityName, locationByCode } from '../data/geography.js';
+import { displayCityName, locate, locationByCode } from '../data/geography.js';
 import { localName } from '../i18n.js';
 import { layerFeatures } from '../geo/topology.js';
 import { el, qs } from './dom.js';
@@ -145,12 +145,17 @@ export function renderDetailsPanel({
         }
       : state.selection;
 
-  const rows = areaRows(state.filtered, querySelection, state.filters.location, state.geography);
+  const isUnplaced = state.selection.view === 'unplaced';
+  const stated = state.filters.location === 'stated';
+  const rows = isUnplaced
+    ? state.unplaced || []
+    : areaRows(state.filtered, querySelection, state.filters.location, state.geography);
   const root = qs('#detail-content');
   root.replaceChildren();
 
-  const title =
-    state.selection.view === 'elsewhere'
+  const title = isUnplaced
+    ? { line1: t(stated ? 'unplacedTitleStated' : 'unplacedTitleAssumed'), line2: '' }
+    : state.selection.view === 'elsewhere'
       ? { line1: `${displayCityName(state.selection.city, state.lang, state.names)} · ${t('elsewhere')}`, line2: '' }
       : map.insightTitle(
           state.selection.name,
@@ -187,14 +192,18 @@ export function renderDetailsPanel({
     );
   }
 
-  // Headline area posting count and share.
-  const share = state.filtered.length ? ((rows.length / state.filtered.length) * 100).toFixed(1) : '0.0';
+  // Headline area posting count and share (for postings off the map: of all filtered postings).
+  const base = state.filtered.length + (isUnplaced ? rows.length : 0);
+  const share = base ? ((rows.length / base) * 100).toFixed(1) : '0.0';
   root.append(
     el('div', { class: 'area-total' }, [
       el('strong', { text: String(rows.length) }),
       el('span', { text: t('share', { share }) }),
     ])
   );
+  if (isUnplaced) {
+    root.append(el('p', { class: 'muted', text: t(stated ? 'unplacedNoteStated' : 'unplacedNoteAssumed') }));
+  }
 
   // Remainder context notes & whole-area jump link.
   const pref = state.names.prefectures.find((p) => p.en === state.selection.name);
@@ -337,6 +346,26 @@ export function renderDetailsPanel({
     return wrap;
   };
 
+  // Postings off the map in stated mode: where they would be placed by assumption.
+  if (isUnplaced && stated && rows.length) {
+    const places = rows.map((p) => {
+      const g = locate(p, 'assumed', state.geography);
+      return { place: g?.prefecture || null };
+    });
+    const section = addSection(t('assumedWorkplace'));
+    const maxVal = Math.max(1, ...frequencies(places, 'place').map((s) => s[1]));
+    for (const [value, count] of frequencies(places, 'place')) {
+      const pct = Math.round((count / rows.length) * 100);
+      section.append(
+        el('div', { class: 'bar-row', style: `--bar:${(count / maxVal) * 100}%` }, [
+          el('span', { text: translateCat(value) }),
+          el('b', { text: `${count} · ${pct}%` }),
+          el('i', { 'aria-hidden': 'true' }),
+        ])
+      );
+    }
+  }
+
   // Salary section.
   const salarySection = addSection(t('salary'));
   const loMed = median(rows, 'salary_min_m');
@@ -425,6 +454,7 @@ export function renderDetailsPanel({
   );
   skillSection.append(control, lists);
   drawSkills();
+
 
   // Sections for data the loaded file does not have at all are hidden, not shown empty.
   salarySection.hidden = !state.postings.some((p) => p.salary_min_m != null || p.salary_max_m != null || p.salary_band);

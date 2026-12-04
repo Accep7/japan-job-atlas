@@ -189,7 +189,11 @@ export function postingMeta(posting, lang, translate = (v) => v) {
   return `${employer} · ${salary}`;
 }
 
-export function filterPostings(rows, filters, geography) {
+/**
+ * Postings that pass the filters. With `placed: false`, the ones that pass every filter but
+ * have no place on the map in the current location mode (the "not on the map" panel).
+ */
+export function filterPostings(rows, filters, geography, { placed = true } = {}) {
   const categoryEntries = Object.entries(filters.categories || {});
   const mode = filters.location || 'assumed';
 
@@ -203,7 +207,7 @@ export function filterPostings(rows, filters, geography) {
     ) {
       return false;
     }
-    if (!locate(p, mode, geography)) {
+    if (Boolean(locate(p, mode, geography)) !== placed) {
       return false;
     }
     for (const [key, selectedValues] of categoryEntries) {
