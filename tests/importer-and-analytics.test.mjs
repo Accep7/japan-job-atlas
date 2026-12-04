@@ -205,6 +205,19 @@ test('salary rules: single amounts, lower bounds, numeric columns in yen or mill
   assert.deepEqual(salaries(['A,Tokyo,"年収 4,000,000円",,']), [[4, 4]]);
 });
 
+test('a blank location_actual_code keeps the posting out of "Stated locations only"', () => {
+  const csv = [
+    'title,location,location_code,location_actual_code,location_assumed_code',
+    'Undisclosed workplace,Undisclosed,13101,,13101',
+    'Stated workplace,"Tokyo, Minato-ku",13103,13103,13103',
+  ].join('\n');
+  const { postings, errors } = importSingleCsv(csv, geography, Papa);
+  assert.deepEqual(errors, []);
+  assert.equal(locate(postings[0], 'stated', geography), null);
+  assert.equal(locate(postings[0], 'assumed', geography)?.location_code, '13101');
+  assert.equal(locate(postings[1], 'stated', geography)?.location_code, '13103');
+});
+
 test('unrecognised locations do not block loading: other listed places are tried, else the posting is kept unplaced', () => {
   const r = importSingleCsv(
     ['id,title,location', '1,A,"Japan\nTokyo"', '2,B,担当エリア:九州全域/自宅からの直行直帰', '3,C,47都道府県で在宅勤務可能', '4,D,大阪府大阪市北区'].join('\n'),

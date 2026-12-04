@@ -506,6 +506,11 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
       prefecture: get(rawRow, 'prefecture') || null,
       location_code: get(rawRow, 'location_code') || null,
     };
+    // Separate stated / assumed codes: a blank stated code means "workplace not stated", so the
+    // posting drops out of "Stated locations only" instead of borrowing location_code.
+    for (const key of ['location_actual_code', 'location_assumed_code']) {
+      if (fieldLookup.has(key)) locationInput[key] = get(rawRow, key) || null;
+    }
 
     const locationRaw = locationInput.location;
     const locationChoice = choiceFor('location', locationRaw);

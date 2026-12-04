@@ -6,7 +6,7 @@
   "unmatched": [],
   "first_load_budget_bytes": 3000000,
   "first_load_warning_bytes": 2850000,
-  "first_load_bytes": 2462748,
+  "first_load_bytes": 2463093,
   "first_load_MB": 2.463,
   "resources": {
     "index.html": 12841,
@@ -15,7 +15,7 @@
     "src/data/agent-prompt.js": 10716,
     "src/data/analytics.js": 12360,
     "src/data/geography.js": 33030,
-    "src/data/importer.js": 34826,
+    "src/data/importer.js": 35171,
     "src/data/upload-store.js": 2555,
     "src/data/value-review.js": 7794,
     "src/geo/polygon.js": 28701,
