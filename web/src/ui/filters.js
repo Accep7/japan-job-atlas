@@ -1,11 +1,11 @@
 // Global filter sidebar rendering and count summary updates.
 
-import { FILTER_FIELDS, filterOptions, filterPostings, fold } from '../data/analytics.js';
+import { FILTER_FIELDS, VALUE_LEGENDS, filterOptions, filterPostings, fold } from '../data/analytics.js';
 import { locate } from '../data/geography.js';
 import { el, qs } from './dom.js';
 
 // Filters whose values follow a reading rule worth stating next to them.
-const FILTER_HELP = new Set(['years_bucket', 'salary_band', 'employment_type_jp', 'work_style', 'transfer_risk', 'seniority_clean', 'work_model']);
+const FILTER_HELP = new Set(['years_bucket', 'salary_band', 'employment_type_jp', 'work_style', 'seniority_clean', 'work_model']);
 
 export function buildFilterControls({ state, t, translateCat, getSubject, onFilterChange, onOpenDialog }) {
   const root = qs('#filter-controls');
@@ -85,15 +85,17 @@ export function buildFilterControls({ state, t, translateCat, getSubject, onFilt
       el('legend', { class: 'visually-hidden', text: t(key) }),
     ]);
 
+    const legends = VALUE_LEGENDS[key];
     options.forEach((value, idx) => {
       const isChecked = selected.some((s) => fold(s) === fold(value));
+      const legendKey = legends && Object.entries(legends).find(([v]) => fold(v) === fold(value))?.[1];
       addCheckbox(fieldset, `f-${key}-${idx}`, translateCat(value), isChecked, (checked) => {
         const nextSet = new Set((state.filters.categories[key] || []).filter((s) => fold(s) !== fold(value)));
         if (checked) nextSet.add(value);
         state.filters.categories[key] = [...nextSet];
         summary.textContent = t(key) + (nextSet.size ? ` (${nextSet.size})` : '');
         onFilterChange();
-      });
+      }, legendKey ? t(legendKey) : undefined);
     });
 
     if (FILTER_HELP.has(key)) details.append(summary, el('p', { class: 'muted filter-help', text: t(`help_${key}`) }), fieldset);

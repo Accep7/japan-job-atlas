@@ -2590,3 +2590,20 @@
     }
   }
 }
+
+/* One-line legends for fixed categories (transfer risk) under the area-panel chart. */
+.value-legend {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 10px;
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.value-legend dt {
+  font-weight: 600;
+  color: var(--text);
+}
+.value-legend dd {
+  margin: 0;
+}

@@ -9,6 +9,7 @@ import {
   postingMeta,
   safeLink,
   skillStats,
+  VALUE_LEGENDS,
   thresholdSkills,
   unknown,
   wardNotStatedCounts,
@@ -440,7 +441,20 @@ export function renderDetailsPanel({
       return Array.isArray(v) ? v.length > 0 : v != null && String(v).trim() !== '';
     });
     if (!hasAnyValue) continue;
-    addSection(t(key)).append(renderBars(key));
+    const section = addSection(t(key));
+    section.append(renderBars(key));
+    if (VALUE_LEGENDS[key]) {
+      section.append(
+        el(
+          'dl',
+          { class: 'value-legend' },
+          Object.entries(VALUE_LEGENDS[key]).flatMap(([value, legendKey]) => [
+            el('dt', { text: translateCat(value) }),
+            el('dd', { text: t(legendKey) }),
+          ])
+        )
+      );
+    }
   }
 
   // Top companies (hidden when the file has no company names at all).

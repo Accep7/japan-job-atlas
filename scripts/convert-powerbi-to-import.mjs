@@ -98,7 +98,8 @@ const mappings=[
  ['employment_type','employment_type_jp','Unchanged Japanese full-time employment category'],['work_style','work_style','Canonical value; missing blank'],
  ['skills_must','posting_skills: Must','Pipe list; deduplicated per posting/kind by case and width'],['skills_welcome','posting_skills: Welcome','Pipe list; same rule'],
  ['role_family','role_family','As-is'],['industry','industry','As-is'],['data_domain','data_domain_clean','Semicolons become pipes'],
- ...['company_origin','employment_source','transfer_risk','employment_type_basis','employment_source_basis'].map(k=>[k,k,'Canonical value; missing blank']),
+ ...['company_origin','employment_source','employment_type_basis','employment_source_basis'].map(k=>[k,k,'Canonical value; missing blank']),
+ ['transfer_risk','transfer_risk, transfer_evidence','Stated values only; worst-case guesses (evidence "not mentioned") become blank'],
  ['seniority','seniority_clean','Guide value (Junior/Mid/Senior/Manager+); missing blank'],['education','education','Guide value; Not stated becomes blank'],['work_model','work_model','Guide value (In-house/Client projects/Dispatch); missing blank'],
  ['focus_duty','pbi_duty','Guide keyword-duty name'],['focus_direct_duty','pbi_direct_duty','Guide keyword-duty name']
 ];
@@ -130,6 +131,8 @@ const output=kept.map(p=>{
     skills_must:[...(skillMap.get(p.key)?.Must.values()||[])].join('|'),skills_welcome:[...(skillMap.get(p.key)?.Welcome.values()||[])].join('|'),
     role_family:p.role_family,industry:p.industry,data_domain:p.data_domain_clean.split(';').map(clean).filter(Boolean).join('|'),focus_duty:p.pbi_duty,focus_direct_duty:p.pbi_direct_duty};
   for(const k of ['company_origin','employment_source','transfer_risk','employment_type_basis','employment_source_basis'])r[k]=clean(p[k]);
+  // Transfer risk: stated values only. The survey filled silence with a worst-case guess from the location basis; those rows become blank (Not stated).
+  if(/^(?:not mentioned|not stated)?$/i.test(clean(p.transfer_evidence)))r.transfer_risk='';
   r.seniority=clean(p.seniority_clean);r.education=clean(p.education);r.work_model=clean(p.work_model);
   for(const [k,ok] of [['seniority',['Junior','Mid','Senior','Manager+']],['education',['High school','Associate / vocational','Bachelor','Master','Doctorate','None required']],['work_model',['In-house','Client projects','Dispatch']]])assert(r[k]===''||ok.includes(r[k]),`Unexpected ${k} value: ${r[k]}`);
   return r;

@@ -261,9 +261,9 @@ export const CHOICES = {
   },
   basis: { Stated: ['明記'], Inferred: ['推定'], 'Assumed worst': ['最悪想定'] },
   transfer_risk: {
-    No: ['転勤なし', 'なし'],
-    Possible: ['転勤あり', '転勤の可能性あり', 'あり'],
-    'High-risk': ['High risk', '全国転勤', '転勤必須'],
+    No: ['転勤なし', '転勤無', '転勤無し', 'なし', 'No transfers', 'No relocation'],
+    Possible: ['転勤あり', '転勤の可能性あり', '勤務地変更の可能性あり', 'あり', 'Transfers possible', 'Possible transfer'],
+    'High-risk': ['High risk', '全国転勤', '転勤必須', '定期的な異動', 'Transfer required', 'Relocation required'],
   },
   seniority: { Junior: ['ジュニア', '若手'], Mid: ['ミドル', '中堅'], Senior: ['シニア'], 'Manager+': ['Manager', '管理職', '管理職以上'] },
   education: {
@@ -315,7 +315,7 @@ function salaryBasis(text, parsed, hasValue) {
 }
 
 // "Not stated" placeholders (IMPORT-GUIDE section 1).
-const PLACEHOLDER = /^(?:-|—|–|n\/?a|none|unknown|undisclosed|negotiable|not stated|非公開|不明|応相談)$/i;
+const PLACEHOLDER = /^(?:-|—|–|n\/?a|none|unknown|undisclosed|negotiable|not stated|not mentioned|非公開|不明|応相談|記載なし)$/i;
 
 // Columns the importer reads. Anything else is ignored and listed in the import report.
 const KNOWN_COLUMNS = new Set(

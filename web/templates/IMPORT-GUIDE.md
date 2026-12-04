@@ -11,7 +11,7 @@ Load your own job postings and the atlas rebuilds the map, filters and charts fr
 - **Unknown columns** are ignored, and the upload report lists them.
 - **One row = one job posting.**
 - **List cells** (skills, data domain) separate items with a pipe `|`. Example: `Power BI | SQL | Excel, advanced`. Commas inside an item are fine.
-- **Placeholders mean "not stated".** These are read as not stated: `-`, `n/a`, `none`, `unknown`, `undisclosed`, `negotiable`, `非公開`, `不明`, `応相談`, `—`.
+- **Placeholders mean "not stated".** These are read as not stated: `-`, `n/a`, `none`, `unknown`, `undisclosed`, `negotiable`, `not stated`, `not mentioned`, `非公開`, `不明`, `応相談`, `記載なし`, `—`.
 - **Hidden employer names count as anonymous:** `非公開`, `Confidential`, `事業所の意向により公開していません`.
 - **Full-width characters** (`Ｅｘｃｅｌ`, `２年以上`, `Ｎ２`) are converted to normal width before anything is read. So `Ｅｘｃｅｌ` and `Excel` are the same value.
 - **Template:** download `import_template.csv` from the Column guide tab for a ready-made header row.
@@ -117,7 +117,7 @@ Whatever values you use become the filter options and chart bars. The 12 most co
 |---|---|---|
 | `company_origin` | `Japanese` (日系), `Foreign-affiliated` (外資系) | **Company origin** filter and chart |
 | `employment_source` | `Direct (company)` (直接雇用), `Haken / agency` (派遣・紹介会社) | **Employment source** filter and chart |
-| `transfer_risk` | Risk of relocation (転勤):<br>• `No` = the posting says 転勤なし.<br>• `Possible` = transfer is possible (転勤あり, 転勤の可能性あり).<br>• `High-risk` = relocation is expected or required, often nationwide or overseas (全国転勤, 転勤必須, 定期的な異動).<br>Blank = not stated. A missing statement is **not** "No". | **Transfer risk** filter and chart |
+| `transfer_risk` | Risk of relocation (転勤), from the posting text only:<br>• `No` = the posting says no transfers (転勤なし, 転勤無), or the job is fully remote.<br>• `Possible` = transfers are mentioned as possible (転勤あり, 転勤の可能性あり, 勤務地変更の可能性あり), or several work sites are listed.<br>• `High-risk` = relocation is expected or required, often nationwide or overseas (全国転勤, 転勤必須, 定期的な異動).<br>Blank = not stated: the posting does not mention transfers. A missing statement is **not** "No", and an unknown or assumed workplace is not a reason for "High-risk". The filter always lists all four options, each with a one-line legend. | **Transfer risk** filter and chart |
 | `employment_type_basis`, `employment_source_basis` | `Stated`, `Inferred`, `Assumed worst` | **Include assumed-worst employment** switch; hidden unless at least one of these is present |
 | `seniority` | `Junior`, `Mid`, `Senior`, `Manager+` (ジュニア or 若手, ミドル or 中堅, シニア, 管理職): the level the posting hires for, judged from its title or required experience | **Seniority** filter and chart |
 | `education` | Minimum required education: `High school` (高卒), `Associate / vocational` (短大・専門卒), `Bachelor` (大卒), `Master` (修士), `Doctorate` (博士), `None required` (学歴不問). Blank = not stated. | Education chart |
@@ -277,7 +277,7 @@ location_assumed only if location is blank or vague (e.g. 全国): an office or 
 seniority        Junior / Mid / Senior / Manager+, judged from the title or required experience; blank if unclear
 education        minimum required education: High school / Associate / vocational / Bachelor / Master / Doctorate / None required; blank if not stated
 work_model       In-house / Client projects / Dispatch: the work is for the employer itself, for its clients, or on-site at a client (dispatch / SES); blank if unclear
-transfer_risk    No = 転勤なし stated; Possible = transfer possible (転勤あり); High-risk = relocation expected or required (全国転勤, 転勤必須); blank if not stated
+transfer_risk    from the posting text only. No = says no transfers (転勤なし, 転勤無) or the job is fully remote; Possible = transfers mentioned as possible (転勤あり, 転勤の可能性あり, 勤務地変更の可能性あり) or several work sites listed; High-risk = relocation expected or required (全国転勤, 転勤必須, 定期的な異動); blank if transfers are not mentioned. Never infer it from a missing or assumed location.
 {{#KEYWORD}}
 focus_duty        Core / Listed duty / Requirement only / Nice-to-have only: how central "{{SUBJECT}}" is
 focus_direct_duty Yes if working with "{{SUBJECT}}" is an actual duty, else No

@@ -50,7 +50,7 @@ location_assumed only if location is blank or vague (e.g. 全国): an office or 
 seniority        Junior / Mid / Senior / Manager+, judged from the title or required experience; blank if unclear
 education        minimum required education: High school / Associate / vocational / Bachelor / Master / Doctorate / None required; blank if not stated
 work_model       In-house / Client projects / Dispatch: the work is for the employer itself, for its clients, or on-site at a client (dispatch / SES); blank if unclear
-transfer_risk    No = 転勤なし stated; Possible = transfer possible (転勤あり); High-risk = relocation expected or required (全国転勤, 転勤必須); blank if not stated
+transfer_risk    from the posting text only. No = says no transfers (転勤なし, 転勤無) or the job is fully remote; Possible = transfers mentioned as possible (転勤あり, 転勤の可能性あり, 勤務地変更の可能性あり) or several work sites listed; High-risk = relocation expected or required (全国転勤, 転勤必須, 定期的な異動); blank if transfers are not mentioned. Never infer it from a missing or assumed location.
 {{#KEYWORD}}
 focus_duty        Core / Listed duty / Requirement only / Nice-to-have only: how central "{{SUBJECT}}" is
 focus_direct_duty Yes if working with "{{SUBJECT}}" is an actual duty, else No

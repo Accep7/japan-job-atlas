@@ -340,6 +340,33 @@ test('seniority, education and work model: tighter education wording, JA aliases
   assert.equal(translateCategory('Junior', 'ja'), 'ジュニア');
 });
 
+test('transfer risk: stated values only, Not stated always listed, a legend for every option', async () => {
+  const { filterOptions, VALUE_LEGENDS, MISSING } = await import('../web/src/data/analytics.js');
+  const { PROMPT_TEMPLATE } = await import('../web/src/data/agent-prompt.js');
+  const csv = [
+    'title,location,transfer_risk',
+    'A,Tokyo,転勤無',
+    'B,Osaka,勤務地変更の可能性あり',
+    'C,Kyoto,定期的な異動',
+    'D,Nagoya,記載なし',
+    'E,Sendai,not mentioned',
+    'F,Fukuoka,',
+  ].join('\n');
+  const { postings, errors } = importSingleCsv(csv, geography, Papa);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(postings.map((p) => p.transfer_risk), ['No', 'Possible', 'High-risk', null, null, null]);
+
+  // Every option is listed, Not stated last, even when a dataset has none of some values.
+  assert.deepEqual(filterOptions(postings.slice(0, 1), 'transfer_risk'), ['No', 'Possible', 'High-risk', MISSING]);
+  assert.deepEqual(filterOptions(postings.slice(3), 'transfer_risk'), [], 'hidden when nothing is stated');
+  for (const lang of ['en', 'ja', 'ru']) {
+    const dict = lang === 'ru' ? (await import('../web/src/i18n-ru.js')).RU_UI : ui[lang];
+    for (const key of Object.values(VALUE_LEGENDS.transfer_risk)) assert.ok(dict[key], `${lang} ${key}`);
+  }
+  assert.match(PROMPT_TEMPLATE, /transfer_risk +from the posting text only/);
+  assert.match(PROMPT_TEMPLATE, /Never infer it from a missing or assumed location/);
+});
+
 test('every interface language has the same keys and placeholders (EN / JA / RU)', async () => {
   const { LANGUAGE_CODES, localName, cyrillic } = await import('../web/src/i18n.js');
   const { GUIDE } = await import('../web/src/ui/import-guide.js');

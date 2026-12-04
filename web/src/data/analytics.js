@@ -18,6 +18,17 @@ export const ORDINAL_SCALES = {
   transfer_risk: ['No', 'Possible', 'High-risk'],
 };
 
+// Fixed categories whose every option (Not stated included) is always listed, each with a
+// one-line legend saying how a posting gets that value. Legend values are interface keys.
+export const VALUE_LEGENDS = {
+  transfer_risk: {
+    No: 'legendTransferNo',
+    Possible: 'legendTransferPossible',
+    'High-risk': 'legendTransferHigh',
+    [MISSING]: 'legendTransferNotStated',
+  },
+};
+
 export const FILTER_FIELDS = [
   'role_family',
   'industry',
@@ -121,7 +132,8 @@ export function salaryBandOrder(a, b) {
 export function filterOptions(rows, key, selected = [], label = (v) => v, locale = 'en') {
   const atoms = rows.flatMap((row) => categoryValues(row[key]));
   if (!atoms.some((v) => fold(v) !== fold(MISSING))) return [];
-  return uniqueCategories([...atoms, ...selected.map(normalizeCategory)]).sort((a, b) =>
+  const fixed = VALUE_LEGENDS[key] ? Object.keys(VALUE_LEGENDS[key]) : [];
+  return uniqueCategories([...fixed, ...atoms, ...selected.map(normalizeCategory)]).sort((a, b) =>
     categoryOrder(key, a, b, label, locale)
   );
 }
