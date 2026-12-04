@@ -1,16 +1,19 @@
 // Builds the "copy prompt for my AI agent" text (IMPORT-GUIDE.md section 10). Pure and testable.
 // The template stays in English: agents read it, and the CSV column names are English.
 
-export const PROMPT_TEMPLATE = `You are preparing a dataset of Japanese job postings for the Japan Job Atlas map. I will load your CSV into the atlas in my browser.
+export const PROMPT_TEMPLATE = `You are preparing a dataset of job postings in Japan for a map-based visualization tool that charts job openings by area, salary, skills and requirements. I will load your CSV into that tool in my browser.
 
 PURPOSE: {{PURPOSE}}
 {{#PRIVATE}}This is for my private analysis only; I will not republish individual postings. Use only public pages that robots.txt and the site's terms allow a normal visitor to read.{{/PRIVATE}}
 {{#PUBLIC}}I intend to publish or share results based on this data. Before using a site, read its terms of use and use it only if they allow reuse or republication of its job information. Skip sites that restrict reuse, even if the pages are readable, and tell me. For each site you use, report its reuse conditions (attribution, update or removal duties, required disclosures) with a link.{{/PUBLIC}}
 
 TASK
-Collect full-time job postings in Japan for this {{SUBJECT_TYPE}}: "{{SUBJECT}}".
-{{#KEYWORD}}- Include postings that mention "{{SUBJECT}}" anywhere in the title or description.{{/KEYWORD}}
-{{#OCCUPATION}}- Include postings whose main duties are "{{SUBJECT}}" work. Use the site's own occupation category for it if there is one, otherwise search for it in job titles. Read the duties: exclude jobs that only mention it, support-only or administrative roles around it, and jobs where it is only a possible future assignment.{{/OCCUPATION}}
+{{#OCCUPATION}}Collect full-time job postings in Japan for this job role: "{{SUBJECT}}".
+- Include postings whose main duties are "{{SUBJECT}}" work or an equivalent role. Search for it under its English and Japanese job titles and common synonyms (e.g. for "Data analyst": データアナリスト, 分析担当, BI analyst), and use the site's own job category where there is one.
+- Judge by the duties, not the title: exclude jobs that only mention it, support-only or administrative roles around it, and jobs where it is only a possible future assignment.{{/OCCUPATION}}
+{{#KEYWORD}}Collect full-time job postings in Japan that mention any of these keywords: {{KEYWORD_LIST}}.
+- Include postings that mention at least one of them anywhere in the title or description, in any role.
+- Also match the common Japanese and English spellings of each keyword (e.g. パワーBI for Power BI, エクセル for Excel).{{/KEYWORD}}
 - Sites: {{SITES}}. Split: {{SITE_SPLIT}}. If a site is unavailable or excluded, fill its share from the other allowed sites. Never exceed {{MAX_POSTINGS}} in total.
 - Published: {{PERIOD}}. Work location: {{AREA}}.
 - Take postings in each site's default order of its main search results. Skip ads, sponsored cards and "recommended" blocks; do not re-sort; do not cherry-pick. Note the search settings and the date you searched.
@@ -23,7 +26,7 @@ RULES
   - if you only find out on the posting page, drop it.
   They must not appear in the CSV and do not count toward the {{MAX_POSTINGS}} limit.
 - One row per posting. Remove duplicates: same link, or same employer and exactly the same title (use a visible corporate number, 法人番号, to recognize the same employer under branch names). Keep the first.
-- Copy factual fields as written in the posting (Japanese is fine); the atlas converts them. Never invent data: if the posting does not say it, leave the cell blank.
+- Copy factual fields as written in the posting (Japanese is fine); the tool converts them. Never invent data: if the posting does not say it, leave the cell blank.
 {{#FULL}}- Judgment columns follow the definitions below; if the evidence is not on the posting, leave them blank.{{/FULL}}
 - Leave out recruiters' or contact persons' names, emails and phone numbers. Company names and business work addresses are fine.
 - If you cannot reach {{MAX_POSTINGS}}, stop and report the real number. Never pad.
@@ -43,6 +46,9 @@ employment_type  as written, e.g. 正社員 / 契約社員 / 派遣
 work_style       only explicit remote / hybrid / telework / on-site wording, copied as written; blank if not stated (do not infer on-site from an address)
 skills_must      required skills or licenses, short names separated by " | ". Use ONE spelling per skill across all rows (e.g. always "Excel", never also エクセル). Keep important levels (普通自動車免許（AT限定可）). Not experience, not duties, not 不問.
 skills_welcome   nice-to-have skills, same format
+{{#KEYWORD}}
+matched_keywords which of the keywords above the posting mentions, separated by " | " and spelled exactly as listed (e.g. {{KEYWORD_EXAMPLE}})
+{{/KEYWORD}}
 {{#FULL}}
 role_family      after collecting everything, define 5–12 groups of similar roles within this survey and label every row consistently
 industry         employer's industry (or the client's, if an agency names it) in 10–20 broad groups of your own, used consistently
@@ -56,8 +62,8 @@ education        minimum required education: High school / Associate / vocationa
 work_model       In-house / Client projects / Dispatch: the work is for the employer itself, for its clients, or on-site at a client (dispatch / SES); blank if unclear
 transfer_risk    from the posting text only. No = says no transfers (転勤なし, 転勤無) or the job is fully remote; Possible = transfers mentioned as possible (転勤あり, 転勤の可能性あり, 勤務地変更の可能性あり) or several work sites listed; High-risk = relocation expected or required (全国転勤, 転勤必須, 定期的な異動); blank if transfers are not mentioned. Never infer it from a missing or assumed location.
 {{#KEYWORD}}
-focus_duty        Core / Listed duty / Requirement only / Nice-to-have only: how central "{{SUBJECT}}" is
-focus_direct_duty Yes if working with "{{SUBJECT}}" is an actual duty, else No
+focus_duty        Core / Listed duty / Requirement only / Nice-to-have only: how central the most central matched keyword is
+focus_direct_duty Yes if working with at least one matched keyword is an actual duty, else No
 {{/KEYWORD}}
 {{/FULL}}
 CSV rules: quote cells that contain commas, quotes or line breaks; no extra columns; no summary rows.
@@ -65,6 +71,7 @@ CSV rules: quote cells that contain commas, quotes or line breaks; no extra colu
 When done, give me the file and a short note:
 - postings per site;
 - search settings and date;
+- the search terms you used (job titles, synonyms, spellings);
 - sites skipped and why (blocked, or their terms);
 {{#PUBLIC}}- each used site's reuse conditions, with a link;
 {{/PUBLIC}}- anything you were unsure about.`;
@@ -104,13 +111,28 @@ function describePeriod(period) {
   return 'no date filter';
 }
 
+/** Comma-separated keywords (also 、，), trimmed, without duplicates. */
+export function splitKeywords(text) {
+  const seen = new Map();
+  for (const part of String(text || '').split(/[,、，]/)) {
+    const value = part.trim();
+    if (value && !seen.has(value.toLowerCase())) seen.set(value.toLowerCase(), value);
+  }
+  return [...seen.values()];
+}
+
+export const MAX_KEYWORDS = 5;
+export const MAX_PROMPT_POSTINGS = 10_000;
+
 /**
  * options: { purpose: 'private'|'public', subjectType: 'keyword'|'occupation', subject, sites: string[],
  *            split: '' (evenly) or text, period: {mode:'any'|'days'|'since', days, since}, area: '' (all of Japan)
  *            or text, maxPostings, depth: 'basic'|'full' }
  */
 export function buildAgentPrompt(options) {
-  const subject = String(options.subject || '').trim();
+  const isKeyword = options.subjectType === 'keyword';
+  const keywords = isKeyword ? splitKeywords(options.subject) : [];
+  const subject = isKeyword ? keywords.join(', ') : String(options.subject || '').trim();
   const flags = {
     PRIVATE: options.purpose === 'private',
     PUBLIC: options.purpose === 'public',
@@ -120,9 +142,10 @@ export function buildAgentPrompt(options) {
   };
   const values = {
     PURPOSE: options.purpose === 'public' ? 'Publication' : 'Private analysis',
-    SUBJECT_TYPE: options.subjectType === 'keyword' ? 'keyword' : 'occupation',
     SUBJECT: subject,
-    FILE_SUBJECT: subject.replace(/[\\/:*?"<>|\s]+/g, '-') || 'survey',
+    KEYWORD_LIST: keywords.map((k) => `"${k}"`).join(', '),
+    KEYWORD_EXAMPLE: keywords.slice(0, 2).join(' | '),
+    FILE_SUBJECT: subject.replace(/[\\/:*?"<>|,\s]+/g, '-').replace(/-+/g, '-') || 'survey',
     SITES: options.sites.join(', '),
     SITE_SPLIT: String(options.split || '').trim() || 'evenly',
     PERIOD: describePeriod(options.period),
@@ -132,11 +155,22 @@ export function buildAgentPrompt(options) {
   return fillTemplate(PROMPT_TEMPLATE, flags, values);
 }
 
-/** What still blocks copying, as keys for the UI: purpose, subject, sites. */
+/** Is the upper limit a whole number from 1 to MAX_PROMPT_POSTINGS? */
+export function validMaxPostings(value) {
+  const text = String(value ?? '').trim();
+  return /^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= MAX_PROMPT_POSTINGS;
+}
+
+/**
+ * What still blocks the prompt, as keys for the UI: purpose, subject, keywords (more than
+ * MAX_KEYWORDS), sites, max.
+ */
 export function missingPromptFields(options) {
   const missing = [];
   if (options.purpose !== 'private' && options.purpose !== 'public') missing.push('purpose');
   if (!String(options.subject || '').trim()) missing.push('subject');
+  else if (options.subjectType === 'keyword' && splitKeywords(options.subject).length > MAX_KEYWORDS) missing.push('keywords');
   if (!options.sites.length) missing.push('sites');
+  if (!validMaxPostings(options.maxPostings)) missing.push('max');
   return missing;
 }

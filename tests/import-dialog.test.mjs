@@ -22,8 +22,10 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
   assert.ok(!/\n\n\n/.test(privateBasic), 'removed blocks leave no blank runs');
   assert.match(privateBasic, /PURPOSE: Private analysis\nThis is for my private analysis only/);
   assert.doesNotMatch(privateBasic, /I intend to publish/);
-  assert.match(privateBasic, /this keyword: "Power BI"/);
-  assert.match(privateBasic, /mention "Power BI" anywhere/);
+  assert.match(privateBasic, /mention any of these keywords: "Power BI"\./);
+  assert.match(privateBasic, /at least one of them anywhere in the title or description/);
+  assert.match(privateBasic, /\nmatched_keywords which of the keywords/, 'keyword surveys record the matches even at basic depth');
+  assert.doesNotMatch(privateBasic, /Japan Job Atlas|atlas/i, 'the prompt describes the tool instead of naming it');
   assert.doesNotMatch(privateBasic, /main duties are/);
   assert.doesNotMatch(privateBasic, /role_family/);
   assert.match(privateBasic, /Sites: Indeed, doda\. Split: evenly\./);
@@ -43,7 +45,10 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
     depth: 'full',
   });
   assert.match(publicFull, /PURPOSE: Publication\nI intend to publish/);
-  assert.match(publicFull, /main duties are "Truck driver" work/);
+  assert.match(publicFull, /job role: "Truck driver"/);
+  assert.match(publicFull, /main duties are "Truck driver" work or an equivalent role/);
+  assert.match(publicFull, /English and Japanese job titles and common synonyms/);
+  assert.doesNotMatch(publicFull, /matched_keywords/);
   assert.match(publicFull, /\nrole_family {6}after collecting/);
   assert.doesNotMatch(publicFull, /focus_duty/, 'keyword-only columns are left out of occupation surveys');
   assert.match(publicFull, /Split: Indeed 100, doda 50\./);
@@ -53,6 +58,13 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
 
   const keywordFull = buildAgentPrompt({ ...base, depth: 'full', period: { mode: 'since', since: '2026-11-01' } });
   assert.match(keywordFull, /\nfocus_duty {8}Core/);
+  assert.match(keywordFull, /most central matched keyword/);
+
+  // Several keywords: listed once each, in the file name and the matched_keywords example.
+  const multi = buildAgentPrompt({ ...base, subject: 'Power BI, Tableau、 power bi' });
+  assert.match(multi, /keywords: "Power BI", "Tableau"\./);
+  assert.match(multi, /jobs-Power-BI-Tableau\.csv/);
+  assert.match(multi, /\(e\.g\. Power BI \| Tableau\)/);
   assert.match(keywordFull, /Published: since 2026-11-01\./);
 });
 
@@ -64,7 +76,14 @@ test('agent prompt: template blocks nest, and copying needs purpose, subject and
   // Part-time and freelance postings are skipped by the agent, never collected.
   assert.match(PROMPT_TEMPLATE, /Skip part-time .* entirely/);
   assert.match(PROMPT_TEMPLATE, /must not appear in the CSV and do not count toward the {{MAX_POSTINGS}} limit/);
-  assert.deepEqual(missingPromptFields({ purpose: null, subject: ' ', sites: [] }), ['purpose', 'subject', 'sites']);
+  assert.deepEqual(missingPromptFields({ purpose: null, subject: ' ', sites: [], maxPostings: '' }), ['purpose', 'subject', 'sites', 'max']);
+  // The upper limit is a whole number from 1 to 10,000; more than five keywords block the prompt.
+  for (const bad of ['', '0', '1.5', '1,000', '-3', '10001', 'abc']) {
+    assert.deepEqual(missingPromptFields({ ...base, maxPostings: bad }), ['max'], bad);
+  }
+  assert.deepEqual(missingPromptFields({ ...base, maxPostings: '10000' }), []);
+  assert.deepEqual(missingPromptFields({ ...base, subject: 'a, b, c, d, e, f' }), ['keywords']);
+  assert.deepEqual(missingPromptFields({ ...base, subjectType: 'occupation', subject: 'a, b, c, d, e, f' }), []);
   assert.deepEqual(missingPromptFields(base), []);
 });
 

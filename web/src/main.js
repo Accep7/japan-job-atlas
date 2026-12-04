@@ -4,6 +4,7 @@
 import { APP_NAME, DEFAULT_SUBJECT, POSTINGS_PAGE_SIZE } from './config.js';
 import { filterPostings, groupCounts, sourceStats } from './data/analytics.js';
 import { createGeography, quickAreaNames } from './data/geography.js';
+import { MAX_KEYWORDS, splitKeywords } from './data/agent-prompt.js';
 import { importSingleCsv } from './data/importer.js';
 import { clearMappings, clearUpload, loadMappings, loadUpload, saveMappings, saveUpload } from './data/upload-store.js';
 import { csvToMappings, mappingIndex, mappingKey, mappingsToCsv, mergeMappings, placeLabel } from './data/value-review.js';
@@ -15,7 +16,7 @@ import { renderDetailsPanel } from './ui/details.js';
 import { createAgentPromptForm } from './ui/agent-prompt-form.js';
 import { buildAboutDialog, syncUploadFileNames, wireDialogLightDismiss, wireUploadTabs } from './ui/dialogs.js';
 import { el, qs, qsa } from './ui/dom.js';
-import { buildFilterControls, updateFilterSummary } from './ui/filters.js';
+import { buildFilterControls, hasDirectDuty, updateFilterSummary } from './ui/filters.js';
 import { renderImportGuide } from './ui/import-guide.js';
 import { openReviewDialog } from './ui/review-dialog.js';
 
@@ -444,7 +445,7 @@ const map = createMapController({
 });
 
 function update() {
-  if (getSubject().type === 'occupation') state.filters.direct = false;
+  if (!hasDirectDuty(state.postings)) state.filters.direct = false;
   state.filtered = filterPostings(state.postings, state.filters, state.geography);
   state.unplaced = filterPostings(state.postings, state.filters, state.geography, { placed: false });
   updateFilterSummary({ state, t });
@@ -454,23 +455,41 @@ function update() {
   else if (state.selection) renderDetails();
 }
 
-function syncSubjectForm() {
-  const type = qs('#subject-type [aria-pressed="true"]')?.dataset.type || 'occupation';
-  const example =
-    type === 'keyword'
-      ? getSubject().type === 'keyword'
-        ? getSubjectLabel()
-        : DEFAULT_SUBJECT.label[state.lang]
-      : t('occupationExample');
-  qs('#subject-label').placeholder = t('subjectExample', { example });
-  qs('#subject-type').setAttribute('aria-label', t('subjectQuestion'));
+function subjectFormType() {
+  return qs('#subject-type [aria-pressed="true"]')?.dataset.type || 'occupation';
 }
 
-function getUploadSubject() {
-  const type = qs('#subject-type [aria-pressed="true"]')?.dataset.type || 'occupation';
+function syncSubjectForm() {
+  const type = subjectFormType();
+  const labelEl = qs('#subject-label-text');
+  labelEl.replaceChildren(
+    t(type === 'keyword' ? 'subjectLabelKeyword' : 'subjectLabelOccupation'),
+    el('span', { class: 'required-mark', 'aria-hidden': 'true', text: ' *' })
+  );
+  qs('#subject-label').placeholder = t(type === 'keyword' ? 'subjectPlaceholderKeyword' : 'subjectPlaceholderOccupation');
+  qs('#subject-type').setAttribute('aria-label', t('subjectQuestion'));
+  qs('#subject-error').textContent =
+    type === 'keyword' && splitKeywords(qs('#subject-label').value).length > MAX_KEYWORDS
+      ? t('keywordsTooMany', { n: MAX_KEYWORDS })
+      : '';
+}
+
+// A job role is one name: no commas or periods (keywords are the comma-separated list).
+function cleanSubjectInput() {
+  const input = qs('#subject-label');
+  if (subjectFormType() !== 'occupation') return;
+  const cleaned = input.value.replace(/[,.、。，．]/g, '');
+  if (cleaned !== input.value) input.value = cleaned;
+}
+
+// The survey subject and optional map title for an upload. With no subject set (the file
+// was loaded without the Agent prompt tab), the file name stands in.
+function getUploadSubject(fileName = '') {
+  const type = subjectFormType();
   const raw = qs('#subject-label').value.trim();
-  const label = raw || (type === 'occupation' ? t('occupationExample') : getSubjectLabel());
-  return { type, label: { en: label, ja: label, ru: label } };
+  const label = raw || fileName.replace(/\.[^.]+$/, '') || DEFAULT_SUBJECT.label[state.lang];
+  const title = qs('#subject-title').value.trim();
+  return { type, label: { en: label, ja: label, ru: label }, ...(title ? { title } : {}) };
 }
 
 function syncStaticText() {
@@ -526,7 +545,7 @@ function syncStaticText() {
   qs('.map-zoom').setAttribute('aria-label', t('mapZoomAria'));
 
   const titleTemplate = state.localSource
-    ? t('uploadTitle')
+    ? getSubject().title || t('uploadTitle')
     : (state.meta?.title?.[state.lang] || state.meta?.title?.en || t('postings')).replaceAll(
         '{subject}',
         getSubjectLabel()
@@ -751,7 +770,7 @@ async function handleImport(file) {
   qs('#upload-errors').replaceChildren();
   qs('#upload-status').textContent = '';
 
-  const upload = { text: await file.text(), name: file.name, subject: getUploadSubject(), savedAt: new Date().toISOString() };
+  const upload = { text: await file.text(), name: file.name, subject: getUploadSubject(file.name), savedAt: new Date().toISOString() };
   const { geography, result } = await importUpload(upload);
 
   if (result.errors.length) {
@@ -806,6 +825,7 @@ function setSubjectForm(subject) {
     btn.setAttribute('aria-pressed', String(btn.dataset.type === subject.type));
   }
   qs('#subject-label').value = subject.label?.[state.lang] || subject.label?.en || '';
+  qs('#subject-title').value = subject.title || '';
   syncSubjectForm();
 }
 
@@ -972,11 +992,16 @@ function wireEvents() {
       for (const other of qsa('#subject-type button')) {
         other.setAttribute('aria-pressed', String(other === btn));
       }
+      cleanSubjectInput();
       syncSubjectForm();
       promptForm?.refresh();
     });
   }
-  qs('#subject-label').addEventListener('input', () => promptForm?.refresh());
+  qs('#subject-label').addEventListener('input', () => {
+    cleanSubjectInput();
+    syncSubjectForm();
+    promptForm?.refresh();
+  });
 
   for (const input of qsa('.file-input')) {
     input.addEventListener('change', () => syncUploadFileNames(t));
@@ -1087,7 +1112,7 @@ function wireEvents() {
 async function init() {
   selectUploadTab = wireUploadTabs();
   promptForm = createAgentPromptForm(qs('#prompt-form'), () => ({
-    type: qs('#subject-type [aria-pressed="true"]')?.dataset.type || 'occupation',
+    type: subjectFormType(),
     label: qs('#subject-label').value.trim(),
   }));
   wireEvents();

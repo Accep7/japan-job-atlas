@@ -128,8 +128,11 @@ Whatever values you use become the filter options and chart bars. The 12 most co
 
 | Column | Allowed values | Powers |
 |---|---|---|
-| `focus_duty` | `Core`, `Listed duty`, `Requirement only`, `Nice-to-have only`: how central the keyword is to the job | Keyword-duty chart |
-| `focus_direct_duty` | `Yes`, `No`: is working with the keyword an actual duty of the job? | **Direct <keyword> duty only** switch |
+| `matched_keywords` | Which of your keywords the posting mentions, separated by `|` and spelled as you listed them: `Power BI | Tableau` | **Matched keyword** filter and chart |
+| `focus_duty` | `Core`, `Listed duty`, `Requirement only`, `Nice-to-have only`: how central the most central matched keyword is to the job | Keyword-duty chart |
+| `focus_direct_duty` | `Yes`, `No`: is working with at least one matched keyword an actual duty of the job? | **Direct <keyword> duty only** switch |
+
+These charts and the switch appear whenever the file has the column, whatever survey type it came from.
 
 Occupation surveys ignore these two columns.
 
@@ -215,29 +218,35 @@ These become the prompt's placeholders.
 | Placeholder | Field | Default |
 |---|---|---|
 | `{{PURPOSE}}` | Private analysis / Publication (10.1) | none, required |
-| `{{SUBJECT_TYPE}}` / `{{SUBJECT}}` | Taken from the keyword / occupation choice | none, required |
-| `{{SITES}}` | Job sites to search: chips for common sites, plus free text | none, at least one |
+| `{{SUBJECT}}` | **Job role:** one role, no commas or periods; the agent also searches its English and Japanese titles and synonyms. **Keywords:** up to 5, comma-separated; the agent includes postings that mention any of them and records which in `matched_keywords`. | none, required |
+| (not in the prompt) | **Map title**, optional: the heading once the returned file is loaded. Blank: the job role or keywords. | blank |
+| `{{SITES}}` | Job sites to search: chips for common sites, plus free text | none, required (at least one) |
 | `{{SITE_SPLIT}}` | How to divide the limit between sites: evenly, or a number per site | evenly |
 | `{{PERIOD}}` | No date filter, the last N days, or since a date | no date filter |
 | `{{AREA}}` | All of Japan, or selected prefectures | All of Japan |
-| `{{MAX_POSTINGS}}` | Upper limit on postings | 300 |
+| `{{MAX_POSTINGS}}` | Upper limit on postings: a whole number from 1 to 10,000 | 300, required |
 | `{{DEPTH}}` | **Basic:** sections 2–5. **Full:** also judgment columns, which takes the agent more reading. | Basic |
+
+Required fields are marked with *. The prompt and the copy button appear only once all of them are filled.
 
 ### 10.3 Prompt template
 
 The filled-in text is what gets copied.
 
 ```text
-You are preparing a dataset of Japanese job postings for the Japan Job Atlas map. I will load your CSV into the atlas in my browser.
+You are preparing a dataset of job postings in Japan for a map-based visualization tool that charts job openings by area, salary, skills and requirements. I will load your CSV into that tool in my browser.
 
 PURPOSE: {{PURPOSE}}
 {{#PRIVATE}}This is for my private analysis only; I will not republish individual postings. Use only public pages that robots.txt and the site's terms allow a normal visitor to read.{{/PRIVATE}}
 {{#PUBLIC}}I intend to publish or share results based on this data. Before using a site, read its terms of use and use it only if they allow reuse or republication of its job information. Skip sites that restrict reuse, even if the pages are readable, and tell me. For each site you use, report its reuse conditions (attribution, update or removal duties, required disclosures) with a link.{{/PUBLIC}}
 
 TASK
-Collect full-time job postings in Japan for this {{SUBJECT_TYPE}}: "{{SUBJECT}}".
-{{#KEYWORD}}- Include postings that mention "{{SUBJECT}}" anywhere in the title or description.{{/KEYWORD}}
-{{#OCCUPATION}}- Include postings whose main duties are "{{SUBJECT}}" work. Use the site's own occupation category for it if there is one, otherwise search for it in job titles. Read the duties: exclude jobs that only mention it, support-only or administrative roles around it, and jobs where it is only a possible future assignment.{{/OCCUPATION}}
+{{#OCCUPATION}}Collect full-time job postings in Japan for this job role: "{{SUBJECT}}".
+- Include postings whose main duties are "{{SUBJECT}}" work or an equivalent role. Search for it under its English and Japanese job titles and common synonyms (e.g. for "Data analyst": データアナリスト, 分析担当, BI analyst), and use the site's own job category where there is one.
+- Judge by the duties, not the title: exclude jobs that only mention it, support-only or administrative roles around it, and jobs where it is only a possible future assignment.{{/OCCUPATION}}
+{{#KEYWORD}}Collect full-time job postings in Japan that mention any of these keywords: {{KEYWORD_LIST}}.
+- Include postings that mention at least one of them anywhere in the title or description, in any role.
+- Also match the common Japanese and English spellings of each keyword (e.g. パワーBI for Power BI, エクセル for Excel).{{/KEYWORD}}
 - Sites: {{SITES}}. Split: {{SITE_SPLIT}}. If a site is unavailable or excluded, fill its share from the other allowed sites. Never exceed {{MAX_POSTINGS}} in total.
 - Published: {{PERIOD}}. Work location: {{AREA}}.
 - Take postings in each site's default order of its main search results. Skip ads, sponsored cards and "recommended" blocks; do not re-sort; do not cherry-pick. Note the search settings and the date you searched.
@@ -250,12 +259,12 @@ RULES
   - if you only find out on the posting page, drop it.
   They must not appear in the CSV and do not count toward the {{MAX_POSTINGS}} limit.
 - One row per posting. Remove duplicates: same link, or same employer and exactly the same title (use a visible corporate number, 法人番号, to recognize the same employer under branch names). Keep the first.
-- Copy factual fields as written in the posting (Japanese is fine); the atlas converts them. Never invent data: if the posting does not say it, leave the cell blank.
+- Copy factual fields as written in the posting (Japanese is fine); the tool converts them. Never invent data: if the posting does not say it, leave the cell blank.
 {{#FULL}}- Judgment columns follow the definitions below; if the evidence is not on the posting, leave them blank.{{/FULL}}
 - Leave out recruiters' or contact persons' names, emails and phone numbers. Company names and business work addresses are fine.
 - If you cannot reach {{MAX_POSTINGS}}, stop and report the real number. Never pad.
 
-OUTPUT: one UTF-8 CSV named jobs-{{SUBJECT}}.csv, header row first, with exactly these columns (always include every column, even if all its cells are blank):
+OUTPUT: one UTF-8 CSV named jobs-{{FILE_SUBJECT}}.csv, header row first, with exactly these columns (always include every column, even if all its cells are blank):
 title            job title as posted (must not be blank)
 location         work location as stated (prefecture/city/ward/address); include the prefecture name if the posting shows it. If several, put all in this cell, main one first. Blank if not stated.
 id               the site's job ID if visible
@@ -270,6 +279,9 @@ employment_type  as written, e.g. 正社員 / 契約社員 / 派遣
 work_style       only explicit remote / hybrid / telework / on-site wording, copied as written; blank if not stated (do not infer on-site from an address)
 skills_must      required skills or licenses, short names separated by " | ". Use ONE spelling per skill across all rows (e.g. always "Excel", never also エクセル). Keep important levels (普通自動車免許（AT限定可）). Not experience, not duties, not 不問.
 skills_welcome   nice-to-have skills, same format
+{{#KEYWORD}}
+matched_keywords which of the keywords above the posting mentions, separated by " | " and spelled exactly as listed (e.g. {{KEYWORD_EXAMPLE}})
+{{/KEYWORD}}
 {{#FULL}}
 role_family      after collecting everything, define 5–12 groups of similar roles within this survey and label every row consistently
 industry         employer's industry (or the client's, if an agency names it) in 10–20 broad groups of your own, used consistently
@@ -283,8 +295,8 @@ education        minimum required education: High school / Associate / vocationa
 work_model       In-house / Client projects / Dispatch: the work is for the employer itself, for its clients, or on-site at a client (dispatch / SES); blank if unclear
 transfer_risk    from the posting text only. No = says no transfers (転勤なし, 転勤無) or the job is fully remote; Possible = transfers mentioned as possible (転勤あり, 転勤の可能性あり, 勤務地変更の可能性あり) or several work sites listed; High-risk = relocation expected or required (全国転勤, 転勤必須, 定期的な異動); blank if transfers are not mentioned. Never infer it from a missing or assumed location.
 {{#KEYWORD}}
-focus_duty        Core / Listed duty / Requirement only / Nice-to-have only: how central "{{SUBJECT}}" is
-focus_direct_duty Yes if working with "{{SUBJECT}}" is an actual duty, else No
+focus_duty        Core / Listed duty / Requirement only / Nice-to-have only: how central the most central matched keyword is
+focus_direct_duty Yes if working with at least one matched keyword is an actual duty, else No
 {{/KEYWORD}}
 {{/FULL}}
 CSV rules: quote cells that contain commas, quotes or line breaks; no extra columns; no summary rows.
@@ -292,6 +304,7 @@ CSV rules: quote cells that contain commas, quotes or line breaks; no extra colu
 When done, give me the file and a short note:
 - postings per site;
 - search settings and date;
+- the search terms you used (job titles, synonyms, spellings);
 - sites skipped and why (blocked, or their terms);
 {{#PUBLIC}}- each used site's reuse conditions, with a link;
 {{/PUBLIC}}- anything you were unsure about.

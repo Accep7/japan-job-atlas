@@ -20,6 +20,8 @@ import { layerFeatures } from '../geo/topology.js';
 import { el, qs } from './dom.js';
 
 const DETAIL_CATEGORY_KEYS = [
+  'matched_keywords',
+  'focus_duty',
   'years_bucket',
   'jp_level',
   'en_level',
@@ -461,10 +463,8 @@ export function renderDetailsPanel({
   skillSection.hidden = state.skills.length === 0;
 
   // Category frequency charts (skip columns that have zero non-missing values across the whole dataset).
-  const categoryKeys = [
-    ...DETAIL_CATEGORY_KEYS,
-    ...(getSubject().type === 'keyword' ? ['focus_duty'] : []),
-  ];
+  // Each chart shows when the file has that column (keyword surveys bring matched_keywords and focus_duty).
+  const categoryKeys = DETAIL_CATEGORY_KEYS;
   for (const key of categoryKeys) {
     const hasAnyValue = state.postings.some((p) => {
       const v = p[key];

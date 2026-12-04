@@ -7,7 +7,7 @@ import { el } from './dom.js';
 export const PROMPT_TEXT = {
   en: {
     intro:
-      'Let an AI agent that can browse the web (e.g. Claude, ChatGPT or Codex) collect postings and return a CSV in exactly this atlas’s format. Fill in the form, then copy the prompt and paste it into your agent.',
+      'Let an AI agent that can browse the web (e.g. Claude, ChatGPT or Codex) collect job openings and return a CSV in exactly this atlas’s format. Fill in the form, then copy the prompt and paste it into your agent.',
     purpose: 'What is the data for?',
     private: 'Private analysis',
     privateText: [
@@ -23,8 +23,6 @@ export const PROMPT_TEXT = {
     ],
     stance:
       'Japan Job Atlas never collects job data itself; it only reads the file you load, and that file stays in your browser. The prompt tells your agent to read public pages like a normal visitor, follow robots.txt and terms, pause between requests, never log in, bypass captchas or blocks, apply or message, and leave out recruiters’ personal details.',
-    subjectNote: 'Survey: {type} “{subject}” (set above).',
-    subjectMissing: 'Set the survey subject above first.',
     sites: 'Job sites to search',
     otherSites: 'Other sites (comma-separated)',
     split: 'How to divide the limit between sites',
@@ -37,6 +35,9 @@ export const PROMPT_TEXT = {
     area: 'Work location (blank = all of Japan)',
     areaPlaceholder: 'e.g. Tokyo, Kanagawa',
     max: 'Upper limit on postings',
+    required: "* Required. The prompt and the copy button appear once every required field is filled.",
+    sitesNote: "At least one site.",
+    maxNote: "Whole number from 1 to 10,000.",
     depth: 'Depth',
     basic: 'Basic: the columns the atlas parses (sections 2–5)',
     full: 'Full: also judgment columns (more reading for the agent)',
@@ -44,10 +45,6 @@ export const PROMPT_TEXT = {
     copy: 'Copy prompt for my AI agent',
     copied: 'Copied. Paste it into your agent, then load the CSV it returns in the Upload tab.',
     copyFailed: 'Could not copy automatically: select the text above and copy it.',
-    missing: { purpose: 'choose what the data is for', subject: 'set the survey subject above', sites: 'pick at least one site' },
-    missingLead: 'To copy: ',
-    keyword: 'keyword',
-    occupation: 'occupation',
   },
   ja: {
     intro:
@@ -67,8 +64,6 @@ export const PROMPT_TEXT = {
     ],
     stance:
       'Japan Job Atlasは自ら求人データを収集しません。読み込んだファイルを表示するだけで、そのファイルはブラウザ内に留まります。プロンプトはエージェントに、一般の閲覧者として公開ページのみを読み、robots.txtと利用規約に従い、間隔を空けてアクセスし、ログイン・CAPTCHAやブロックの回避・応募・メッセージ送信をせず、採用担当者の個人情報を含めないよう指示します。',
-    subjectNote: '調査：{type}「{subject}」（上で設定）',
-    subjectMissing: '先に上で調査対象を設定してください。',
     sites: '検索する求人サイト',
     otherSites: 'その他のサイト（カンマ区切り）',
     split: 'サイトごとの件数配分',
@@ -81,6 +76,9 @@ export const PROMPT_TEXT = {
     area: '勤務地（空欄＝日本全国）',
     areaPlaceholder: '例：東京都、神奈川県',
     max: '求人件数の上限',
+    required: "＊は必須です。必須項目をすべて入力すると、プロンプトとコピーボタンが表示されます。",
+    sitesNote: "1つ以上選んでください。",
+    maxNote: "1〜10,000の整数。",
     depth: '収集する項目',
     basic: '基本：アトラスが解析する列（2〜5章）',
     full: '詳細：判断の列も含める（エージェントの作業が増えます）',
@@ -88,10 +86,6 @@ export const PROMPT_TEXT = {
     copy: 'AIエージェント用のプロンプトをコピー',
     copied: 'コピーしました。エージェントに貼り付け、返ってきたCSVを「読み込み」タブで読み込んでください。',
     copyFailed: '自動でコピーできませんでした。上のテキストを選択してコピーしてください。',
-    missing: { purpose: 'データの用途を選ぶ', subject: '上で調査対象を設定する', sites: 'サイトを1つ以上選ぶ' },
-    missingLead: 'コピーするには：',
-    keyword: 'キーワード',
-    occupation: '職種',
   },
   ru: {
     intro:
@@ -111,8 +105,6 @@ export const PROMPT_TEXT = {
     ],
     stance:
       'Japan Job Atlas сам не собирает данные о вакансиях: он только читает загруженный вами файл, и этот файл остаётся в вашем браузере. Промпт велит агенту читать публичные страницы как обычный посетитель, соблюдать robots.txt и условия сайтов, делать паузы между запросами, никогда не входить в аккаунты, не обходить капчи и блокировки, не откликаться и не писать сообщений, а также не включать личные данные рекрутеров.',
-    subjectNote: 'Тема: {type} «{subject}» (задана выше).',
-    subjectMissing: 'Сначала задайте тему выше.',
     sites: 'Сайты для поиска',
     otherSites: 'Другие сайты (через запятую)',
     split: 'Как распределить лимит между сайтами',
@@ -125,6 +117,9 @@ export const PROMPT_TEXT = {
     area: 'Место работы (пусто = вся Япония)',
     areaPlaceholder: 'например, Tokyo, Kanagawa',
     max: 'Максимум вакансий',
+    required: "* — обязательные поля. Промпт и кнопка копирования появятся, когда все они будут заполнены.",
+    sitesNote: "Хотя бы один сайт.",
+    maxNote: "Целое число от 1 до 10 000.",
     depth: 'Глубина',
     basic: 'Базовая: столбцы, которые разбирает атлас (разделы 2–5)',
     full: 'Полная: также экспертные столбцы (агенту придётся читать больше)',
@@ -132,10 +127,6 @@ export const PROMPT_TEXT = {
     copy: 'Скопировать промпт для ИИ-агента',
     copied: 'Скопировано. Вставьте промпт агенту, затем загрузите полученный CSV на вкладке «Загрузка».',
     copyFailed: 'Не удалось скопировать автоматически: выделите текст выше и скопируйте его.',
-    missing: { purpose: 'выберите, для чего данные', subject: 'задайте тему выше', sites: 'выберите хотя бы один сайт' },
-    missingLead: 'Чтобы скопировать: ',
-    keyword: 'ключевое слово',
-    occupation: 'профессия',
   },
 };
 
@@ -154,13 +145,14 @@ export function createAgentPromptForm(root, getSubject) {
     days: 30,
     since: '',
     area: '',
-    max: 300,
+    max: '300',
     depth: 'basic',
   };
   let lang = 'en';
   let previewEl;
   let copyBtn;
   let statusEl;
+  let outputEl;
 
   const options = () => {
     const subject = getSubject();
@@ -183,20 +175,15 @@ export function createAgentPromptForm(root, getSubject) {
     };
   };
 
+  // The prompt and the copy button appear only once every required field is filled.
   const refresh = () => {
     if (!previewEl) return;
-    const T = PROMPT_TEXT[lang];
     const opts = options();
-    previewEl.value = buildAgentPrompt(opts);
-    const missing = missingPromptFields(opts);
-    copyBtn.disabled = missing.length > 0;
-    statusEl.textContent = missing.length ? T.missingLead + missing.map((m) => T.missing[m]).join(' · ') : '';
-    const subjectLine = root.querySelector('.prompt-subject');
-    if (subjectLine) {
-      subjectLine.textContent = opts.subject
-        ? T.subjectNote.replace('{type}', T[opts.subjectType] || opts.subjectType).replace('{subject}', opts.subject)
-        : T.subjectMissing;
-    }
+    const complete = missingPromptFields(opts).length === 0;
+    previewEl.value = complete ? buildAgentPrompt(opts) : '';
+    copyBtn.disabled = !complete;
+    outputEl.hidden = !complete;
+    if (!complete) statusEl.textContent = '';
   };
 
   const radio = (name, value, label, checked, onChange) =>
@@ -248,22 +235,32 @@ export function createAgentPromptForm(root, getSubject) {
       },
     });
 
-    // The intro sits above the dataset-subject block (#prompt-intro in the page); without it, in the form.
-    const introEl = root.ownerDocument?.getElementById('prompt-intro');
+    // The intro and the required-field note sit above the dataset-subject block (#prompt-intro and
+    // #prompt-required in the page); without them, in the form.
+    const doc = root.ownerDocument;
+    const introEl = doc?.getElementById('prompt-intro');
+    const requiredEl = doc?.getElementById('prompt-required');
     if (introEl) introEl.textContent = T.intro;
+    if (requiredEl) requiredEl.textContent = T.required;
+    const required = (text) => [text, el('span', { class: 'required-mark', 'aria-hidden': 'true', text: ' *' })];
+    outputEl = el('div', { class: 'prompt-output' }, [
+      el('h3', { text: T.preview }),
+      previewEl,
+      el('div', { class: 'prompt-actions' }, [copyBtn]),
+    ]);
     root.replaceChildren(
       ...(introEl ? [] : [el('p', { text: T.intro })]),
-      el('fieldset', { class: 'prompt-purpose' }, [
-        el('legend', { text: T.purpose }),
+      ...(requiredEl ? [] : [el('p', { class: 'muted', text: T.required })]),
+      el('fieldset', { class: 'prompt-purpose', 'aria-required': 'true' }, [
+        el('legend', {}, required(T.purpose)),
         el('div', { class: 'purpose-cards' }, [
           purposeCard('private', T.private, T.privateText),
           purposeCard('public', T.public, T.publicText),
         ]),
         el('p', { class: 'muted prompt-stance', text: T.stance }),
       ]),
-      el('p', { class: 'prompt-subject' }),
-      el('fieldset', {}, [
-        el('legend', { text: T.sites }),
+      el('fieldset', { 'aria-required': 'true' }, [
+        el('legend', {}, [...required(T.sites), el('span', { class: 'field-note', text: T.sitesNote })]),
         el(
           'div',
           { class: 'site-chips' },
@@ -374,14 +371,20 @@ export function createAgentPromptForm(root, getSubject) {
         }),
       ]),
       el('label', { class: 'field' }, [
-        el('span', { text: T.max }),
+        el('span', {}, [...required(T.max), el('span', { class: 'field-note', text: T.maxNote })]),
+        // Digits only: anything else (dots, commas, signs, letters) is removed as it is typed.
         el('input', {
-          type: 'number',
-          min: '1',
-          max: '10000',
+          type: 'text',
+          inputmode: 'numeric',
+          pattern: '[0-9]*',
+          maxlength: '5',
+          required: '',
+          'aria-required': 'true',
           value: String(form.max),
           oninput: (e) => {
-            form.max = e.target.value;
+            const digits = e.target.value.replace(/\D/g, '');
+            if (digits !== e.target.value) e.target.value = digits;
+            form.max = digits;
             refresh();
           },
         }),
@@ -397,9 +400,7 @@ export function createAgentPromptForm(root, getSubject) {
           refresh();
         }),
       ]),
-      el('h3', { text: T.preview }),
-      previewEl,
-      el('div', { class: 'prompt-actions' }, [copyBtn]),
+      outputEl,
       statusEl
     );
     refresh();

@@ -222,15 +222,20 @@
 
     <section id="panel-prompt" class="tab-panel" role="tabpanel" aria-labelledby="tab-prompt" tabindex="0" hidden>
       <p id="prompt-intro"></p>
+      <p id="prompt-required" class="muted"></p>
       <fieldset class="subject-step">
         <legend data-t="subjectQuestion"></legend>
         <div id="subject-type" class="segmented" role="group">
           <button type="button" data-type="occupation" aria-pressed="true" data-t="occupation"></button>
           <button type="button" data-type="keyword" aria-pressed="false" data-t="keyword"></button>
         </div>
-        <label for="subject-label" data-t="subjectLabel"></label>
+        <label for="subject-label" id="subject-label-text"></label>
         <p id="subject-help" class="muted" data-t="subjectHelp"></p>
-        <input id="subject-label" type="text" maxlength="100" aria-describedby="subject-help">
+        <input id="subject-label" type="text" maxlength="100" required aria-required="true" aria-describedby="subject-help subject-error">
+        <p id="subject-error" class="field-error" role="alert"></p>
+        <label for="subject-title" data-t="titleLabel"></label>
+        <p id="subject-title-help" class="muted" data-t="titleHelp"></p>
+        <input id="subject-title" type="text" maxlength="120" aria-describedby="subject-title-help">
       </fieldset>
       <div id="prompt-form" class="prompt-form"></div>
     </section>

@@ -7,6 +7,11 @@ import { el, qs } from './dom.js';
 // Filters whose values follow a reading rule worth stating next to them.
 const FILTER_HELP = new Set(['years_bucket', 'salary_band', 'employment_type_jp', 'work_style', 'seniority_clean', 'work_model']);
 
+/** Does the file say, per posting, whether working with the keywords is an actual duty? */
+export function hasDirectDuty(postings) {
+  return postings.some((p) => (p.focus_direct_duty ?? p.pbi_direct_duty) != null && String(p.focus_direct_duty ?? p.pbi_direct_duty).trim() !== '');
+}
+
 export function buildFilterControls({ state, t, translateCat, getSubject, onFilterChange, onOpenDialog, onShowUnplaced }) {
   const root = qs('#filter-controls');
   if (!root) return;
@@ -60,7 +65,7 @@ export function buildFilterControls({ state, t, translateCat, getSubject, onFilt
     parent.append(el('label', { class: 'check-label', for: id }, [input, textWrap]));
   };
 
-  if (getSubject().type === 'keyword') {
+  if (hasDirectDuty(state.postings)) {
     addCheckbox(addSection(), 'direct-duty', t('direct'), state.filters.direct, (checked) => {
       state.filters.direct = checked;
       onFilterChange();

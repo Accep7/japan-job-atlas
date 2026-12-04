@@ -30,6 +30,7 @@ export const VALUE_LEGENDS = {
 };
 
 export const FILTER_FIELDS = [
+  'matched_keywords',
   'role_family',
   'industry',
   'data_domain_clean',

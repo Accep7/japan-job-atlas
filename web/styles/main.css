@@ -1813,6 +1813,11 @@
     color: light-dark(#a4262c, #f1707b);
   }
 
+  /* One fixed size whatever the tab, so switching tabs never moves the window; content scrolls inside. */
+  #upload-dialog[open] {
+    height: 90dvh;
+  }
+
   #clear-dialog {
     width: min(480px, calc(100vw - 24px));
 
@@ -2017,6 +2022,28 @@
 
   #panel-prompt .subject-step {
     margin-block: 16px;
+  }
+
+  .required-mark {
+    color: var(--danger);
+  }
+
+  .field-error {
+    margin: 0;
+    color: var(--danger);
+    font-size: 12px;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .field-note {
+    display: block;
+    margin-block-start: 2px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
   }
 
   .subject-step {
