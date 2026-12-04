@@ -8,6 +8,7 @@ import {
   CITY_GHOST_PRESET,
   GHOST_LAYOUT,
   GLIDE_INSET,
+  GLIDE_MIN_LAND,
   GLIDE_MS,
   MAX_ZOOM,
   PAN_LIMIT_MARGIN,
@@ -2817,7 +2818,7 @@ export function createMapController({
       let target = gestureTarget || hardClamp(zoomState);
       gestureTarget = null;
       // Only sea in view: glide back until the nearest coast is well inside the visible box.
-      const glide = glideToLand(mapFrame.land, target, getVisibleRect(), { inset: GLIDE_INSET });
+      const glide = glideToLand(mapFrame.land, target, getVisibleRect(), { inset: GLIDE_INSET, minLand: GLIDE_MIN_LAND });
       if (glide) target = hardClamp(glide);
       if (Math.hypot(target.x - zoomState.x, target.y - zoomState.y) < 1e-6) return false;
 

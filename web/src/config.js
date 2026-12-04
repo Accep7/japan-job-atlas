@@ -63,4 +63,7 @@ export const PAN_LIMIT_MARGIN = 0.05;
 // After a pan or zoom that leaves only sea in view, glide back until the nearest
 // coast sits this share of the visible box's shorter side inside its edge.
 export const GLIDE_INSET = 0.2;
+// Islands drawn smaller than this share of the visible box's shorter side do not
+// count as land for that check (Tsushima counts from ~200%, Izu Oshima from ~900%).
+export const GLIDE_MIN_LAND = 0.06;
 export const GLIDE_MS = 450;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { AREA_GHOST_PRESET, GHOST_LAYOUT, PAN_LIMIT_MARGIN } from '../web/src/config.js';
+import { AREA_GHOST_PRESET, GHOST_LAYOUT, GLIDE_INSET, GLIDE_MIN_LAND, PAN_LIMIT_MARGIN } from '../web/src/config.js';
 import {
   glideToLand,
   landIndex,
@@ -355,4 +355,27 @@ test('glide back to land: only when the view shows no land, and it ends with the
   assert.ok(landInView(land, worldBox(back)));
   assert.equal(back.k, lost.k);
   assert.equal(glideToLand(land, back, box), null, 'settled: no second glide');
+});
+
+test('glide back to land: small islands only count once they are drawn large enough', () => {
+  const box = [[0, 0], [1440, 900]];
+  const camera = (lonLat, k) => {
+    const p = projection(lonLat);
+    return d3.zoomIdentity.translate(720 - p[0] * k, 450 - p[1] * k).scale(k);
+  };
+  const worldBox = (t) => [t.invert(box[0]), t.invert(box[1])];
+  const opts = { inset: GLIDE_INSET, minLand: GLIDE_MIN_LAND };
+
+  // Pacific south of the Izu peninsula at 800%: only Hachijojima and Aogashima are in view.
+  const izuSea = camera([139.6, 32.5], 8);
+  assert.ok(landInView(land, worldBox(izuSea)), 'the islands are in view');
+  assert.equal(glideToLand(land, izuSea, box), null, 'without the size rule the specks hold the camera');
+  const back = glideToLand(land, izuSea, box, opts);
+  assert.ok(back, 'with the size rule the camera glides back');
+  assert.equal(glideToLand(land, back, box, opts), null, 'settled: no second glide');
+
+  // Zoomed in on Hachijojima, the island is the content: no glide.
+  assert.equal(glideToLand(land, camera([139.79, 33.1], 80), box, opts), null);
+  // Tsushima at 400% holds the view.
+  assert.equal(glideToLand(land, camera([129.3, 34.4], 4), box, opts), null);
 });

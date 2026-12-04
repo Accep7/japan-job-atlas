@@ -75,7 +75,7 @@ export function landIndex(rings) {
         if (y < y0) y0 = y;
         if (y > y1) y1 = y;
       }
-      return { ring, box: [[x0, y0], [x1, y1]] };
+      return { ring, box: [[x0, y0], [x1, y1]], size: Math.max(x1 - x0, y1 - y0) };
     });
 }
 
@@ -109,11 +109,13 @@ function segmentHitsRect(a, b, rect) {
 }
 
 /**
- * Is any land inside `rect` (map coordinates)?
+ * Is any land inside `rect` (map coordinates)? Outlines smaller than `minSize`
+ * (map units, longest side) do not count.
  */
-export function landInView(index, rect) {
+export function landInView(index, rect, minSize = 0) {
   const centre = [(rect[0][0] + rect[1][0]) / 2, (rect[0][1] + rect[1][1]) / 2];
-  for (const { ring, box } of index) {
+  for (const { ring, box, size } of index) {
+    if (size < minSize) continue;
     if (box[1][0] < rect[0][0] || box[0][0] > rect[1][0] || box[1][1] < rect[0][1] || box[0][1] > rect[1][1]) continue;
     for (let i = 1; i < ring.length; i++) {
       if (segmentHitsRect(ring[i - 1], ring[i], rect)) return true;
@@ -125,12 +127,13 @@ export function landInView(index, rect) {
 }
 
 /**
- * The land point nearest to `point` (map coordinates).
+ * The land point nearest to `point` (map coordinates), on outlines at least `minSize` long.
  */
-export function nearestLand(index, point) {
+export function nearestLand(index, point, minSize = 0) {
   let best = null;
   let bestSq = Infinity;
-  for (const { ring, box } of index) {
+  for (const { ring, box, size } of index) {
+    if (size < minSize) continue;
     const ox = Math.max(box[0][0] - point[0], 0, point[0] - box[1][0]);
     const oy = Math.max(box[0][1] - point[1], 0, point[1] - box[1][1]);
     if (ox * ox + oy * oy >= bestSq) continue;
@@ -155,20 +158,25 @@ export function nearestLand(index, point) {
 /**
  * When the visible screen box shows only sea, the camera that brings the nearest
  * coast `inset` (share of the box's shorter side) inside the box edge; else null.
+ * Islands drawn smaller than `minLand` (share of the box's shorter side) count as
+ * sea, so specks such as the Izu chain do not hold the camera far out at low zoom,
+ * while zooming in on them still works.
  */
-export function glideToLand(index, transform, box, { inset = 0.2 } = {}) {
+export function glideToLand(index, transform, box, { inset = 0.2, minLand = 0 } = {}) {
   const k = transform.k;
   const world = [
     [(box[0][0] - transform.x) / k, (box[0][1] - transform.y) / k],
     [(box[1][0] - transform.x) / k, (box[1][1] - transform.y) / k],
   ];
-  if (!index.length || landInView(index, world)) return null;
+  const side = Math.min(box[1][0] - box[0][0], box[1][1] - box[0][1]);
+  const minSize = (side * minLand) / k;
+  if (!index.length || landInView(index, world, minSize)) return null;
 
   const centre = [(world[0][0] + world[1][0]) / 2, (world[0][1] + world[1][1]) / 2];
-  const land = nearestLand(index, centre);
+  const land = nearestLand(index, centre, minSize) || nearestLand(index, centre);
   if (!land) return null;
 
-  const pad = Math.min(box[1][0] - box[0][0], box[1][1] - box[0][1]) * inset;
+  const pad = side * inset;
   const screen = [transform.x + k * land[0], transform.y + k * land[1]];
   const target = [
     Math.min(box[1][0] - pad, Math.max(box[0][0] + pad, screen[0])),
