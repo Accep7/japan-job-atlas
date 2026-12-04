@@ -16,7 +16,7 @@ Load your own job postings and the atlas rebuilds the map, filters and charts fr
 - **Full-width characters** (`Ｅｘｃｅｌ`, `２年以上`, `Ｎ２`) are converted to normal width before anything is read. So `Ｅｘｃｅｌ` and `Excel` are the same value.
 - **Template:** download `import_template.csv` from the Column guide tab for a ready-made header row.
 - **Size:** up to 10,000 rows per file.
-- **Your data stays in your browser.** It is kept in this browser's storage (IndexedDB) so it survives reloads, and never sent anywhere. **Clear my data** removes it.
+- **Your data stays in your browser.** It is kept in this browser's storage (IndexedDB) so it survives reloads, and never sent anywhere. Once your file is loaded, **Clear my data** removes it: the link next to "Your CSV" in the map's title card, or the button at the bottom of the **Upload** tab.
 
 Before loading, choose what your survey is about:
 - **Keyword:** postings that mention a tool or skill, e.g. "Power BI". This enables the tool-duty columns (section 6).

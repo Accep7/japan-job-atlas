@@ -2015,6 +2015,10 @@
     margin-block-start: 16px;
   }
 
+  #panel-prompt .subject-step {
+    margin-block: 16px;
+  }
+
   .subject-step {
     border: 1px solid var(--line);
     border-radius: 8px;

@@ -248,8 +248,11 @@ export function createAgentPromptForm(root, getSubject) {
       },
     });
 
+    // The intro sits above the dataset-subject block (#prompt-intro in the page); without it, in the form.
+    const introEl = root.ownerDocument?.getElementById('prompt-intro');
+    if (introEl) introEl.textContent = T.intro;
     root.replaceChildren(
-      el('p', { text: T.intro }),
+      ...(introEl ? [] : [el('p', { text: T.intro })]),
       el('fieldset', { class: 'prompt-purpose' }, [
         el('legend', { text: T.purpose }),
         el('div', { class: 'purpose-cards' }, [

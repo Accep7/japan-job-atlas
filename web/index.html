@@ -205,17 +205,6 @@
     <p data-t="uploadIntro"></p>
     <p class="privacy-note" data-t="privacy"></p>
 
-    <fieldset class="subject-step">
-      <legend data-t="subjectQuestion"></legend>
-      <div id="subject-type" class="segmented" role="group">
-        <button type="button" data-type="occupation" aria-pressed="true" data-t="occupation"></button>
-        <button type="button" data-type="keyword" aria-pressed="false" data-t="keyword"></button>
-      </div>
-      <label for="subject-label" data-t="subjectLabel"></label>
-      <p id="subject-help" class="muted" data-t="subjectHelp"></p>
-      <input id="subject-label" type="text" maxlength="100" aria-describedby="subject-help">
-    </fieldset>
-
     <div id="upload-tabs" class="tabs" role="tablist">
       <button type="button" role="tab" id="tab-guide" aria-controls="panel-guide" aria-selected="true" data-t="tabGuide"></button>
       <button type="button" role="tab" id="tab-prompt" aria-controls="panel-prompt" aria-selected="false" tabindex="-1" data-t="tabPrompt"></button>
@@ -232,6 +221,17 @@
     </section>
 
     <section id="panel-prompt" class="tab-panel" role="tabpanel" aria-labelledby="tab-prompt" tabindex="0" hidden>
+      <p id="prompt-intro"></p>
+      <fieldset class="subject-step">
+        <legend data-t="subjectQuestion"></legend>
+        <div id="subject-type" class="segmented" role="group">
+          <button type="button" data-type="occupation" aria-pressed="true" data-t="occupation"></button>
+          <button type="button" data-type="keyword" aria-pressed="false" data-t="keyword"></button>
+        </div>
+        <label for="subject-label" data-t="subjectLabel"></label>
+        <p id="subject-help" class="muted" data-t="subjectHelp"></p>
+        <input id="subject-label" type="text" maxlength="100" aria-describedby="subject-help">
+      </fieldset>
       <div id="prompt-form" class="prompt-form"></div>
     </section>
 
