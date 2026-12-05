@@ -1109,6 +1109,15 @@ function wireEvents() {
   }
 }
 
+// Fetch and draw the zoom-only map files in the background soon after the first paint,
+// so zooming and drilling in never wait for them. Skipped when the browser asks to save data.
+function schedulePreload() {
+  if (navigator.connection?.saveData) return;
+  const start = () => map.preloadAll();
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(start, { timeout: 1500 });
+  else setTimeout(start, 300);
+}
+
 async function init() {
   selectUploadTab = wireUploadTabs();
   promptForm = createAgentPromptForm(qs('#prompt-form'), () => ({
@@ -1172,6 +1181,7 @@ async function init() {
     syncStaticText();
     update();
     qs('#loading').hidden = true;
+    schedulePreload();
   } catch (err) {
     qs('#loading').textContent = `${t('loadError')} ${String(err)}`;
     console.error(err);

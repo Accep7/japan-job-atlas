@@ -142,6 +142,18 @@ export function createMapController({
   let ringLoad = null;
   let subprefectureLoad = null;
   let lakeLoad = null;
+  // While the background preload runs, arriving files do not each trigger a redraw;
+  // one redraw follows when everything is in (and the map is still).
+  let quietLoads = false;
+  let preloadPromise = null;
+  // Idle-time label warm-up for the current scene (cancelled when the scene is rebuilt).
+  let warmHandle = null;
+  const idle =
+    typeof requestIdleCallback === 'function'
+      ? (fn) => requestIdleCallback(fn, { timeout: 1000 })
+      : (fn) => setTimeout(() => fn({ timeRemaining: () => 8 }), 16);
+  const cancelIdle = (handle) =>
+    typeof cancelIdleCallback === 'function' ? cancelIdleCallback(handle) : clearTimeout(handle);
 
   let mapFrame = null;
   let zoomState = d3.zoomIdentity;
@@ -315,7 +327,7 @@ export function createMapController({
       ringLoad = loadJson(`geo/${state.manifest.rings.url}`)
         .then((topo) => {
           topologies.rings = topo;
-          if (!state.drill && state.view !== 'region') drawLabelsImpl();
+          if (!quietLoads && !state.drill && state.view !== 'region') drawLabelsImpl();
           return topo;
         })
         .catch((err) => {
@@ -336,7 +348,7 @@ export function createMapController({
       subprefectureLoad = loadJson('geo/hokkaido-subprefectures.topo.json')
         .then((topo) => {
           topologies.subprefectures = topo;
-          scheduleGeometryReady(immediate);
+          if (!quietLoads) scheduleGeometryReady(immediate);
           return topo;
         })
         .catch((err) => {
@@ -358,7 +370,7 @@ export function createMapController({
         .then((topo) => {
           topologies.lakes = topo;
           topologies.allLakes = true;
-          scheduleGeometryReady(immediate);
+          if (!quietLoads) scheduleGeometryReady(immediate);
           return topo;
         })
         .catch((err) => {
@@ -383,7 +395,7 @@ export function createMapController({
         Promise.all([ringsReady, loadJson(`geo/${entry.url}`)])
           .then(([, topo]) => {
             topologies[city] = topo;
-            if (state.view !== 'region') drawLabelsImpl();
+            if (!quietLoads && state.view !== 'region') drawLabelsImpl();
             return topo;
           })
           .catch((err) => {
@@ -394,6 +406,29 @@ export function createMapController({
       );
     }
     return cityLoads.get(city);
+  }
+
+  /**
+   * Background preload of every map file the atlas otherwise fetches on first zoom or
+   * drill-in: municipality outlines, Hokkaido subprefectures, lakes and the 16 cities'
+   * wards. Files arrive without redrawing one by one; a single redraw follows once the
+   * map is still, so the first zoom finds everything parsed and drawn.
+   */
+  function preloadAll() {
+    if (preloadPromise || !state.manifest) return preloadPromise;
+    quietLoads = true;
+    const cities = state.manifest.wards.map((entry) => entry.en);
+    preloadPromise = Promise.all([
+      ensureRings(),
+      ensureSubprefectures(false),
+      ensureLakes(false),
+      ...cities.map((city) => ensureCity(city)),
+    ]).finally(() => {
+      quietLoads = false;
+      performance.mark?.('atlas-preload-files');
+      scheduleGeometryReady(false);
+    });
+    return preloadPromise;
   }
 
   function selectionGeometry(area) {
@@ -1747,6 +1782,35 @@ export function createMapController({
     const hokkaidoFeature = layerFeatures(topologies.prefectures, 'areas').find((f) => f.properties.code === '01');
     const hokkaidoBounds = path.bounds(mainLand(hokkaidoFeature));
 
+    // Once the zoom-only files are in, work out every municipality's and ward's label position
+    // in idle slices of a few milliseconds, so the first zoom into any area finds them ready.
+    if (warmHandle) cancelIdle(warmHandle);
+    warmHandle = null;
+    if (preloadPromise && !quietLoads && topologies.rings) {
+      populateRings();
+      // Each job is small (one label position or one watermark curve), so a slice stays short.
+      const queue = ringItems.map((item) => () => item.point || ensurePoint(item));
+      for (const sc of semantic) {
+        sc.populate();
+        queue.push(...sc.list.map((item) => () => item.point || ensurePoint(item)));
+      }
+      for (const g of ghosts) {
+        if (!g.options.wrapAround) {
+          queue.push(() => (mapFrame.ghostBaselines[g.id] ??= prefectureBaseline(g.rings, g.options)));
+        }
+      }
+      let next = 0;
+      const step = (deadline) => {
+        const until = performance.now() + 8;
+        while (next < queue.length && (deadline.timeRemaining() > 1 || performance.now() < until)) {
+          queue[next++]();
+        }
+        warmHandle = next < queue.length ? idle(step) : null;
+        if (!warmHandle) performance.mark?.('atlas-labels-warm');
+      };
+      warmHandle = idle(step);
+    }
+
     drawLabelsImpl = () => {
       if (cameraFlying) return;
       clearTimeout(settleLabelTimer);
@@ -3069,5 +3133,6 @@ export function createMapController({
     ensureRings,
     ensureSubprefectures,
     ensureLakes,
+    preloadAll,
   };
 }

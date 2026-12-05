@@ -238,7 +238,11 @@ export function buildBorderTopology(topologies, names, cache) {
 // rebuilding their edge set from thousands of coast arcs was most of the cost of a redraw after
 // zooming. Keep the last few per topology, keyed by an order-independent signature of the arc IDs.
 const forbiddenCache = new WeakMap();
-const FORBIDDEN_CACHE_SIZE = 16;
+const FORBIDDEN_CACHE_SIZE = 32;
+// Finished meshes, per topology and arc sets: zooming back and forth asks for the same
+// border meshes again, so they are not rebuilt on every settle.
+const meshCache = new WeakMap();
+const MESH_CACHE_SIZE = 48;
 
 function arcSetSignature(ids) {
   let sum = 0;
@@ -282,9 +286,28 @@ function forbiddenEdges(topo, excluded, toMesh) {
  * small changing part is rebuilt when the map splits further.
  */
 export function arcMesh(topo, ids, excluded = new Set(), topojsonLib = globalThis.topojson) {
+  const parts = (Array.isArray(excluded) ? excluded : [excluded]).filter((part) => part.size);
+  let cache = meshCache.get(topo);
+  if (!cache) {
+    cache = new Map();
+    meshCache.set(topo, cache);
+  }
+  const key = [ids, ...parts].map((set) => arcSetSignature(set instanceof Set ? set : new Set(set))).join('|');
+  const hit = cache.get(key);
+  if (hit) {
+    cache.delete(key);
+    cache.set(key, hit);
+    return hit;
+  }
+  const mesh = buildArcMesh(topo, ids, parts, topojsonLib);
+  cache.set(key, mesh);
+  if (cache.size > MESH_CACHE_SIZE) cache.delete(cache.keys().next().value);
+  return mesh;
+}
+
+function buildArcMesh(topo, ids, parts, topojsonLib) {
   const toMesh = (refs) => topojsonLib.mesh(topo, { type: 'MultiLineString', arcs: [...refs].map((a) => [a]) });
   const result = toMesh(ids);
-  const parts = (Array.isArray(excluded) ? excluded : [excluded]).filter((part) => part.size);
   if (!parts.length) return result;
 
   const forbiddenSets = parts.map((part) => forbiddenEdges(topo, part, toMesh));
