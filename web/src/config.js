@@ -66,4 +66,8 @@ export const GLIDE_INSET = 0.2;
 // Islands drawn smaller than this share of the visible box's shorter side do not
 // count as land for that check (Tsushima counts from ~200%, Izu Oshima from ~900%).
 export const GLIDE_MIN_LAND = 0.06;
+// Reach from land: the centre of the visible map stays within this share of the visible
+// box's shorter side of land, so some coast always stays in view (at 0.35 at least 15% in
+// from the edge). Applied from just above 100% on, inside the PAN_LIMIT_MARGIN rectangle.
+export const PAN_REACH = 0.35;
 export const GLIDE_MS = 450;

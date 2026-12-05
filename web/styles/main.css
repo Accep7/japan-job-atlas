@@ -2024,6 +2024,11 @@
     margin-block: 16px;
   }
 
+  /* The job-role and keyword descriptions are two paragraphs (a blank line in the text). */
+  #subject-help {
+    white-space: pre-line;
+  }
+
   .required-mark {
     color: var(--danger);
   }

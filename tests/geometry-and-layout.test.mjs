@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { AREA_GHOST_PRESET, GHOST_LAYOUT, GLIDE_INSET, GLIDE_MIN_LAND, PAN_LIMIT_MARGIN } from '../web/src/config.js';
+import { AREA_GHOST_PRESET, GHOST_LAYOUT, GLIDE_INSET, GLIDE_MIN_LAND, PAN_LIMIT_MARGIN, PAN_REACH } from '../web/src/config.js';
 import {
   glideToLand,
   landIndex,
   landInView,
   panLimit,
+  withinReach,
   panRect,
   rubberBand,
   springBack,
@@ -378,4 +379,35 @@ test('glide back to land: small islands only count once they are drawn large eno
   assert.equal(glideToLand(land, camera([139.79, 33.1], 80), box, opts), null);
   // Tsushima at 400% holds the view.
   assert.equal(glideToLand(land, camera([129.3, 34.4], 4), box, opts), null);
+});
+
+test('pan limit follows the coast: the view centre stays within reach of land, inland views are untouched', () => {
+  const box = [[0, 0], [1440, 900]];
+  const constrain = panLimit(rect, box, { x: 0, y: 0 }, () => box, { land, reach: PAN_REACH, minLand: GLIDE_MIN_LAND });
+  const camera = (lonLat, k) => {
+    const p = projection(lonLat);
+    return d3.zoomIdentity.translate(720 - p[0] * k, 450 - p[1] * k).scale(k);
+  };
+  const centre = (t) => t.invert([720, 450]);
+  const worldBox = (t) => [t.invert(box[0]), t.invert(box[1])];
+  const same = (a, b) => Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6 && a.k === b.k;
+
+  // Inside the old rectangle but out at sea: south of Kii, and west of Hokkaido.
+  for (const lonLat of [[136, 31.2], [138.2, 44.2]]) {
+    const lost = camera(lonLat, 8);
+    const held = constrain(lost, box, bounds);
+    assert.ok(!same(held, lost), `pulled back from ${lonLat}`);
+    assert.equal(held.k, lost.k);
+    assert.ok(landInView(land, worldBox(held), (900 * GLIDE_MIN_LAND) / 8), 'coast in view');
+    const radius = (900 * PAN_REACH) / 8;
+    const c = centre(held);
+    assert.deepEqual(withinReach(land, c, radius + 1e-6, (900 * GLIDE_MIN_LAND) / 8), c, 'settled within reach');
+    assert.equal(glideToLand(land, held, box, { inset: GLIDE_INSET, minLand: GLIDE_MIN_LAND }), null, 'no glide needed');
+  }
+
+  // Over land, deep inland at full zoom, or over the Seto Inland Sea between coasts: unchanged.
+  for (const [lonLat, k] of [[[139.75, 35.68], 32], [[138.2, 36.2], 80], [[133.2, 34.25], 6]]) {
+    const view = camera(lonLat, k);
+    assert.ok(same(constrain(view, box, bounds), view), `${lonLat} at ${k}`);
+  }
 });

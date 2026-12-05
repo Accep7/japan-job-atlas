@@ -1,5 +1,5 @@
-// Camera limits and motion: a plain rectangle pan limit, glide back to land when
-// only sea is in view, rubber-band resistance, spring-back and camera flights.
+// Camera limits and motion: a rectangle pan limit plus a reach-from-land limit, glide back
+// to land when only sea is in view, rubber-band resistance, spring-back and camera flights.
 
 import { insideRings } from '../geo/polygon.js';
 
@@ -20,8 +20,20 @@ export function panRect(bounds, margin = 0) {
  * Constrain camera translations so the centre of the unobscured viewport stays
  * inside `rect` (map coordinates). With `countryFit`, 100% pins the country fit
  * and zooms below 200% ease out of that pin.
+ *
+ * With `land` (a landIndex) and `reach`, the centre must also stay within `reach`
+ * (share of the visible box's shorter side) of land, so the limit follows Japan's
+ * diagonal shape instead of the rectangle's empty sea corners: farther out, it is
+ * pulled straight back toward the nearest coast. Islands drawn smaller than `minLand`
+ * (same share) do not count, as for the glide.
  */
-export function panLimit(rect, viewport, neutral = { x: 0, y: 0 }, visible = () => viewport, { countryFit = true } = {}) {
+export function panLimit(
+  rect,
+  viewport,
+  neutral = { x: 0, y: 0 },
+  visible = () => viewport,
+  { countryFit = true, land = null, reach = 0, minLand = 0 } = {}
+) {
   const centre = [(viewport[0][0] + viewport[1][0]) / 2, (viewport[0][1] + viewport[1][1]) / 2];
 
   return (transform, _extent, bounds) => {
@@ -49,13 +61,36 @@ export function panLimit(rect, viewport, neutral = { x: 0, y: 0 }, visible = () 
       });
     }
 
-    const point = [0, 1].map((axis) => {
+    let point = [0, 1].map((axis) => {
       const v = (boxCentre[axis] - xy[axis]) / k;
       return Math.min(limits[axis][1], Math.max(limits[axis][0], v));
     });
+    if (land?.length && reach > 0 && k > 1) {
+      const side = Math.min(box[1][0] - box[0][0], box[1][1] - box[0][1]);
+      point = withinReach(land, point, (side * reach) / k, (side * minLand) / k);
+    }
     xy = [boxCentre[0] - k * point[0], boxCentre[1] - k * point[1]];
     return transform.translate((xy[0] - transform.x) / k, (xy[1] - transform.y) / k);
   };
+}
+
+/**
+ * `point` if some land lies within `radius` of it (a square box, map units), else the point
+ * `radius` away from the nearest coast, on the line toward it.
+ */
+export function withinReach(index, point, radius, minSize = 0) {
+  const box = [
+    [point[0] - radius, point[1] - radius],
+    [point[0] + radius, point[1] + radius],
+  ];
+  if (landInView(index, box, minSize)) return point;
+  const coast = nearestLand(index, point, minSize) || nearestLand(index, point);
+  if (!coast) return point;
+  const dx = point[0] - coast[0];
+  const dy = point[1] - coast[1];
+  const dist = Math.hypot(dx, dy);
+  if (dist <= radius) return point;
+  return [coast[0] + (dx * radius) / dist, coast[1] + (dy * radius) / dist];
 }
 
 /**

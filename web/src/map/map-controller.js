@@ -9,6 +9,7 @@ import {
   GHOST_LAYOUT,
   GLIDE_INSET,
   GLIDE_MIN_LAND,
+  PAN_REACH,
   GLIDE_MS,
   MAX_ZOOM,
   PAN_LIMIT_MARGIN,
@@ -2795,7 +2796,11 @@ export function createMapController({
     };
 
     const neutral = { x: (W - mapFrame.initialWidth) / 2, y: (H - mapFrame.initialHeight) / 2 };
-    const constrain = panLimit(mapFrame.panRect, panViewport, neutral, getVisibleRect);
+    const constrain = panLimit(mapFrame.panRect, panViewport, neutral, getVisibleRect, {
+      land: mapFrame.land,
+      reach: PAN_REACH,
+      minLand: GLIDE_MIN_LAND,
+    });
     // Explicit area fits may need less than 100% in the narrow space between a mobile
     // header and sheet: keep the pan limit, without the country-fit pin.
     const constrainSelection = panLimit(mapFrame.panRect, panViewport, { x: 0, y: 0 }, getVisibleRect, {
