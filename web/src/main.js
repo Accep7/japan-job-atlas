@@ -1169,7 +1169,11 @@ async function init() {
     // Load all boot resources in parallel (no sequential waterfall on municipalities or the dataset CSV).
     // A local dataset in data/local/ (git-ignored: meta.json + the CSV its dataset_url names)
     // replaces the built-in demo when present; public clones fall back to the synthetic demo.
-    const datasetPromise = loadOptionalJson('data/local/meta.json').then(async (localMeta) => {
+    // The local default dataset (data/local/, git-ignored) only exists on a developer's machine;
+    // the hosted site does not ask for it.
+    const isLocalHost = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+    const localMetaPromise = isLocalHost ? loadOptionalJson('data/local/meta.json') : Promise.resolve(null);
+    const datasetPromise = localMetaPromise.then(async (localMeta) => {
       const meta = localMeta || (await loadJson('data/meta.json'));
       return [meta, await loadText(meta.dataset_url || 'data/demo-sales.csv')];
     });

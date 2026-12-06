@@ -1,5 +1,7 @@
 # Japan Job Atlas
 
+**Live site: https://accep7.github.io/japan-job-atlas/** (synthetic sales demo; load your own CSV with **Use your own data**).
+
 An interactive, buildless static choropleth atlas of job postings in Japan across **Prefecture**, **Region**, **Metro area**, **Municipality**, **Hokkaido subprefecture**, and **Ward** (16 designated cities + Tokyo 23 special wards) levels, with an English, Japanese and Russian interface.
 
 ## Quick Start
@@ -16,6 +18,10 @@ You can load your own data in the browser via **Use your own data**. Nothing is 
 - **Column guide:** every column, its format and examples, what it powers and what is hidden without it (EN/JA/RU). Full version: `web/templates/IMPORT-GUIDE.md`; header-only template: `web/templates/import_template.csv`.
 - **Agent prompt:** a short form (purpose, sites, period, area, limit, depth) that builds a prompt for an AI agent to collect postings into this CSV format.
 - **Upload:** one CSV or TSV, up to 10,000 rows, with `title` and `location` plus optional free-text `salary`, `experience`, `jp_level`, `en_level`, `employment_type`, `work_style`, pipe-separated `skills_must` / `skills_welcome` and judgment columns. Part-time and freelance rows are left out; the load report lists them, ignored columns and unreadable values.
+
+### Hosting
+
+The public repo deploys `web/` to GitHub Pages on every push to `main` (`.github/workflows/pages.yml`). The site is static: nothing is uploaded, and your own data stays in your browser.
 
 ### Your own default dataset
 

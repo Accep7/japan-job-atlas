@@ -6,7 +6,7 @@
   "unmatched": [],
   "first_load_budget_bytes": 3000000,
   "first_load_warning_bytes": 2850000,
-  "first_load_bytes": 2534647,
+  "first_load_bytes": 2534963,
   "first_load_MB": 2.535,
   "resources": {
     "index.html": 14428,
@@ -22,7 +22,7 @@
     "src/geo/topology.js": 14792,
     "src/i18n-ru.js": 47838,
     "src/i18n.js": 55590,
-    "src/main.js": 43103,
+    "src/main.js": 43419,
     "src/map/camera.js": 11091,
     "src/map/colors.js": 2522,
     "src/map/layout.js": 9684,
