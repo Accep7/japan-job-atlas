@@ -1,5 +1,7 @@
 # Publishes web/ (the static site) to GitHub Pages on every push to main.
-# Runs only in the public repo; in the private dev repo the job is skipped.
+# Runs only in the public repo; in the private dev repo both jobs are skipped.
+# Two jobs, like GitHub's own template: the deploy job starts only after the build
+# job has finished, so the uploaded artifact is always visible to it.
 name: Deploy site to GitHub Pages
 
 on:
@@ -14,20 +16,26 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     if: github.repository == 'Accep7/japan-job-atlas'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
+
+  deploy:
+    if: github.repository == 'Accep7/japan-job-atlas'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
