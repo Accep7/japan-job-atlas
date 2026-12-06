@@ -218,7 +218,7 @@ test('a blank location_actual_code keeps the posting out of "Stated locations on
   assert.equal(locate(postings[1], 'stated', geography)?.location_code, '13103');
 
   // The "not on the map" panel gets exactly the filtered postings the map leaves out.
-  const filters = { location: 'stated', categories: {}, worst: true, direct: false };
+  const filters = { location: 'stated', categories: {}, worst: true, required: 'off' };
   assert.deepEqual(filterPostings(postings, filters, geography).map((p) => p.title), ['Stated workplace']);
   assert.deepEqual(
     filterPostings(postings, filters, geography, { placed: false }).map((p) => p.title),
@@ -412,4 +412,34 @@ test('every interface language has the same keys and placeholders (EN / JA / RU)
   assert.equal(cyrillic('Sendai'), 'Сэндай');
   assert.equal(translateCategory('Native', 'ru'), 'Родной');
   assert.equal(translateCategory('正社員', 'ru'), 'Бессрочный договор (сэйсяин)');
+});
+
+test('required keywords: read from the file, filter at least one / all, prompt asks for them', async () => {
+  const { requiredKeywordSet } = await import('../web/src/data/analytics.js');
+  const { buildAgentPrompt } = await import('../web/src/data/agent-prompt.js');
+  const csv = [
+    'title,location,matched_keywords,required_keywords',
+    'Both required,Tokyo,Power BI | Tableau,Power BI | Tableau',
+    'One required,Osaka,Power BI | Tableau,Power BI',
+    'None required,Kyoto,Tableau,',
+  ].join('\n');
+  const { postings, errors } = importSingleCsv(csv, geography, Papa);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(postings.map((p) => p.required_keywords), [['Power BI', 'Tableau'], ['Power BI'], null]);
+  const req = requiredKeywordSet(postings);
+  assert.deepEqual(req, { hasRequired: true, keywords: ['Power BI', 'Tableau'] });
+  const base = { location: 'assumed', categories: {}, worst: true, requiredKeywords: req.keywords };
+  const titles = (required) => filterPostings(postings, { ...base, required }, geography).map((p) => p.title);
+  assert.deepEqual(titles('off'), ['Both required', 'One required', 'None required']);
+  assert.deepEqual(titles('any'), ['Both required', 'One required']);
+  assert.deepEqual(titles('all'), ['Both required']);
+
+  const opts = { purpose: 'private', subject: 'Power BI, Tableau', sites: ['Indeed'], maxPostings: 100, period: { mode: 'any' } };
+  const basic = buildAgentPrompt({ ...opts, subjectType: 'keyword', depth: 'basic' });
+  assert.match(basic, /\nrequired_keywords which of the matched keywords are MUST requirements/);
+  assert.doesNotMatch(basic, /focus_duty/, 'the duty level is Full depth only');
+  const full = buildAgentPrompt({ ...opts, subjectType: 'keyword', depth: 'full' });
+  assert.match(full, /\nfocus_duty {8}Core/);
+  assert.doesNotMatch(full, /focus_direct_duty/, 'direct duty is no longer asked for');
+  assert.doesNotMatch(buildAgentPrompt({ ...opts, subjectType: 'occupation', depth: 'full' }), /required_keywords|focus_duty/);
 });

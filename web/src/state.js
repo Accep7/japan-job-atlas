@@ -27,7 +27,7 @@ export const storage = {
 
 export function createDefaultFilters() {
   return {
-    direct: false,
+    required: 'off',
     worst: true,
     location: 'assumed',
     categories: {},

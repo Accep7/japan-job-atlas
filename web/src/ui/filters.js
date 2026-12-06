@@ -1,16 +1,11 @@
 // Global filter sidebar rendering and count summary updates.
 
-import { FILTER_FIELDS, VALUE_LEGENDS, filterOptions, filterPostings, fold } from '../data/analytics.js';
+import { FILTER_FIELDS, VALUE_LEGENDS, filterOptions, filterPostings, fold, requiredKeywordSet } from '../data/analytics.js';
 import { locate } from '../data/geography.js';
 import { el, qs } from './dom.js';
 
 // Filters whose values follow a reading rule worth stating next to them.
 const FILTER_HELP = new Set(['years_bucket', 'salary_band', 'employment_type_jp', 'work_style', 'seniority_clean', 'work_model']);
-
-/** Does the file say, per posting, whether working with the keywords is an actual duty? */
-export function hasDirectDuty(postings) {
-  return postings.some((p) => (p.focus_direct_duty ?? p.pbi_direct_duty) != null && String(p.focus_direct_duty ?? p.pbi_direct_duty).trim() !== '');
-}
 
 export function buildFilterControls({ state, t, translateCat, getSubject, onFilterChange, onOpenDialog, onShowUnplaced }) {
   const root = qs('#filter-controls');
@@ -65,11 +60,43 @@ export function buildFilterControls({ state, t, translateCat, getSubject, onFilt
     parent.append(el('label', { class: 'check-label', for: id }, [input, textWrap]));
   };
 
-  if (hasDirectDuty(state.postings)) {
-    addCheckbox(addSection(), 'direct-duty', t('direct'), state.filters.direct, (checked) => {
-      state.filters.direct = checked;
-      onFilterChange();
-    });
+  // Required keywords (keyword surveys whose file lists required_keywords): one keyword is a
+  // checkbox; several are a choice between at least one and all of them required.
+  const req = requiredKeywordSet(state.postings);
+  if (req.hasRequired) {
+    const section = addSection();
+    if (req.keywords.length <= 1) {
+      addCheckbox(
+        section,
+        'required-keywords',
+        t('requiredOne', { kw: req.keywords[0] || getSubject().label?.[state.lang] || '' }),
+        state.filters.required !== 'off',
+        (checked) => {
+          state.filters.required = checked ? 'any' : 'off';
+          onFilterChange();
+        },
+        t('requiredHelp')
+      );
+    } else {
+      const fieldset = el('fieldset', { class: 'location-modes' }, [el('legend', { text: t('requiredTitle') })]);
+      for (const mode of ['off', 'any', 'all']) {
+        const input = el('input', {
+          id: `required-${mode}`,
+          type: 'radio',
+          name: 'required-keywords',
+          value: mode,
+          onchange: (e) => {
+            if (!e.target.checked) return;
+            state.filters.required = mode;
+            onFilterChange();
+          },
+        });
+        input.checked = (state.filters.required || 'off') === mode;
+        fieldset.append(el('label', { class: 'check-label', for: input.id }, [input, el('span', { text: t(`required_${mode}`) })]));
+      }
+      fieldset.append(el('p', { class: 'muted filter-help', text: t('requiredHelp') }));
+      section.append(fieldset);
+    }
   }
 
   addCheckbox(
@@ -154,7 +181,7 @@ export function updateFilterSummary({ state, t }) {
 
   const activeCount =
     Object.values(state.filters.categories).reduce((sum, list) => sum + list.length, 0) +
-    Number(state.filters.direct) +
+    Number((state.filters.required || 'off') !== 'off') +
     Number(!state.filters.worst) +
     Number(state.filters.location === 'stated');
 

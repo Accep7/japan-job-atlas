@@ -48,6 +48,7 @@ skills_must      required skills or licenses, short names separated by " | ". Us
 skills_welcome   nice-to-have skills, same format
 {{#KEYWORD}}
 matched_keywords which of the keywords above the posting mentions, separated by " | " and spelled exactly as listed (e.g. {{KEYWORD_EXAMPLE}})
+required_keywords which of the matched keywords are MUST requirements (必須, required qualifications), same format; blank if none. Preferred / 歓迎 / nice-to-have mentions do not count.
 {{/KEYWORD}}
 {{#FULL}}
 role_family      after collecting everything, define 5–12 groups of similar roles within this survey and label every row consistently
@@ -63,7 +64,6 @@ work_model       In-house / Client projects / Dispatch: the work is for the empl
 transfer_risk    from the posting text only. No = says no transfers (転勤なし, 転勤無) or the job is fully remote; Possible = transfers mentioned as possible (転勤あり, 転勤の可能性あり, 勤務地変更の可能性あり) or several work sites listed; High-risk = relocation expected or required (全国転勤, 転勤必須, 定期的な異動); blank if transfers are not mentioned. Never infer it from a missing or assumed location.
 {{#KEYWORD}}
 focus_duty        Core / Listed duty / Requirement only / Nice-to-have only: how central the most central matched keyword is
-focus_direct_duty Yes if working with at least one matched keyword is an actual duty, else No
 {{/KEYWORD}}
 {{/FULL}}
 CSV rules: quote cells that contain commas, quotes or line breaks; no extra columns; no summary rows.

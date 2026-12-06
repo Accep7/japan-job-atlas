@@ -63,8 +63,8 @@ export const GUIDE = {
       ]],
       ['Keyword surveys only', [
         ['matched_keywords', 'Which of your keywords the posting mentions, separated by |: Power BI | Tableau', 'Matched keyword filter and chart', 'Hidden'],
-        ['focus_duty', 'Core / Listed duty / Requirement only / Nice-to-have only: how central the most central matched keyword is', 'Keyword-duty chart', 'Hidden'],
-        ['focus_direct_duty', 'Yes / No: is working with at least one matched keyword an actual duty?', 'Direct duty only switch', 'Hidden'],
+        ['required_keywords', 'Which of the matched keywords are MUST requirements (必須), same format. Preferred (歓迎) mentions do not count.', 'Required keywords filter and chart', 'Hidden'],
+        ['focus_duty', 'Full depth only. Core / Listed duty / Requirement only / Nice-to-have only: how central the most central matched keyword is', 'Keyword-duty chart', 'Hidden'],
       ]],
     ],
     levelsTitle: 'What you get with each level of data',
@@ -133,8 +133,8 @@ export const GUIDE = {
       ]],
       ['キーワード調査のみ', [
         ['matched_keywords', '求人が言及しているキーワード（|区切り）：Power BI | Tableau', '一致したキーワードのフィルターとグラフ', '隠す'],
-        ['focus_duty', 'Core / Listed duty / Requirement only / Nice-to-have only：一致したキーワードのうち最も中心的なものが、仕事でどれだけ中心か', 'キーワード業務のグラフ', '隠す'],
-        ['focus_direct_duty', 'Yes / No：一致したキーワードのいずれかを使う作業が実際の業務か', '「（キーワード）を直接担当する求人のみ」スイッチ', '隠す'],
+        ['required_keywords', '一致したキーワードのうち「必須」の応募条件にあるもの（同じ形式）。「歓迎」は含みません。', '必須のキーワードのフィルターとグラフ', '隠す'],
+        ['focus_duty', '詳細の深さのみ。Core / Listed duty / Requirement only / Nice-to-have only：一致したキーワードのうち最も中心的なものが、仕事でどれだけ中心か', 'キーワード業務のグラフ', '隠す'],
       ]],
     ],
     levelsTitle: 'データ量ごとに使える機能',
@@ -203,8 +203,8 @@ export const GUIDE = {
       ]],
       ['Только для опросов по ключевому слову', [
         ['matched_keywords', 'Какие из ваших ключевых слов упоминаются в вакансии, через |: Power BI | Tableau', 'Фильтр и график совпавших ключевых слов', 'Скрыто'],
-        ['focus_duty', 'Core / Listed duty / Requirement only / Nice-to-have only: насколько центрально самое важное из совпавших ключевых слов', 'График роли ключевого слова', 'Скрыто'],
-        ['focus_direct_duty', 'Yes / No: является ли работа хотя бы с одним совпавшим ключевым словом реальной обязанностью?', 'Переключатель «Только с прямыми задачами»', 'Скрыто'],
+        ['required_keywords', 'Какие из совпавших ключевых слов входят в обязательные требования (必須), тот же формат. Пожелания (歓迎) не учитываются.', 'Фильтр и график обязательных ключевых слов', 'Скрыто'],
+        ['focus_duty', 'Только при полной глубине. Core / Listed duty / Requirement only / Nice-to-have only: насколько центрально самое важное из совпавших ключевых слов', 'График роли ключевого слова', 'Скрыто'],
       ]],
     ],
     levelsTitle: 'Что даёт каждый уровень данных',

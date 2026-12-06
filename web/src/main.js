@@ -2,7 +2,7 @@
 // and coordinates the map controller, filter sidebar, details panel, and modal dialogs.
 
 import { APP_NAME, DEFAULT_SUBJECT, POSTINGS_PAGE_SIZE } from './config.js';
-import { filterPostings, groupCounts, sourceStats } from './data/analytics.js';
+import { filterPostings, groupCounts, requiredKeywordSet, sourceStats } from './data/analytics.js';
 import { createGeography, quickAreaNames } from './data/geography.js';
 import { MAX_KEYWORDS, splitKeywords } from './data/agent-prompt.js';
 import { importSingleCsv } from './data/importer.js';
@@ -16,7 +16,7 @@ import { renderDetailsPanel } from './ui/details.js';
 import { createAgentPromptForm } from './ui/agent-prompt-form.js';
 import { buildAboutDialog, syncUploadFileNames, wireDialogLightDismiss, wireUploadTabs } from './ui/dialogs.js';
 import { el, qs, qsa } from './ui/dom.js';
-import { buildFilterControls, hasDirectDuty, updateFilterSummary } from './ui/filters.js';
+import { buildFilterControls, updateFilterSummary } from './ui/filters.js';
 import { renderImportGuide } from './ui/import-guide.js';
 import { openReviewDialog } from './ui/review-dialog.js';
 
@@ -445,7 +445,9 @@ const map = createMapController({
 });
 
 function update() {
-  if (!hasDirectDuty(state.postings)) state.filters.direct = false;
+  const req = requiredKeywordSet(state.postings);
+  state.filters.requiredKeywords = req.keywords;
+  if (!req.hasRequired) state.filters.required = 'off';
   state.filtered = filterPostings(state.postings, state.filters, state.geography);
   state.unplaced = filterPostings(state.postings, state.filters, state.geography, { placed: false });
   updateFilterSummary({ state, t });

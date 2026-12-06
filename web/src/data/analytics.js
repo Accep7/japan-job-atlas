@@ -194,12 +194,34 @@ export function postingMeta(posting, lang, translate = (v) => v) {
  * Postings that pass the filters. With `placed: false`, the ones that pass every filter but
  * have no place on the map in the current location mode (the "not on the map" panel).
  */
+/**
+ * The survey's keywords (from matched_keywords and required_keywords) and whether the
+ * file says which of them are required.
+ */
+export function requiredKeywordSet(rows) {
+  const seen = new Map();
+  let hasRequired = false;
+  for (const p of rows) {
+    if (p.required_keywords?.length) hasRequired = true;
+    for (const k of [...(p.matched_keywords || []), ...(p.required_keywords || [])]) {
+      if (!seen.has(fold(k))) seen.set(fold(k), k);
+    }
+  }
+  return { hasRequired, keywords: [...seen.values()] };
+}
+
 export function filterPostings(rows, filters, geography, { placed = true } = {}) {
   const categoryEntries = Object.entries(filters.categories || {});
   const mode = filters.location || 'assumed';
 
   return rows.filter((p) => {
-    if (filters.direct && fold(p.focus_direct_duty ?? p.pbi_direct_duty) !== 'yes') {
+    // Required keywords: 'any' keeps postings with at least one keyword among their MUST
+    // requirements, 'all' those that require every keyword of the survey.
+    if (filters.required === 'any' && !p.required_keywords?.length) return false;
+    if (
+      filters.required === 'all' &&
+      !(filters.requiredKeywords || []).every((k) => (p.required_keywords || []).some((r) => fold(r) === fold(k)))
+    ) {
       return false;
     }
     if (

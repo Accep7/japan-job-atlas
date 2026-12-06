@@ -21,6 +21,7 @@ import { el, qs } from './dom.js';
 
 const DETAIL_CATEGORY_KEYS = [
   'matched_keywords',
+  'required_keywords',
   'focus_duty',
   'years_bucket',
   'jp_level',

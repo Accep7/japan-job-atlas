@@ -129,10 +129,10 @@ Whatever values you use become the filter options and chart bars. The 12 most co
 | Column | Allowed values | Powers |
 |---|---|---|
 | `matched_keywords` | Which of your keywords the posting mentions, separated by `|` and spelled as you listed them: `Power BI | Tableau` | **Matched keyword** filter and chart |
-| `focus_duty` | `Core`, `Listed duty`, `Requirement only`, `Nice-to-have only`: how central the most central matched keyword is to the job | Keyword-duty chart |
-| `focus_direct_duty` | `Yes`, `No`: is working with at least one matched keyword an actual duty of the job? | **Direct <keyword> duty only** switch |
+| `required_keywords` | Which of the matched keywords are **MUST** requirements (`必須`, required qualifications), same format. Preferred mentions (`歓迎`, nice-to-have) do not count. | **Required keywords** filter (one keyword: a checkbox; several: at least one / all required) and chart |
+| `focus_duty` | Full depth only. `Core`, `Listed duty`, `Requirement only`, `Nice-to-have only`: how central the most central matched keyword is to the job | Keyword-duty chart |
 
-These charts and the switch appear whenever the file has the column, whatever survey type it came from.
+These charts and the filter appear whenever the file has the column, whatever survey type it came from. Older files with `focus_direct_duty` still load; that column is no longer used.
 
 Occupation surveys ignore these two columns.
 
@@ -281,6 +281,7 @@ skills_must      required skills or licenses, short names separated by " | ". Us
 skills_welcome   nice-to-have skills, same format
 {{#KEYWORD}}
 matched_keywords which of the keywords above the posting mentions, separated by " | " and spelled exactly as listed (e.g. {{KEYWORD_EXAMPLE}})
+required_keywords which of the matched keywords are MUST requirements (必須, required qualifications), same format; blank if none. Preferred / 歓迎 / nice-to-have mentions do not count.
 {{/KEYWORD}}
 {{#FULL}}
 role_family      after collecting everything, define 5–12 groups of similar roles within this survey and label every row consistently
@@ -296,7 +297,6 @@ work_model       In-house / Client projects / Dispatch: the work is for the empl
 transfer_risk    from the posting text only. No = says no transfers (転勤なし, 転勤無) or the job is fully remote; Possible = transfers mentioned as possible (転勤あり, 転勤の可能性あり, 勤務地変更の可能性あり) or several work sites listed; High-risk = relocation expected or required (全国転勤, 転勤必須, 定期的な異動); blank if transfers are not mentioned. Never infer it from a missing or assumed location.
 {{#KEYWORD}}
 focus_duty        Core / Listed duty / Requirement only / Nice-to-have only: how central the most central matched keyword is
-focus_direct_duty Yes if working with at least one matched keyword is an actual duty, else No
 {{/KEYWORD}}
 {{/FULL}}
 CSV rules: quote cells that contain commas, quotes or line breaks; no extra columns; no summary rows.

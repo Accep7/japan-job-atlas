@@ -327,7 +327,7 @@ const KNOWN_COLUMNS = new Set(
     'experience', 'years_min', 'years_bucket', 'jp_level', 'en_level', 'jlpt_required', 'toeic_required',
     'other_languages', 'employment_type', 'employment_type_jp', 'employment_type_basis', 'employment_source',
     'employment_source_basis', 'workplace_owner', 'role_family', 'company_origin', 'work_model', 'work_model_basis',
-    'focus_duty', 'pbi_duty', 'focus_direct_duty', 'pbi_direct_duty', 'matched_keywords', 'industry', 'data_domain', 'data_domain_clean',
+    'focus_duty', 'pbi_duty', 'focus_direct_duty', 'pbi_direct_duty', 'matched_keywords', 'required_keywords', 'industry', 'data_domain', 'data_domain_clean',
     'seniority', 'seniority_clean', 'education', 'work_style', 'skills_must', 'skills_welcome', 'transfer_risk',
   ].map(fold)
 );
@@ -692,6 +692,7 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
       ),
       industry: get(rawRow, 'industry') || null,
       matched_keywords: splitMulti(get(rawRow, 'matched_keywords')),
+      required_keywords: splitMulti(get(rawRow, 'required_keywords')),
       data_domain_clean: splitMulti(get(rawRow, 'data_domain') || get(rawRow, 'data_domain_clean')),
       seniority_clean: choose('seniority', get(rawRow, 'seniority') || get(rawRow, 'seniority_clean'), canonical(CHOICES.seniority)),
       years_min,
