@@ -53,7 +53,8 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
   assert.doesNotMatch(publicFull, /focus_duty/, 'keyword-only columns are left out of occupation surveys');
   assert.match(publicFull, /Split: Indeed 100, doda 50\./);
   assert.match(publicFull, /Published: the last 30 days\. Work location: Hokkaido\./);
-  assert.match(publicFull, /Aim to reach 150 postings in total using the sites you can access; never exceed it\./);
+  assert.match(publicFull, /150 postings is an upper limit, not a quota you must reach: never exceed it\./);
+  assert.match(publicFull, /collect all you can find, report the real number, and never pad or loosen the settings/);
   // Unavailable sites: Japan address first, then the next selected site; no VPN; a report per site.
   assert.match(publicFull, /use its Japan address \(e\.g\. jp\.indeed\.com\)/);
   assert.match(publicFull, /give its share to the next selected site you can access, in the order listed/);

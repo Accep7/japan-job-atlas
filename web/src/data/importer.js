@@ -158,12 +158,13 @@ function cleanToeic(value) {
 // Level wording, highest first. When a text names several levels ("native or business-level",
 // "not required; business preferred"), the lowest one is the minimum requirement.
 const LEVEL_PATTERNS = [
-  ['Native', /native|ネイティブ|母語/],
+  ['Native', /native|ネイティ[ブヴ]|母語|母国語/],
   ['Fluent', /fluen(?:t|cy)|流暢|堪能/],
-  ['Business', /business|ビジネス|professional|業務(?:上|で)|strong (?:oral|written|spoken)|clear (?:written|spoken)|negotiat|交渉/],
-  ['Conversational', /conversation|日常会話|intermediate|中級|会話レベル|会話(?:が)?できる/],
+  // Includes workplace wordings: 海外対応, 作業調整, 英語での(書面による)コミュニケーション.
+  ['Business', /business|ビジネス|professional|業務(?:上|で)|strong (?:oral|written|spoken)|clear (?:written|spoken)|negotiat|交渉|海外(?:との)?対応|作業調整|英語での(?:書面による)?コミュニケーション/],
+  ['Conversational', /conversation|日常会話|intermediate|中級|会話レベル|会話(?:が)?(?:できる|可能)/],
   ['Basic', /basic|基礎|初級|minimum communication|reading|読解|読み書き/],
-  ['None required', /none required|not required|no requirement|不問|不要|必須ではない/],
+  ['None required', /none required|not required|no requirement|不問|不要|必須ではない|^(?:なし|無し)$/],
 ];
 
 export function parseLanguageLevel(rawText, isJapanese) {
@@ -175,7 +176,7 @@ export function parseLanguageLevel(rawText, isJapanese) {
     const jlpt = text.match(/N([1-5])\b/i);
     if (jlpt) cert = `N${jlpt[1]}`;
   } else {
-    const toeic = text.match(/TOEIC\s*[：:]?\s*(\d{3})/i);
+    const toeic = text.match(/TOEIC\s*(?:\(R\)|®)?\s*(?:L\s*&\s*R|listening\s*(?:&|and)\s*reading)?\s*(?:テスト|test)?\s*[：:]?\s*(\d{3})/i);
     if (toeic) cert = toeicBucket(Number(toeic[1]));
   }
 
@@ -193,7 +194,7 @@ export function parseWorkStyle(rawText) {
   if (!text) return null;
   const lower = text.toLowerCase();
   // "No remote/hybrid work available", "リモートワーク・ハイブリッドワーク不可"
-  if (/no (?:remote|hybrid|wfh)|(?:remote|hybrid|リモート|ハイブリッド|在宅|テレワーク)[^。.]{0,20}(?:不可|なし|not (?:available|allowed|possible))/.test(lower))
+  if (/no (?:remote|hybrid|wfh)|(?:remote|hybrid|リモ|ハイブリッド|在宅|テレワーク)[^。.]{0,20}(?:不可|なし|not (?:available|allowed|possible))/.test(lower))
     return 'On-site';
   // Office as a rule, at most occasional home days ("原則、週5日オフィス出社").
   const officeRule = lower.match(/原則[^。]{0,10}出社|出社が基本|基本(?:的に)?出社|週\s*5\s*日[^。]{0,6}出社|fully (?:in[\s-]*)?office/);
@@ -201,7 +202,7 @@ export function parseWorkStyle(rawText) {
   // A set number of office or home days per week is hybrid.
   if (/週\s*[1-4]\s*(?:日|回)[^。]{0,8}(?:出社|リモート|在宅|テレワーク)|(?:出社|リモート|在宅|テレワーク)[^。]{0,8}週\s*[1-4]\s*(?:日|回)|[1-4]\s*days? (?:a|per) week|[1-4]\s*days? in (?:the )?office/.test(lower))
     return 'Hybrid';
-  if (/full(?:y)?[\s-]*remote|フルリモート|完全在宅|完全リモート|remote[\s-]*only|^wfh$|^remote(?: work)?$|^work(?:ing)? remotely$|^リモート(?:ワーク)?$|^在宅勤務$|^テレワーク$/.test(lower))
+  if (/full(?:y)?[\s-]*remote|フルリモ|完全在宅|完全リモート|remote[\s-]*only|^wfh$|^remote(?: work)?$|^work(?:ing)? remotely$|^リモート(?:ワーク)?$|^在宅勤務$|^テレワーク$/.test(lower))
     return 'Remote';
   if (/hybrid|ハイブリッド|一部在宅|一部リモート|partial(?:ly)?[\s-]*remote/.test(lower) || REMOTE_WORDS.test(lower)) return 'Hybrid';
   if (/on[\s-]*site|出社|office|オフィス|常駐|in[\s-]*person/.test(lower)) return 'On-site';

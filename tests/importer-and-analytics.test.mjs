@@ -489,3 +489,24 @@ test('singular forms: a count of 1 uses the "One" text where a language has one'
   assert.equal(t('count', { n: 1, total: 1, plural: 1 }), '1 of 1 posting');
   assert.equal(t('count', { n: 1, total: 3, plural: 3 }), '1 of 3 postings');
 });
+
+test('wordings from the System engineer run: remote, Japanese and English levels, TOEIC with (R)', () => {
+  assert.equal(parseWorkStyle('フルリモ―ト可'), 'Remote');
+  assert.equal(parseWorkStyle('フルリモ可'), 'Remote');
+  assert.equal(parseWorkStyle('フルリモート不可'), 'On-site');
+  assert.equal(parseWorkStyle('フルリモ不可'), 'On-site');
+  assert.equal(parseLanguageLevel('ネイティヴレベル', true).level, 'Native');
+  assert.equal(parseLanguageLevel('母国語レベルの日本語力', true).level, 'Native');
+  const en = (text) => parseLanguageLevel(text, false);
+  assert.deepEqual(en('なし'), { level: 'None required', cert: null });
+  assert.equal(en('海外対応可能な英語スキル').level, 'Business');
+  assert.equal(en('ネイティヴレベル').level, 'Native');
+  assert.deepEqual(en('英語スキル(TOEIC(R)テスト500点以上)'), { level: null, cert: '470-725' });
+  assert.deepEqual(en('英語でのコミュニケーション、作業調整ができるレベル。TOEIC(R)テスト700点相当を想定'), { level: 'Business', cert: '470-725' });
+  assert.equal(en('英語での会話が可能な方').level, 'Conversational');
+  assert.equal(en('英語での書面によるコミュニケーション').level, 'Business');
+  // Existing wordings keep their meaning.
+  assert.equal(en('日常会話レベル').level, 'Conversational');
+  assert.deepEqual(en('TOEIC 800'), { level: null, cert: '730-855' });
+  assert.equal(en('TOEIC® L&R 860点').cert, '860+');
+});

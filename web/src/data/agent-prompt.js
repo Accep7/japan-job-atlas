@@ -22,7 +22,7 @@ TASK
 - Sites: {{SITES}}. Split: {{SITE_SPLIT}}.
 - Some sites block or redirect visitors from outside Japan. If a site shows another country's version or redirects you, use its Japan address (e.g. jp.indeed.com) and set the location to Japan.
 - If a selected site is still not available to you (blocked, region-locked, login wall, or a check that was not completed), skip it and give its share to the next selected site you can access, in the order listed. Never use a VPN or proxy to get around a block.
-- Aim to reach {{MAX_POSTINGS}} postings in total using the sites you can access; never exceed it. This is a long task: keep going until you reach the limit or have used up every site you can access. Do not stop after a few pages.
+- {{MAX_POSTINGS}} postings is an upper limit, not a quota you must reach: never exceed it. This is a long task: keep going until you reach the limit or have used up every site you can access. Do not stop after a few pages.
 - Published: {{PERIOD}}. Work location: {{AREA}}.
 {{#RELOCATION}}- I am also interested in jobs open to candidates moving to Japan from abroad: record explicit relocation support in relocation_support (see below). Do not limit the search to those jobs.{{/RELOCATION}}
 - Take postings in each site's default order of its main search results. Skip ads, sponsored cards and "recommended" blocks; do not re-sort; do not cherry-pick. Note the search settings and the date you searched.
@@ -40,7 +40,7 @@ RULES
 - Copy factual fields as written in the posting (Japanese is fine); the tool converts them. Never invent data: if the posting does not say it, leave the cell blank.
 {{#FULL}}- Judgment columns follow the definitions below; if the evidence is not on the posting, leave them blank.{{/FULL}}
 - Leave out recruiters' or contact persons' names, emails and phone numbers. Company names and business work addresses are fine.
-- If you cannot reach {{MAX_POSTINGS}}, stop and report the real number. Never pad.
+- The settings may allow fewer matching postings than the limit (for example a high limit with a short date range, a small area or a narrow role). That is fine: collect all you can find, report the real number, and never pad or loosen the settings to fill the gap.
 
 OUTPUT: one UTF-8 CSV named jobs-{{FILE_SUBJECT}}.csv, header row first, with exactly these columns (always include every column, even if all its cells are blank):
 title            job title as posted (must not be blank)
