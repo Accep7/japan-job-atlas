@@ -118,6 +118,7 @@ Whatever values you use become the filter options and chart bars. The 12 most co
 | `company_origin` | `Japanese` (日系), `Foreign-affiliated` (外資系) | **Company origin** filter and chart |
 | `employment_source` | `Direct (company)` (直接雇用), `Haken / agency` (派遣・紹介会社) | **Employment source** filter and chart |
 | `transfer_risk` | Risk of relocation (転勤), from the posting text only:<br>• `No` = the posting says no transfers (転勤なし, 転勤無), or the job is fully remote.<br>• `Possible` = transfers are mentioned as possible (転勤あり, 転勤の可能性あり, 勤務地変更の可能性あり), or several work sites are listed.<br>• `High-risk` = relocation is expected or required, often nationwide or overseas (全国転勤, 転勤必須, 定期的な異動).<br>Blank = not stated: the posting does not mention transfers. A missing statement is **not** "No", and an unknown or assumed workplace is not a reason for "High-risk". The filter always lists all four options, each with a one-line legend. | **Transfer risk** filter and chart |
+| `relocation_support` | Optional (Agent prompt: **Also look for explicit relocation support**). `Yes` = relocation or visa support for moving to Japan explicitly offered; `No` = explicitly not offered, or the job requires living in Japan or the right to work here already. Blank = not mentioned. | **Relocation support** filter (Yes / No / Not stated, each with a legend), chart, and a **View analytics on postings with relocation support** button |
 | `employment_type_basis`, `employment_source_basis` | `Stated`, `Inferred`, `Assumed worst` | **Include assumed-worst employment** switch; hidden unless at least one of these is present |
 | `seniority` | `Junior`, `Mid`, `Senior`, `Manager+` (ジュニア or 若手, ミドル or 中堅, シニア, 管理職): the level the posting hires for, judged from its title or required experience | **Seniority** filter and chart |
 | `education` | Minimum required education: `High school` (高卒), `Associate / vocational` (短大・専門卒), `Bachelor` (大卒), `Master` (修士), `Doctorate` (博士), `None required` (学歴不問). Blank = not stated. | Education chart |
@@ -148,10 +149,11 @@ Occupation surveys ignore these two columns.
 
 ## 8. After upload: the load report
 
-- **Problems that stop loading** are listed with their row numbers: a missing `title` or location column, a broken CSV, more than 10,000 rows, duplicate IDs (or duplicate URLs when there is no `id` column), a non-http(s) link, an unknown `location_code`, salary minimum above maximum. Fix them and load again.
+- **Problems that stop loading** are listed with their row numbers: a missing `title` or location column, a broken CSV, more than 10,000 rows, a non-http(s) link, an unknown `location_code`, salary minimum above maximum. Fix them and load again.
 - **After loading**, the report shows:
   - postings loaded, and location best guesses / warnings;
   - rows left out because they are not full-time (part-time, freelance);
+  - repeated rows skipped: the same site and ID (IDs only need to be unique within one site), or the same link;
   - ignored (unknown) columns;
   - values read as not stated (salaries the atlas could not read, hourly or daily pay, work-style wording).
 - Filters and charts for columns you did not provide are hidden.
@@ -198,13 +200,14 @@ The form asks this before anything else and shows both choices side by side. The
 | | **Private analysis** | **Publication** |
 |---|---|---|
 | You plan to | Explore the data yourself, in this atlas, on your own device | Share or publish the result: a public map, report, article, portfolio or anything others can see |
-| Sources the agent may use | Public job pages whose robots.txt and terms allow access by a normal visitor | Only sources whose terms **explicitly allow reuse or republication**. Sources that restrict reuse are skipped, even if they are readable. |
+| Sources the agent may use | Public job pages, browsed like a person looking for a job | Only sources whose terms **explicitly allow reuse or republication**. Sources that restrict reuse are skipped, even if they are readable. |
 | The agent also reports | Which sources blocked it | Each source's reuse conditions, e.g. attribution, keeping listings current, removing withdrawn postings, showing your contact details |
 | Your responsibility | Keep the file private | Meet those conditions. Publishing **aggregates** (counts, salary ranges, skill shares) instead of individual postings (titles, companies, links) is usually the safer choice. |
 
 **Our stance (shown under the choice).** Japan Job Atlas never collects job data itself. It only reads the file you load, and that file stays in your browser. The prompt below tells your agent to:
 - read public pages only, like a normal visitor;
-- follow each site's robots.txt and terms;
+- browse like a person looking for a job: the site's normal search, one page at a time;
+- try every selected site first, and pause and ask you when a site shows a captcha or a "verify you are human" check (you complete it; the agent never does);
 - pause between requests;
 - never log in, bypass captchas or blocks, or apply or message on your behalf;
 - leave out recruiters' personal details.
@@ -239,8 +242,13 @@ The filled-in text is what gets copied.
 You are preparing a dataset of job postings in Japan for a map-based visualization tool that charts job openings by area, salary, skills and requirements. I will load your CSV into that tool in my browser.
 
 PURPOSE: {{PURPOSE}}
-{{#PRIVATE}}This is for my private analysis only; I will not republish individual postings. A site is fine to use unless its robots.txt disallows its search or job pages, or its terms explicitly forbid automated access or data collection. You do not need written permission: if you cannot find or check a site's rules, use it politely and say so in your note.{{/PRIVATE}}
+{{#PRIVATE}}This is for my private analysis only; I will not republish individual postings. Look for jobs the way a person looking for a job would, on the sites' normal public pages.{{/PRIVATE}}
 {{#PUBLIC}}I intend to publish or share results based on this data. Before using a site, read its terms of use and use it only if they allow reuse or republication of its job information. Skip sites that restrict reuse, even if the pages are readable, and tell me. For each site you use, report its reuse conditions (attribution, update or removal duties, required disclosures) with a link.{{/PUBLIC}}
+
+BEFORE YOU COLLECT
+- Open each selected site's search page once, in the order listed, and note every site that shows a captcha, a Cloudflare check or another "verify you are human" page.
+- If any site shows such a check, stop and tell me which sites need it: send me a push notification if your tool can, otherwise a message. Then wait until I confirm that I have completed the checks in your browser, and continue with those sites. Never solve or get around these checks yourself.
+- If nobody can answer (an unattended run), skip those sites and say so in your note.
 
 TASK
 {{#OCCUPATION}}Collect full-time job postings in Japan for this job role: "{{SUBJECT}}".
@@ -251,13 +259,16 @@ TASK
 - Also match the common Japanese and English spellings of each keyword (e.g. パワーBI for Power BI, エクセル for Excel).{{/KEYWORD}}
 - Sites: {{SITES}}. Split: {{SITE_SPLIT}}.
 - Some sites block or redirect visitors from outside Japan. If a site shows another country's version or redirects you, use its Japan address (e.g. jp.indeed.com) and set the location to Japan.
-- If a selected site is still not available to you (blocked, region-locked, login wall, captcha, or excluded by its rules), skip it and give its share to the next selected site you can access, in the order listed. Never use a VPN or proxy to get around a block.
+- If a selected site is still not available to you (blocked, region-locked, login wall, or a check that was not completed), skip it and give its share to the next selected site you can access, in the order listed. Never use a VPN or proxy to get around a block.
 - Aim to reach {{MAX_POSTINGS}} postings in total using the sites you can access; never exceed it. This is a long task: keep going until you reach the limit or have used up every site you can access. Do not stop after a few pages.
 - Published: {{PERIOD}}. Work location: {{AREA}}.
+{{#RELOCATION}}- I am also interested in jobs open to candidates moving to Japan from abroad: record explicit relocation support in relocation_support (see below). Do not limit the search to those jobs.{{/RELOCATION}}
 - Take postings in each site's default order of its main search results. Skip ads, sponsored cards and "recommended" blocks; do not re-sort; do not cherry-pick. Note the search settings and the date you searched.
 
 RULES
-- Read public pages only, like a normal visitor. Do not log in, do not solve captchas or get around blocks, and do not apply, save or message. Pause a few seconds between pages. If a site blocks you (403/429, captcha, login wall), stop using it and tell me.
+- Browse like a person looking for a job: use each site's normal search with your search terms and filters, page through the results, and open postings one at a time. One page at a time, never in parallel, with a pause of a few seconds between pages.
+- Before deciding a site has nothing more, try your other search terms and the next result pages.
+- Read public pages only. Do not log in, do not solve captchas yourself or get around blocks, and do not apply, save or message. If a site blocks you (403/429 or a login wall), stop using it and tell me. If a captcha or human check appears later, pause and ask me as in BEFORE YOU COLLECT.
 - Full-time only: include permanent, fixed-term contract and dispatch jobs that are full-time. Skip part-time (パート, アルバイト, casual work) and freelance / 業務委託 contracts entirely:
   - if the site has an employment-type filter, use it to leave them out of the search;
   - if a search result already shows it, do not open it;
@@ -284,6 +295,9 @@ employment_type  as written, e.g. 正社員 / 契約社員 / 派遣
 work_style       only explicit remote / hybrid / telework / on-site wording, copied as written; blank if not stated (do not infer on-site from an address)
 skills_must      required skills or licenses, short names separated by " | ". Use ONE spelling per skill across all rows (e.g. always "Excel", never also エクセル). Keep important levels (普通自動車免許（AT限定可）). Not experience, not duties, not 不問.
 skills_welcome   nice-to-have skills, same format
+{{#RELOCATION}}
+relocation_support Yes = the posting explicitly offers relocation or visa support to candidates moving to Japan (visa sponsorship, relocation package, moving costs, overseas applicants welcome with support); No = it explicitly offers none, or requires applicants to already live in Japan or hold the right to work here; blank if not mentioned
+{{/RELOCATION}}
 {{#KEYWORD}}
 matched_keywords which of the keywords above the posting mentions, separated by " | " and spelled exactly as listed (e.g. {{KEYWORD_EXAMPLE}})
 required_keywords which of the matched keywords are MUST requirements (必須, required qualifications), same format; blank if none. Preferred / 歓迎 / nice-to-have mentions do not count.

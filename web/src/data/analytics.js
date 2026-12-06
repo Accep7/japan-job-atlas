@@ -16,11 +16,17 @@ export const ORDINAL_SCALES = {
   education: ['Doctorate', 'Master', 'Bachelor', 'Associate / vocational', 'High school', 'None required'],
   work_model: ['In-house', 'Client projects', 'Dispatch'],
   transfer_risk: ['No', 'Possible', 'High-risk'],
+  relocation_support: ['Yes', 'No'],
 };
 
 // Fixed categories whose every option (Not stated included) is always listed, each with a
 // one-line legend saying how a posting gets that value. Legend values are interface keys.
 export const VALUE_LEGENDS = {
+  relocation_support: {
+    Yes: 'legendRelocYes',
+    No: 'legendRelocNo',
+    [MISSING]: 'legendRelocNotStated',
+  },
   transfer_risk: {
     No: 'legendTransferNo',
     Possible: 'legendTransferPossible',
@@ -45,6 +51,7 @@ export const FILTER_FIELDS = [
   'company_origin',
   'work_style',
   'transfer_risk',
+  'relocation_support',
   'seniority_clean',
   'work_model',
 ];

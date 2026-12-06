@@ -9,7 +9,7 @@ export const GUIDE = {
   en: {
     fileTitle: 'The file',
     fileRules: [
-      'One CSV file (or tab-separated .tsv), UTF-8 with or without BOM. The first row holds the column names.',
+      'One CSV file (or tab-separated .tsv), UTF-8 with or without BOM; Shift_JIS files from Japanese Excel are converted automatically. The first row holds the column names.',
       'Column names are case-insensitive and their order does not matter. Unknown columns are ignored and listed after loading.',
       `One row = one job posting. Up to ${ROWS_LIMIT} rows per file.`,
       'List cells (skills, data domain) separate items with a pipe: Power BI | SQL | Excel, advanced. Commas inside an item are fine.',
@@ -55,6 +55,7 @@ export const GUIDE = {
         ['company_origin', 'Japanese (日系) / Foreign-affiliated (外資系)', 'Company origin filter and chart', 'Hidden'],
         ['employment_source', 'Direct (company) (直接雇用) / Haken / agency (派遣・紹介会社)', 'Employment source filter and chart', 'Hidden'],
         ['transfer_risk', 'From the posting text only. No: says 転勤なし, or fully remote. Possible: transfers possible (転勤あり, 勤務地変更の可能性あり) or several work sites listed. High-risk: expected or required (全国転勤, 転勤必須). Blank = not mentioned; an unknown workplace is not High-risk.', 'Transfer risk filter and chart', 'Hidden'],
+        ['relocation_support', 'Yes / No: relocation or visa support for moving to Japan explicitly offered, or explicitly not (or the job requires living in Japan already). Blank = not mentioned.', 'Relocation support filter, chart and analytics button', 'Hidden'],
         ['employment_type_basis, employment_source_basis', 'Stated / Inferred / Assumed worst', 'Include assumed-worst employment switch', 'Switch has no effect'],
         ['seniority', 'Junior / Mid / Senior / Manager+ (ジュニア or 若手, ミドル or 中堅, シニア, 管理職)', 'Seniority filter and chart', 'Hidden'],
         ['education', 'High school / Associate / vocational / Bachelor / Master / Doctorate / None required (高卒, 短大・専門卒, 大卒, 修士, 博士, 学歴不問)', 'Education chart', 'Hidden'],
@@ -79,7 +80,7 @@ export const GUIDE = {
   ja: {
     fileTitle: 'ファイル',
     fileRules: [
-      'CSVファイル1つ（タブ区切りの.tsvも可）、UTF-8（BOMの有無は問いません）。1行目は列名です。',
+      'CSVファイル1つ（タブ区切りの.tsvも可）、UTF-8（BOMの有無は問いません）。1行目は列名です。日本語版ExcelのShift_JISファイルは自動で変換します。',
       '列名は大文字・小文字を区別せず、順序も問いません。未対応の列は無視し、読み込み後に一覧表示します。',
       `1行＝1件の求人。1ファイル最大${ROWS_LIMIT}行です。`,
       'リスト形式のセル（スキル、データ領域）は「|」で区切ります。例：Power BI | SQL | Excel, advanced。項目内のカンマは問題ありません。',
@@ -125,6 +126,7 @@ export const GUIDE = {
         ['company_origin', 'Japanese（日系）/ Foreign-affiliated（外資系）', '企業区分のフィルターとグラフ', '隠す'],
         ['employment_source', 'Direct (company)（直接雇用）/ Haken / agency（派遣・紹介会社）', '雇用元のフィルターとグラフ', '隠す'],
         ['transfer_risk', '求人の記載のみで判断。No：「転勤なし」と明記、またはフルリモート。Possible：転勤の可能性あり（転勤あり、勤務地変更の可能性あり）、または複数の勤務地を記載。High-risk：転勤が前提・必須（全国転勤、転勤必須）。空欄＝記載なし。勤務地が不明・推定でもHigh-riskにはしません。', '転勤リスクのフィルターとグラフ', '隠す'],
+        ['relocation_support', 'Yes / No：日本への移住・ビザのサポートを明記、または明確になし（日本在住が必須を含む）。空欄＝記載なし', '移住サポートのフィルター・グラフ・分析ボタン', '隠す'],
         ['employment_type_basis, employment_source_basis', 'Stated / Inferred / Assumed worst', '「雇用条件の保守的推定を含む」スイッチ', 'スイッチは効果なし'],
         ['seniority', 'Junior / Mid / Senior / Manager+（ジュニア・若手、ミドル・中堅、シニア、管理職）', 'ポジションのレベルのフィルターとグラフ', '隠す'],
         ['education', 'High school / Associate / vocational / Bachelor / Master / Doctorate / None required（高卒、短大・専門卒、大卒、修士、博士、学歴不問）', '学歴のグラフ', '隠す'],
@@ -149,7 +151,7 @@ export const GUIDE = {
   ru: {
     fileTitle: 'Файл',
     fileRules: [
-      'Один CSV-файл (или .tsv с табуляцией), UTF-8 с BOM или без. В первой строке — названия столбцов.',
+      'Один CSV-файл (или .tsv с табуляцией), UTF-8 с BOM или без. В первой строке — названия столбцов. Файлы Shift_JIS из японского Excel преобразуются автоматически.',
       'Регистр названий столбцов и их порядок не важны. Неизвестные столбцы пропускаются и перечисляются после загрузки.',
       `Одна строка — одна вакансия. До ${ROWS_LIMIT} строк в файле.`,
       'В ячейках-списках (навыки, предметная область) элементы разделяются вертикальной чертой: Power BI | SQL | Excel, advanced. Запятые внутри элемента допустимы.',
@@ -195,6 +197,7 @@ export const GUIDE = {
         ['company_origin', 'Japanese (日系) / Foreign-affiliated (外資系)', 'Фильтр и график происхождения компании', 'Скрыто'],
         ['employment_source', 'Direct (company) (直接雇用) / Haken / agency (派遣・紹介会社)', 'Фильтр и график источника найма', 'Скрыто'],
         ['transfer_risk', 'Только по тексту вакансии. No: указано 転勤なし или работа полностью удалённая. Possible: переезд возможен (転勤あり, 勤務地変更の可能性あり) или указано несколько мест работы. High-risk: переезд ожидается или обязателен (全国転勤, 転勤必須). Пусто = не упомянуто; неизвестное место работы — не High-risk.', 'Фильтр и график риска переезда', 'Скрыто'],
+        ['relocation_support', 'Yes / No: помощь с переездом или визой в Японию явно предлагается или явно нет (в том числе если нужно уже жить в Японии). Пусто = не упомянуто.', 'Фильтр, график и кнопка аналитики поддержки переезда', 'Скрыто'],
         ['employment_type_basis, employment_source_basis', 'Stated / Inferred / Assumed worst', 'Переключатель «Учитывать худшие допущения о найме»', 'Переключатель ни на что не влияет'],
         ['seniority', 'Junior / Mid / Senior / Manager+ (ジュニア или 若手, ミドル или 中堅, シニア, 管理職)', 'Фильтр и график уровня позиции', 'Скрыто'],
         ['education', 'High school / Associate / vocational / Bachelor / Master / Doctorate / None required (高卒, 短大・専門卒, 大卒, 修士, 博士, 学歴不問)', 'График образования', 'Скрыто'],

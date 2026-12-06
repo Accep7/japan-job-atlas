@@ -47,6 +47,7 @@ const DETAIL_CATEGORY_KEYS = [
   'employment_type_jp',
   'employment_source',
   'transfer_risk',
+  'relocation_support',
   'work_style',
   'seniority_clean',
   'education',
@@ -152,15 +153,20 @@ export function renderDetailsPanel(options) {
       : state.selection;
 
   const isUnplaced = state.selection.view === 'unplaced';
+  const isRelocation = state.selection.view === 'relocation';
   const stated = state.filters.location === 'stated';
   const rows = isUnplaced
     ? state.unplaced || []
-    : areaRows(state.filtered, querySelection, state.filters.location, state.geography);
+    : isRelocation
+      ? state.relocationRows || []
+      : areaRows(state.filtered, querySelection, state.filters.location, state.geography);
   const root = qs('#detail-content');
   root.replaceChildren();
 
   const title = isUnplaced
     ? { line1: t(stated ? 'unplacedTitleStated' : 'unplacedTitleAssumed'), line2: '' }
+    : isRelocation
+      ? { line1: t('relocationTitle'), line2: '' }
     : state.selection.view === 'elsewhere'
       ? { line1: `${displayCityName(state.selection.city, state.lang, state.names)} · ${t('elsewhere')}`, line2: '' }
       : map.insightTitle(
@@ -199,17 +205,18 @@ export function renderDetailsPanel(options) {
   }
 
   // Headline area posting count and share (for postings off the map: of all filtered postings).
-  const base = state.filtered.length + (isUnplaced ? rows.length : 0);
+  const base = state.filtered.length + (isUnplaced ? rows.length : isRelocation ? (state.unplaced || []).length : 0);
   const share = base ? ((rows.length / base) * 100).toFixed(1) : '0.0';
   root.append(
     el('div', { class: 'area-total' }, [
       el('strong', { text: String(rows.length) }),
-      el('span', { text: t('share', { share }) }),
+      el('span', { text: t('share', { share, n: rows.length }) }),
     ])
   );
   if (isUnplaced) {
     root.append(el('p', { class: 'muted', text: t(stated ? 'unplacedNoteStated' : 'unplacedNoteAssumed') }));
   }
+  if (isRelocation) root.append(el('p', { class: 'muted', text: t('relocationNote') }));
 
   // Compare with all of Japan: the filtered postings of every area (remembered in this browser).
   state.compareJapan ??= storage.get('atlas-compare') !== 'off';

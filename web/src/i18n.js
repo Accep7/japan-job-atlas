@@ -166,6 +166,20 @@ export const ui = {
     matched_keywords: 'Matched keyword',
     employment_type_jp: 'Employment type',
     transfer_risk: 'Transfer risk',
+    relocation_support: "Relocation support",
+    legendRelocYes: "Posting explicitly offers relocation or visa support for moving to Japan",
+    legendRelocNo: "Posting explicitly offers none, or requires living in Japan or the right to work here already",
+    legendRelocNotStated: "Posting does not mention relocation or visa support",
+    relocationButton: "View analytics on postings with relocation support",
+    relocationTitle: "Relocation support offered",
+    relocationNote: "Postings that explicitly offer relocation or visa support for moving to Japan, including any not on the map.",
+    duplicatesReport: "Skipped {n} repeated rows (the same site and ID, or the same link).",
+    duplicatesReportOne: "Skipped 1 repeated row (the same site and ID, or the same link).",
+    shiftJisNote: "The file was in Shift_JIS (as saved by Japanese Excel) and was converted.",
+    loadSuccessOne: "Loaded 1 posting. The map now uses your file.",
+    unplacedOne: "1 posting has no place on the map (remote, nationwide or an unrecognized location), so the map, counts and charts leave it out. Open it with the button under Location evidence.",
+    shareOne: "posting · {share}% of filtered total",
+    countOne: "{n} of 1 posting",
     focus_duty: '{subject} duty',
     skills: 'Skills',
     top: 'Top N',
@@ -184,7 +198,7 @@ export const ui = {
     optional: 'optional',
     freeText: 'Free text',
     loadSuccess: 'Loaded {n} postings. The map now uses your file.',
-    locationReport: 'Location best guesses: {guesses}. Location warnings: {warnings}.',
+    locationReport: "Ambiguous place names matched to the likeliest place: {guesses}. Location warnings: {warnings}.",
     locationWarning: 'Row {row}: ambiguous ward “{value}”; kept at the known city/prefecture level, or unmapped when no context is available.',
     uploadTitle: 'Your uploaded job data · {subject}',
     uploadSource: 'Your CSV · saved in this browser only',
@@ -401,6 +415,20 @@ export const ui = {
     matched_keywords: '一致したキーワード',
     employment_type_jp: '雇用形態',
     transfer_risk: '転勤リスク',
+    relocation_support: "移住サポート",
+    legendRelocYes: "日本への移住やビザのサポートを明記",
+    legendRelocNo: "サポートなしと明記、または日本在住・日本での就労資格が必須",
+    legendRelocNotStated: "移住やビザのサポートについて記載なし",
+    relocationButton: "移住サポートのある求人の分析を見る",
+    relocationTitle: "移住サポートあり",
+    relocationNote: "日本への移住やビザのサポートを明記している求人です（地図に表示されない求人も含みます）。",
+    duplicatesReport: "重複する{n}行をスキップしました（同じサイトとID、または同じリンク）。",
+    duplicatesReportOne: "重複する1行をスキップしました（同じサイトとID、または同じリンク）。",
+    shiftJisNote: "ファイルはShift_JIS（日本語版Excelの保存形式）だったため、変換して読み込みました。",
+    loadSuccessOne: "1件を読み込みました。地図に反映されています。",
+    unplacedOne: "1件は地図上の場所がありません（リモート、全国、または特定できない勤務地）。地図・件数・グラフには含まれません。「所在地の根拠」の下のボタンで確認できます。",
+    shareOne: "件 · 絞り込み後の全体の{share}%",
+    countOne: "1件中 {n}件",
     focus_duty: '{subject}の担当業務',
     skills: 'スキル',
     top: '上位Nスキル',
@@ -419,7 +447,7 @@ export const ui = {
     optional: '任意',
     freeText: '自由記述',
     loadSuccess: '{n}件を読み込みました。地図に反映されています。',
-    locationReport: '所在地の推定：{guesses}件。所在地の警告：{warnings}件。',
+    locationReport: "同名の地名を最も可能性の高い場所に割り当て：{guesses}件。所在地の警告：{warnings}件。",
     locationWarning: '{row}行目：区名「{value}」を特定できません。判明している市・都道府県単位で集計し、手がかりがない場合は地図に配置しません。',
     uploadTitle: '読み込んだ求人データ · {subject}',
     uploadSource: 'あなたのCSV · このブラウザにのみ保存',
@@ -774,7 +802,10 @@ export { cyrillic };
 export function createTranslator(lang, defaults = {}) {
   return (key, args = {}) => {
     const merged = { ...defaults, ...args };
-    let text = ui[lang]?.[key] ?? ui.en[key] ?? key;
+    // A "…One" variant (e.g. loadSuccessOne) is used when the count is 1: args.plural, else args.n.
+    const count = merged.plural ?? merged.n;
+    const one = Number(count) === 1 ? ui[lang]?.[`${key}One`] : null;
+    let text = one ?? ui[lang]?.[key] ?? ui.en[key] ?? key;
     for (const [k, v] of Object.entries(merged)) {
       text = text.replaceAll(`{${k}}`, String(v));
     }

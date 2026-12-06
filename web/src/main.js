@@ -5,7 +5,7 @@ import { APP_NAME, DEFAULT_SUBJECT, POSTINGS_PAGE_SIZE } from './config.js';
 import { filterPostings, groupCounts, requiredKeywordSet, sourceStats } from './data/analytics.js';
 import { createGeography, quickAreaNames } from './data/geography.js';
 import { MAX_KEYWORDS, splitKeywords } from './data/agent-prompt.js';
-import { importSingleCsv } from './data/importer.js';
+import { decodeCsvBytes, importSingleCsv } from './data/importer.js';
 import { clearMappings, clearUpload, loadMappings, loadUpload, saveMappings, saveUpload } from './data/upload-store.js';
 import { csvToMappings, mappingIndex, mappingKey, mappingsToCsv, mergeMappings, placeLabel } from './data/value-review.js';
 import { createTranslator, formatUploadError, LANGUAGES, localName, translateCategory } from './i18n.js';
@@ -336,7 +336,22 @@ function regionBreakdownNote() {
   return parts.length ? ` · ${t('regionBreakdown')}: ${parts.join(', ')}` : '';
 }
 
+let clearOpenedFromUpload = false;
+
 function openDialog(id) {
+  // Keyboard focus goes back where it was (or to the menu button on phones) when the dialog closes.
+  const opener = document.activeElement;
+  const dialog = qs(`#${id}`);
+  dialog?.addEventListener(
+    'close',
+    () => {
+      if (document.querySelector('dialog[open]')) return;
+      const visible = opener?.isConnected && opener !== document.body && opener.getClientRects().length > 0;
+      const target = visible ? opener : isMobile() ? qs('#menu-toggle') : null;
+      target?.focus({ preventScroll: true });
+    },
+    { once: true }
+  );
   document.body.classList.remove('menu-open');
   qs('#menu-toggle').setAttribute('aria-expanded', 'false');
   if (isMobile()) document.body.classList.remove('mobile-filters');
@@ -450,10 +465,13 @@ function update() {
   if (!req.hasRequired) state.filters.required = 'off';
   state.filtered = filterPostings(state.postings, state.filters, state.geography);
   state.unplaced = filterPostings(state.postings, state.filters, state.geography, { placed: false });
+  // Postings that offer relocation support, on the map or not (the relocation insights panel).
+  state.relocationRows = [...state.filtered, ...state.unplaced].filter((p) => String(p.relocation_support || '').toLowerCase() === 'yes');
   updateFilterSummary({ state, t });
   map.updateData();
   // The "not on the map" panel closes once no filtered posting is off the map.
   if (state.selection?.view === 'unplaced' && !state.unplaced.length) closeDetails();
+  else if (state.selection?.view === 'relocation' && !state.relocationRows.length) closeDetails();
   else if (state.selection) renderDetails();
 }
 
@@ -594,6 +612,11 @@ function syncStaticText() {
       map.stopCamera();
       map.zoomToData(false);
     },
+    onShowRelocation: () => {
+      openAreaPanel({ view: 'relocation', name: 'relocation' });
+      map.stopCamera();
+      map.zoomToData(false);
+    },
   });
   buildAboutDialog({ state, t });
   qs('#clear-data').hidden = !state.localSource;
@@ -658,13 +681,15 @@ async function applyUpload(upload) {
   return result;
 }
 
-function uploadReport(result, saved) {
+function uploadReport(result, saved, encoding) {
   const { excluded, ignoredColumns, unparsed } = result.report;
   const parts = [
     t('loadSuccess', { n: result.postings.length }),
     t('locationReport', { guesses: result.bestGuessMatches, warnings: result.warnings.length }),
   ];
   if (excluded.partTime || excluded.freelance || excluded.chosen) parts.push(t('excludedReport', { ...excluded }));
+  if (result.report.duplicates) parts.push(t('duplicatesReport', { n: result.report.duplicates }));
+  if (encoding === 'shift_jis') parts.push(t('shiftJisNote'));
   if (ignoredColumns.length) parts.push(t('ignoredColumnsReport', { list: ignoredColumns.join(', ') }));
   if (unparsed.salary || unparsed.hourly || unparsed.workStyle || unparsed.location) {
     parts.push(t('unparsedReport', { ...unparsed }));
@@ -690,6 +715,8 @@ function showUploadErrors(errors) {
 // Put the upload on the map, keep it in this browser, and show the load report in the Upload tab.
 async function finishUpload(upload, result, geography) {
   commitUpload(upload, result, geography);
+  // The map title belongs to this upload only; the next file starts without it.
+  qs('#subject-title').value = '';
   const saved = await saveUpload(upload);
   closeDetails(false);
   syncStaticText();
@@ -698,7 +725,7 @@ async function finishUpload(upload, result, geography) {
   const statusEl = qs('#upload-status');
   const errorsEl = qs('#upload-errors');
   errorsEl.replaceChildren();
-  statusEl.replaceChildren(uploadReport(result, saved));
+  statusEl.replaceChildren(uploadReport(result, saved, upload.encoding));
   if (result.report.autoFilled) {
     statusEl.append(
       ' ',
@@ -732,7 +759,7 @@ function downloadMappings(entries) {
 }
 
 async function readMappingFile(file) {
-  return csvToMappings(await file.text(), Papa);
+  return csvToMappings(decodeCsvBytes(await file.arrayBuffer()).text, Papa);
 }
 
 // Review screen: 'upload' before the map switches, 'edit' for the loaded dataset.
@@ -773,7 +800,8 @@ async function handleImport(file) {
   qs('#upload-errors').replaceChildren();
   qs('#upload-status').textContent = '';
 
-  const upload = { text: await file.text(), name: file.name, subject: getUploadSubject(file.name), savedAt: new Date().toISOString() };
+  const decoded = decodeCsvBytes(await file.arrayBuffer());
+  const upload = { text: decoded.text, name: file.name, subject: getUploadSubject(file.name), savedAt: new Date().toISOString(), encoding: decoded.encoding };
   const { geography, result } = await importUpload(upload);
 
   if (result.errors.length) {
@@ -828,7 +856,7 @@ function setSubjectForm(subject) {
     btn.setAttribute('aria-pressed', String(btn.dataset.type === subject.type));
   }
   qs('#subject-label').value = subject.label?.[state.lang] || subject.label?.en || '';
-  qs('#subject-title').value = subject.title || '';
+  qs('#subject-title').value = '';
   syncSubjectForm();
 }
 
@@ -1030,9 +1058,17 @@ function wireEvents() {
 
   qs('#clear-data').addEventListener('click', () => {
     qs('#upload-dialog').close();
+    clearOpenedFromUpload = true;
     openDialog('clear-dialog');
   });
-  qs('#clear-cancel').addEventListener('click', () => qs('#clear-dialog').close());
+  qs('#clear-cancel').addEventListener('click', () => {
+    qs('#clear-dialog').close();
+    if (clearOpenedFromUpload) openDialog('upload-dialog');
+  });
+  qs('#clear-dialog').addEventListener('close', () => {
+    // Set again by the Upload tab's button; the title-card link opens it on its own.
+    setTimeout(() => (clearOpenedFromUpload = false), 0);
+  });
   qs('#review-values').addEventListener('click', () => reviewLoadedData());
   qs('#choices-download').addEventListener('click', () => downloadMappings(savedMappings));
   qs('#choices-file').addEventListener('change', async (e) => {

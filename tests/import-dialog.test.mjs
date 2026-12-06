@@ -61,9 +61,18 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
   assert.match(publicFull, /This is a long task: keep going until you reach the limit/);
   assert.match(publicFull, /for each selected site you could not use: why .* and what you did instead/);
   assert.match(publicFull, /in up to 20 broad groups of your own \(fewer for a small survey\)/);
-  // Private analysis: unverified rules are not a reason to skip a site; publication stays strict.
-  assert.match(privateBasic, /You do not need written permission: if you cannot find or check a site's rules, use it politely/);
-  assert.doesNotMatch(publicFull, /You do not need written permission/);
+  // Private analysis: browse like a person looking for a job, no robots.txt checks; only sites whose
+  // terms explicitly forbid automated access are skipped. Publication stays strict.
+  assert.match(privateBasic, /Look for jobs the way a person looking for a job would/);
+  assert.doesNotMatch(privateBasic, /terms explicitly forbid automated access/);
+  // Every site is tried first; human checks pause the run for the user, who completes them.
+  assert.match(privateBasic, /BEFORE YOU COLLECT\n- Open each selected site's search page once/);
+  assert.match(privateBasic, /send me a push notification if your tool can, otherwise a message\. Then wait until I confirm/);
+  assert.match(privateBasic, /Never solve or get around these checks yourself/);
+  assert.doesNotMatch(privateBasic, /robots/i);
+  assert.doesNotMatch(publicFull, /Look for jobs the way a person looking for a job would/);
+  assert.match(privateBasic, /One page at a time, never in parallel/);
+  assert.match(privateBasic, /try your other search terms and the next result pages/);
   assert.match(publicFull, /- each used site's reuse conditions, with a link;\n- anything you were unsure about\./);
 
   const keywordFull = buildAgentPrompt({ ...base, depth: 'full', period: { mode: 'since', since: '2026-11-01' } });
@@ -118,4 +127,26 @@ test('column guide and prompt form have matching EN/JA content', () => {
   assert.equal(keys(PROMPT_TEXT.ja), keys(PROMPT_TEXT.en));
   assert.equal(PROMPT_TEXT.ja.privateText.length, PROMPT_TEXT.en.privateText.length);
   assert.equal(PROMPT_TEXT.ja.publicText.length, PROMPT_TEXT.en.publicText.length);
+});
+
+test('agent prompt: date filters and custom splits must be complete; relocation is optional', async () => {
+  const { validPeriod } = await import('../web/src/data/agent-prompt.js');
+  const today = new Date(Date.UTC(2026, 11, 6));
+  assert.equal(validPeriod({ mode: 'any' }, today), true);
+  assert.equal(validPeriod({ mode: 'days', days: '30' }, today), true);
+  for (const days of ['0', '17.5', '3651', '', 'abc']) assert.equal(validPeriod({ mode: 'days', days }, today), false, days);
+  assert.equal(validPeriod({ mode: 'since', since: '2026-11-01' }, today), true);
+  for (const since of ['', '2026-02-30', '2027-01-01']) assert.equal(validPeriod({ mode: 'since', since }, today), false, since);
+
+  const opts = { ...base, sites: ['Indeed', 'doda'], maxPostings: '300' };
+  assert.deepEqual(missingPromptFields({ ...opts, splitCounts: [['Indeed', '100'], ['doda', '200']] }), []);
+  assert.deepEqual(missingPromptFields({ ...opts, splitCounts: [['Indeed', '999'], ['doda', '1']] }), ['split'], 'above the limit');
+  assert.deepEqual(missingPromptFields({ ...opts, splitCounts: [['Indeed', ''], ['doda', '5']] }), ['split'], 'a site without a number');
+  assert.deepEqual(missingPromptFields({ ...opts, splitCounts: [['Indeed', '0'], ['doda', '0']] }), ['split'], 'nothing to collect');
+  assert.match(buildAgentPrompt({ ...opts, splitCounts: [['Indeed', '100'], ['doda', '200']] }), /Split: Indeed 100, doda 200\./);
+
+  const withRelocation = buildAgentPrompt({ ...opts, relocation: true });
+  assert.match(withRelocation, /\nrelocation_support Yes = the posting explicitly offers relocation or visa support/);
+  assert.match(withRelocation, /record explicit relocation support in relocation_support \(see below\)\. Do not limit the search/);
+  assert.doesNotMatch(buildAgentPrompt(opts), /relocation_support/);
 });

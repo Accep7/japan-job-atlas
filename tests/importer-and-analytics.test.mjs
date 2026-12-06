@@ -443,3 +443,49 @@ test('required keywords: read from the file, filter at least one / all, prompt a
   assert.doesNotMatch(full, /focus_direct_duty/, 'direct duty is no longer asked for');
   assert.doesNotMatch(buildAgentPrompt({ ...opts, subjectType: 'occupation', depth: 'full' }), /required_keywords|focus_duty/);
 });
+
+test('repeats are skipped, not fatal: IDs count per site, the same link is a repeat', async () => {
+  const csv = [
+    'title,location,id,url,site',
+    'Cross-source Tokyo,東京都港区,123,https://example.com/a/123,Board A',
+    'Cross-source Osaka,大阪府大阪市北区,123,https://example.com/b/123,Board B',
+    'Same site and ID,Tokyo,123,https://example.com/a/999,Board A',
+    'Same link again,Tokyo,124,https://example.com/a/123/,Board A',
+  ].join('\n');
+  const { postings, errors, report } = importSingleCsv(csv, geography, Papa);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(postings.map((p) => p.title), ['Cross-source Tokyo', 'Cross-source Osaka']);
+  assert.equal(report.duplicates, 2);
+  assert.equal(new Set(postings.map((p) => p.key)).size, 2, 'posting keys stay unique');
+});
+
+test('Shift_JIS files from Japanese Excel are decoded; UTF-8 stays as is', async () => {
+  const { decodeCsvBytes } = await import('../web/src/data/importer.js');
+  // テスト,東京都港区 in Shift_JIS (CP932).
+  const sjis = new Uint8Array([0x83, 0x65, 0x83, 0x58, 0x83, 0x67, 0x2c, 0x93, 0x8c, 0x8b, 0x9e, 0x93, 0x73, 0x8d, 0x60, 0x8b, 0xe6]);
+  assert.deepEqual(decodeCsvBytes(sjis), { text: 'テスト,東京都港区', encoding: 'shift_jis' });
+  const utf8 = new TextEncoder().encode('テスト,東京都港区');
+  assert.deepEqual(decodeCsvBytes(utf8), { text: 'テスト,東京都港区', encoding: 'utf-8' });
+});
+
+test('relocation support: read from the file, filterable with Not stated, every option has a legend', async () => {
+  const { filterOptions, VALUE_LEGENDS, MISSING, FILTER_FIELDS } = await import('../web/src/data/analytics.js');
+  const csv = ['title,location,relocation_support', 'A,Tokyo,Yes', 'B,Osaka,ビザサポートなし', 'C,Kyoto,'].join('\n');
+  const { postings, errors } = importSingleCsv(csv, geography, Papa);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(postings.map((p) => p.relocation_support), ['Yes', 'No', null]);
+  assert.ok(FILTER_FIELDS.includes('relocation_support'));
+  assert.deepEqual(filterOptions(postings, 'relocation_support'), ['Yes', 'No', MISSING]);
+  for (const key of Object.values(VALUE_LEGENDS.relocation_support)) assert.ok(ui.en[key] && ui.ja[key], key);
+  const filters = { location: 'assumed', categories: { relocation_support: ['Yes'] }, worst: true };
+  assert.deepEqual(filterPostings(postings, filters, geography).map((p) => p.title), ['A']);
+});
+
+test('singular forms: a count of 1 uses the "One" text where a language has one', async () => {
+  const { createTranslator } = await import('../web/src/i18n.js');
+  const t = createTranslator('en');
+  assert.equal(t('loadSuccess', { n: 1 }), 'Loaded 1 posting. The map now uses your file.');
+  assert.equal(t('loadSuccess', { n: 2 }), 'Loaded 2 postings. The map now uses your file.');
+  assert.equal(t('count', { n: 1, total: 1, plural: 1 }), '1 of 1 posting');
+  assert.equal(t('count', { n: 1, total: 3, plural: 3 }), '1 of 3 postings');
+});

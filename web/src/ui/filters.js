@@ -7,7 +7,7 @@ import { el, qs } from './dom.js';
 // Filters whose values follow a reading rule worth stating next to them.
 const FILTER_HELP = new Set(['years_bucket', 'salary_band', 'employment_type_jp', 'work_style', 'seniority_clean', 'work_model']);
 
-export function buildFilterControls({ state, t, translateCat, getSubject, onFilterChange, onOpenDialog, onShowUnplaced }) {
+export function buildFilterControls({ state, t, translateCat, getSubject, onFilterChange, onOpenDialog, onShowUnplaced, onShowRelocation }) {
   const root = qs('#filter-controls');
   if (!root) return;
   root.replaceChildren();
@@ -145,6 +145,18 @@ export function buildFilterControls({ state, t, translateCat, getSubject, onFilt
     if (FILTER_HELP.has(key)) details.append(summary, el('p', { class: 'muted filter-help', text: t(`help_${key}`) }), fieldset);
     else details.append(summary, fieldset);
     section.append(details);
+    // Relocation support: open the area panel for the postings that offer it.
+    if (key === 'relocation_support') {
+      const button = el('button', {
+        id: 'relocation-insights',
+        type: 'button',
+        class: 'unplaced-insights',
+        text: t('relocationButton'),
+        onclick: () => onShowRelocation?.(),
+      });
+      button.hidden = !(state.relocationRows || []).length;
+      section.append(button);
+    }
   }
 
   const mobileTools = el('div', { class: 'mobile-tools' }, [
@@ -157,7 +169,7 @@ export function buildFilterControls({ state, t, translateCat, getSubject, onFilt
 export function updateFilterSummary({ state, t }) {
   const countEl = qs('#count');
   if (countEl) {
-    countEl.textContent = t('count', { n: state.filtered.length, total: state.postings.length });
+    countEl.textContent = t('count', { n: state.filtered.length, total: state.postings.length, plural: state.postings.length });
   }
 
   const excludedEl = qs('#excluded');
@@ -171,6 +183,9 @@ export function updateFilterSummary({ state, t }) {
       excludedEl.textContent = unplaced ? t('unplaced', { n: unplaced }) : '';
     }
   }
+
+  const relocationButton = qs('#relocation-insights');
+  if (relocationButton) relocationButton.hidden = !(state.relocationRows || []).length;
 
   const unplacedButton = qs('#unplaced-insights');
   if (unplacedButton) {

@@ -1817,6 +1817,22 @@
     padding-block: 7px;
   }
 
+  /* The original posting opens on its site, in a new tab. */
+  .posting-card > a {
+    color: var(--accent);
+    text-decoration: none;
+
+    &::after {
+      content: " ↗";
+      font-size: 0.85em;
+    }
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+  }
+
   .posting-card {
     padding-block: 12px;
     border-block-end: 1px solid var(--line);
@@ -2517,6 +2533,44 @@
     display: grid;
     gap: 16px;
     margin-block-start: 16px;
+  }
+
+  /* Agent prompt form: select-all button and one number box per site for a custom split. */
+  .site-select-all {
+    display: block;
+    inline-size: auto;
+    width: auto;
+    margin-block: 4px 8px;
+    font-size: 12px;
+    min-block-size: 32px;
+    padding: 4px 12px;
+  }
+
+  .split-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 6px 14px;
+    margin-block: 8px 4px;
+
+    .split-total {
+      grid-column: 1 / -1;
+      margin: 2px 0 0;
+      font-size: 12px;
+    }
+  }
+
+  .split-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+
+    input {
+      inline-size: 72px;
+      min-block-size: 32px;
+      text-align: end;
+    }
   }
 
   /* "Use an agent that can browse" note in the Agent prompt tab. */

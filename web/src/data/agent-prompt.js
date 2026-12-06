@@ -4,8 +4,13 @@
 export const PROMPT_TEMPLATE = `You are preparing a dataset of job postings in Japan for a map-based visualization tool that charts job openings by area, salary, skills and requirements. I will load your CSV into that tool in my browser.
 
 PURPOSE: {{PURPOSE}}
-{{#PRIVATE}}This is for my private analysis only; I will not republish individual postings. A site is fine to use unless its robots.txt disallows its search or job pages, or its terms explicitly forbid automated access or data collection. You do not need written permission: if you cannot find or check a site's rules, use it politely and say so in your note.{{/PRIVATE}}
+{{#PRIVATE}}This is for my private analysis only; I will not republish individual postings. Look for jobs the way a person looking for a job would, on the sites' normal public pages.{{/PRIVATE}}
 {{#PUBLIC}}I intend to publish or share results based on this data. Before using a site, read its terms of use and use it only if they allow reuse or republication of its job information. Skip sites that restrict reuse, even if the pages are readable, and tell me. For each site you use, report its reuse conditions (attribution, update or removal duties, required disclosures) with a link.{{/PUBLIC}}
+
+BEFORE YOU COLLECT
+- Open each selected site's search page once, in the order listed, and note every site that shows a captcha, a Cloudflare check or another "verify you are human" page.
+- If any site shows such a check, stop and tell me which sites need it: send me a push notification if your tool can, otherwise a message. Then wait until I confirm that I have completed the checks in your browser, and continue with those sites. Never solve or get around these checks yourself.
+- If nobody can answer (an unattended run), skip those sites and say so in your note.
 
 TASK
 {{#OCCUPATION}}Collect full-time job postings in Japan for this job role: "{{SUBJECT}}".
@@ -16,13 +21,16 @@ TASK
 - Also match the common Japanese and English spellings of each keyword (e.g. パワーBI for Power BI, エクセル for Excel).{{/KEYWORD}}
 - Sites: {{SITES}}. Split: {{SITE_SPLIT}}.
 - Some sites block or redirect visitors from outside Japan. If a site shows another country's version or redirects you, use its Japan address (e.g. jp.indeed.com) and set the location to Japan.
-- If a selected site is still not available to you (blocked, region-locked, login wall, captcha, or excluded by its rules), skip it and give its share to the next selected site you can access, in the order listed. Never use a VPN or proxy to get around a block.
+- If a selected site is still not available to you (blocked, region-locked, login wall, or a check that was not completed), skip it and give its share to the next selected site you can access, in the order listed. Never use a VPN or proxy to get around a block.
 - Aim to reach {{MAX_POSTINGS}} postings in total using the sites you can access; never exceed it. This is a long task: keep going until you reach the limit or have used up every site you can access. Do not stop after a few pages.
 - Published: {{PERIOD}}. Work location: {{AREA}}.
+{{#RELOCATION}}- I am also interested in jobs open to candidates moving to Japan from abroad: record explicit relocation support in relocation_support (see below). Do not limit the search to those jobs.{{/RELOCATION}}
 - Take postings in each site's default order of its main search results. Skip ads, sponsored cards and "recommended" blocks; do not re-sort; do not cherry-pick. Note the search settings and the date you searched.
 
 RULES
-- Read public pages only, like a normal visitor. Do not log in, do not solve captchas or get around blocks, and do not apply, save or message. Pause a few seconds between pages. If a site blocks you (403/429, captcha, login wall), stop using it and tell me.
+- Browse like a person looking for a job: use each site's normal search with your search terms and filters, page through the results, and open postings one at a time. One page at a time, never in parallel, with a pause of a few seconds between pages.
+- Before deciding a site has nothing more, try your other search terms and the next result pages.
+- Read public pages only. Do not log in, do not solve captchas yourself or get around blocks, and do not apply, save or message. If a site blocks you (403/429 or a login wall), stop using it and tell me. If a captcha or human check appears later, pause and ask me as in BEFORE YOU COLLECT.
 - Full-time only: include permanent, fixed-term contract and dispatch jobs that are full-time. Skip part-time (パート, アルバイト, casual work) and freelance / 業務委託 contracts entirely:
   - if the site has an employment-type filter, use it to leave them out of the search;
   - if a search result already shows it, do not open it;
@@ -49,6 +57,9 @@ employment_type  as written, e.g. 正社員 / 契約社員 / 派遣
 work_style       only explicit remote / hybrid / telework / on-site wording, copied as written; blank if not stated (do not infer on-site from an address)
 skills_must      required skills or licenses, short names separated by " | ". Use ONE spelling per skill across all rows (e.g. always "Excel", never also エクセル). Keep important levels (普通自動車免許（AT限定可）). Not experience, not duties, not 不問.
 skills_welcome   nice-to-have skills, same format
+{{#RELOCATION}}
+relocation_support Yes = the posting explicitly offers relocation or visa support to candidates moving to Japan (visa sponsorship, relocation package, moving costs, overseas applicants welcome with support); No = it explicitly offers none, or requires applicants to already live in Japan or hold the right to work here; blank if not mentioned
+{{/RELOCATION}}
 {{#KEYWORD}}
 matched_keywords which of the keywords above the posting mentions, separated by " | " and spelled exactly as listed (e.g. {{KEYWORD_EXAMPLE}})
 required_keywords which of the matched keywords are MUST requirements (必須, required qualifications), same format; blank if none. Preferred / 歓迎 / nice-to-have mentions do not count.
@@ -142,6 +153,7 @@ export function buildAgentPrompt(options) {
     KEYWORD: options.subjectType === 'keyword',
     OCCUPATION: options.subjectType !== 'keyword',
     FULL: options.depth === 'full',
+    RELOCATION: Boolean(options.relocation),
   };
   const values = {
     PURPOSE: options.purpose === 'public' ? 'Publication' : 'Private analysis',
@@ -150,12 +162,41 @@ export function buildAgentPrompt(options) {
     KEYWORD_EXAMPLE: keywords.slice(0, 2).join(' | '),
     FILE_SUBJECT: subject.replace(/[\\/:*?"<>|,\s]+/g, '-').replace(/-+/g, '-') || 'survey',
     SITES: options.sites.join(', '),
-    SITE_SPLIT: String(options.split || '').trim() || 'evenly',
+    SITE_SPLIT: customSplitText(options) || String(options.split || '').trim() || 'evenly',
     PERIOD: describePeriod(options.period),
     AREA: String(options.area || '').trim() || 'all of Japan',
     MAX_POSTINGS: Number(options.maxPostings) > 0 ? Math.round(Number(options.maxPostings)) : 300,
   };
   return fillTemplate(PROMPT_TEMPLATE, flags, values);
+}
+
+/** "Indeed 100, doda 200" from a custom per-site split ([[site, count], ...]). */
+function customSplitText(options) {
+  const pairs = options.splitCounts || [];
+  return pairs.length ? pairs.map(([site, n]) => `${site} ${Number(n)}`).join(', ') : '';
+}
+
+const isWhole = (value, min, max) => /^\d+$/.test(String(value ?? '').trim()) && Number(value) >= min && Number(value) <= max;
+
+/** A date filter that is chosen must be complete: 1-3650 whole days, or a real date not in the future. */
+export function validPeriod(period, today = new Date()) {
+  if (period?.mode === 'days') return isWhole(period.days, 1, 3650);
+  if (period?.mode === 'since') {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(period.since || ''));
+    if (!m) return false;
+    const date = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return date.getUTCMonth() === +m[2] - 1 && date.getTime() <= today.getTime();
+  }
+  return true;
+}
+
+/** A custom split gives every site a whole number, at least one above 0, adding up to no more than the limit. */
+export function validSplit(options) {
+  if (!options.splitCounts) return true;
+  const pairs = options.splitCounts;
+  if (!pairs.length || pairs.some(([, n]) => !isWhole(n, 0, MAX_PROMPT_POSTINGS))) return false;
+  const total = pairs.reduce((s, [, n]) => s + Number(n), 0);
+  return total > 0 && (!validMaxPostings(options.maxPostings) || total <= Number(options.maxPostings));
 }
 
 /** Is the upper limit a whole number from 1 to MAX_PROMPT_POSTINGS? */
@@ -166,7 +207,7 @@ export function validMaxPostings(value) {
 
 /**
  * What still blocks the prompt, as keys for the UI: purpose, subject, keywords (more than
- * MAX_KEYWORDS), sites, max.
+ * MAX_KEYWORDS), sites, max, period (an incomplete date filter), split (an invalid custom split).
  */
 export function missingPromptFields(options) {
   const missing = [];
@@ -175,5 +216,7 @@ export function missingPromptFields(options) {
   else if (options.subjectType === 'keyword' && splitKeywords(options.subject).length > MAX_KEYWORDS) missing.push('keywords');
   if (!options.sites.length) missing.push('sites');
   if (!validMaxPostings(options.maxPostings)) missing.push('max');
+  if (!validPeriod(options.period)) missing.push('period');
+  if (!validSplit(options)) missing.push('split');
   return missing;
 }

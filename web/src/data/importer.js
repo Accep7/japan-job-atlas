@@ -280,6 +280,10 @@ export const CHOICES = {
     Dispatch: ['派遣・SES常駐', 'SES', '常駐'],
   },
   focus_direct_duty: { Yes: ['はい'], No: ['いいえ'] },
+  relocation_support: {
+    Yes: ['はい', 'あり', 'Offered', 'Available', 'Supported', 'Visa sponsorship', 'ビザサポートあり'],
+    No: ['いいえ', 'なし', 'Not offered', 'Not available', 'Not supported', 'No visa sponsorship', 'ビザサポートなし'],
+  },
 };
 
 function normalizeChoice(value, choices) {
@@ -327,7 +331,7 @@ const KNOWN_COLUMNS = new Set(
     'experience', 'years_min', 'years_bucket', 'jp_level', 'en_level', 'jlpt_required', 'toeic_required',
     'other_languages', 'employment_type', 'employment_type_jp', 'employment_type_basis', 'employment_source',
     'employment_source_basis', 'workplace_owner', 'role_family', 'company_origin', 'work_model', 'work_model_basis',
-    'focus_duty', 'pbi_duty', 'focus_direct_duty', 'pbi_direct_duty', 'matched_keywords', 'required_keywords', 'industry', 'data_domain', 'data_domain_clean',
+    'focus_duty', 'pbi_duty', 'focus_direct_duty', 'pbi_direct_duty', 'matched_keywords', 'required_keywords', 'relocation_support', 'industry', 'data_domain', 'data_domain_clean',
     'seniority', 'seniority_clean', 'education', 'work_style', 'skills_must', 'skills_welcome', 'transfer_risk',
   ].map(fold)
 );
@@ -357,6 +361,23 @@ function salaryNumber(raw) {
  * Parse the Use-your-own-data CSV (one file, UTF-8, comma or tab separated).
  * Blocking problems go to `errors`; the rest is summarized in `report` for the upload status.
  */
+/**
+ * Text of an uploaded file. UTF-8 (with or without BOM) is expected; a file that is not valid
+ * UTF-8 is read as Shift_JIS (CP932), the encoding Japanese Excel saves CSV files in.
+ */
+export function decodeCsvBytes(bytes) {
+  const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  try {
+    return { text: new TextDecoder('utf-8', { fatal: true }).decode(data), encoding: 'utf-8' };
+  } catch {
+    try {
+      return { text: new TextDecoder('shift_jis').decode(data), encoding: 'shift_jis' };
+    } catch {
+      return { text: new TextDecoder('utf-8').decode(data), encoding: 'utf-8' };
+    }
+  }
+}
+
 export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT_ROWS, mappings = [] } = {}) {
   const errors = [];
   const warnings = [];
@@ -366,6 +387,8 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
     excluded: { partTime: 0, freelance: 0, chosen: 0 },
     ignoredColumns: [],
     unparsed: { salary: 0, hourly: 0, workStyle: 0, location: 0 },
+    // Rows left out as repeats: the same site and ID, or the same link.
+    duplicates: 0,
     // Review values (IMPORT-GUIDE 8.1): values still unreadable, and values filled from saved choices.
     unmapped: [],
     applied: [],
@@ -463,6 +486,8 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
   };
 
   const seenKeys = new Set();
+  const seenIds = new Set();
+  const seenUrls = new Set();
   const postings = [];
   const skills = [];
 
@@ -484,11 +509,22 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
     }
     if (employment.unknown) track(unmapped, 'employment_type', employmentRaw);
 
-    const key = get(rawRow, 'id') || get(rawRow, 'key') || get(rawRow, 'url') || `row-${rowNum}`;
-    if (seenKeys.has(key)) {
-      errors.push({ file: 'postings', row: rowNum, message: `Duplicate id: ${key}` });
+    // Repeats are skipped, not fatal: the same site and ID (IDs are only unique within one site),
+    // or the same link. The first row wins; the load report counts the rest.
+    const idRaw = get(rawRow, 'id') || get(rawRow, 'key');
+    const site = get(rawRow, 'site');
+    const urlRaw = get(rawRow, 'url');
+    const idKey = idRaw ? `${fold(site || '')}|${idRaw}` : null;
+    const urlKey = urlRaw ? urlRaw.trim().replace(/#.*$/, '').replace(/\/+$/, '') : null;
+    if ((idKey && seenIds.has(idKey)) || (urlKey && seenUrls.has(urlKey))) {
+      report.duplicates += 1;
       return;
     }
+    if (idKey) seenIds.add(idKey);
+    if (urlKey) seenUrls.add(urlKey);
+    let key = idRaw || urlRaw || `row-${rowNum}`;
+    if (seenKeys.has(key)) key = `${site || 'row'}:${key}`;
+    if (seenKeys.has(key)) key = `${key}#${rowNum}`;
     seenKeys.add(key);
 
     const url = get(rawRow, 'url') || null;
@@ -676,6 +712,7 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
       location_assumed_code: resolved.posting.location_assumed_code ?? null,
       location_basis: get(rawRow, 'location_basis') || null,
       transfer_risk: choose('transfer_risk', get(rawRow, 'transfer_risk'), canonical(CHOICES.transfer_risk)),
+      relocation_support: choose('relocation_support', get(rawRow, 'relocation_support'), canonical(CHOICES.relocation_support)),
       employment_type_jp: employment.value,
       employment_type_basis: normalizeChoice(get(rawRow, 'employment_type_basis'), CHOICES.basis),
       employment_source: choose('employment_source', get(rawRow, 'employment_source'), canonical(CHOICES.employment_source)),

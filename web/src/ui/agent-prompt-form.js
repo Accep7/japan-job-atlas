@@ -7,13 +7,13 @@ import { el } from './dom.js';
 export const PROMPT_TEXT = {
   en: {
     intro:
-      'Let an AI agent that can browse the web (e.g. Claude, ChatGPT or Codex) collect job openings and return a CSV in exactly this atlas’s format. Fill in the form, then copy the prompt and paste it into your agent.',
+      'Let an AI agent that can browse the web (e.g. Claude, ChatGPT or Codex) collect job openings and return a CSV in exactly this atlas’s format. Fill in the form, then copy the prompt and paste it into your agent. The prompt itself is in English, which agents follow best.',
     agentMode: "Use an agent that can browse live web pages and keep working for a long time: ChatGPT in Agent mode, Claude with web browsing (Claude in Chrome or Claude Code), or Codex. A normal chat with web search reads only a few cached pages and usually returns a handful of postings.",
     purpose: 'What is the data for?',
     private: 'Private analysis',
     privateText: [
       'You explore the data yourself, in this atlas, on your own device.',
-      'The agent uses public job pages whose robots.txt and terms allow a normal visitor.',
+      'The agent browses public job pages like a person looking for a job, one page at a time, at a calm pace.',
       'It reports which sources blocked it. Keep the file private.',
     ],
     public: 'Publication',
@@ -23,12 +23,20 @@ export const PROMPT_TEXT = {
       'It reports each source’s reuse conditions; you meet them. Publishing aggregates (counts, salary ranges, skill shares) rather than individual postings is usually safer.',
     ],
     stance:
-      'Japan Job Atlas never collects job data itself; it only reads the file you load, and that file stays in your browser. The prompt tells your agent to read public pages like a normal visitor, follow robots.txt and terms, pause between requests, never log in, bypass captchas or blocks, apply or message, and leave out recruiters’ personal details.',
+      'Japan Job Atlas never collects job data itself; it only reads the file you load, and that file stays in your browser. The prompt tells your agent to browse public pages like a person looking for a job, one page at a time with pauses, pause and ask you when a site shows a captcha or human check, never log in, bypass captchas or blocks, apply or message, and leave out recruiters’ personal details.',
     sites: 'Job sites to search',
     otherSites: 'Other sites (comma-separated)',
     split: 'How to divide the limit between sites',
     splitEven: 'Evenly',
-    splitCustom: 'Custom, e.g. Indeed 100, doda 200',
+    splitCustom: "Custom: a number for each site",
+    splitError: "Give each site a whole number (at least one above 0); the total can’t exceed the upper limit.",
+    splitTotal: "Total: {n} of {max}",
+    periodError: "Enter a whole number of days from 1 to 3,650, or pick a date that isn’t in the future.",
+    selectAll: "Select all",
+    clearAll: "Clear all",
+    relocationTitle: "Seekers outside Japan",
+    relocation: "Also look for explicit relocation support",
+    relocationHelp: "Adds a relocation_support column: visa sponsorship or relocation help offered (Yes), explicitly not offered (No), or not mentioned. The atlas then has a Relocation support filter.",
     period: 'Published',
     periodAny: 'No date filter',
     periodDays: 'In the last … days',
@@ -49,13 +57,13 @@ export const PROMPT_TEXT = {
   },
   ja: {
     intro:
-      'Webを閲覧できるAIエージェント（Claude、ChatGPT、Codexなど）に求人を集めてもらい、このアトラスの形式どおりのCSVを作成できます。フォームに入力し、プロンプトをコピーしてエージェントに貼り付けてください。',
+      'Webを閲覧できるAIエージェント（Claude、ChatGPT、Codexなど）に求人を集めてもらい、このアトラスの形式どおりのCSVを作成できます。フォームに入力し、プロンプトをコピーしてエージェントに貼り付けてください。プロンプト自体は、エージェントが最も正確に従える英語です。',
     agentMode: "ライブのWebページを閲覧し、長時間作業を続けられるエージェントを使ってください：ChatGPTのエージェントモード、Web閲覧が使えるClaude（Claude in ChromeやClaude Code）、Codexなど。Web検索付きの通常のチャットはキャッシュされた数ページしか読めず、求人は数件しか集まらないことが多いです。",
     purpose: 'データの用途は？',
     private: '個人での分析',
     privateText: [
       'このアトラスで、自分の端末上で自分だけが見ます。',
-      'エージェントは、robots.txtと利用規約が一般の閲覧者に許可している公開求人ページのみを使います。',
+      'エージェントは、求職者と同じように公開求人ページを1ページずつゆっくり閲覧します。',
       'アクセスを拒否したサイトを報告します。ファイルは非公開にしてください。',
     ],
     public: '公開',
@@ -65,12 +73,20 @@ export const PROMPT_TEXT = {
       '各サイトの再利用条件を報告します。条件を守るのはあなたです。個々の求人ではなく集計（件数、給与帯、スキルの割合）を公開する方が一般に安全です。',
     ],
     stance:
-      'Japan Job Atlasは自ら求人データを収集しません。読み込んだファイルを表示するだけで、そのファイルはブラウザ内に留まります。プロンプトはエージェントに、一般の閲覧者として公開ページのみを読み、robots.txtと利用規約に従い、間隔を空けてアクセスし、ログイン・CAPTCHAやブロックの回避・応募・メッセージ送信をせず、採用担当者の個人情報を含めないよう指示します。',
+      'Japan Job Atlasは自ら求人データを収集しません。読み込んだファイルを表示するだけで、そのファイルはブラウザ内に留まります。プロンプトはエージェントに、求職者と同じように公開ページを1ページずつ間隔を空けて閲覧し、CAPTCHAや人間確認が表示されたら作業を止めてあなたに確認を求め、ログイン・CAPTCHAやブロックの回避・応募・メッセージ送信をせず、採用担当者の個人情報を含めないよう指示します。',
     sites: '検索する求人サイト',
     otherSites: 'その他のサイト（カンマ区切り）',
     split: 'サイトごとの件数配分',
     splitEven: '均等',
-    splitCustom: '指定する（例：Indeed 100, doda 200）',
+    splitCustom: "指定する：サイトごとの件数",
+    splitError: "各サイトに整数を入力してください（1つ以上は1以上）。合計は上限を超えられません。",
+    splitTotal: "合計：{n} / {max}",
+    periodError: "1〜3,650の整数の日数を入力するか、未来ではない日付を選んでください。",
+    selectAll: "すべて選択",
+    clearAll: "すべて解除",
+    relocationTitle: "日本国外の求職者",
+    relocation: "移住サポートの明記も確認する",
+    relocationHelp: "relocation_support列を追加します：ビザサポートや移住支援あり（Yes）、明確になし（No）、記載なし。アトラスに「移住サポート」フィルターが加わります。",
     period: '掲載時期',
     periodAny: '指定なし',
     periodDays: '過去 … 日以内',
@@ -97,7 +113,7 @@ export const PROMPT_TEXT = {
     private: 'Личный анализ',
     privateText: [
       'Вы изучаете данные сами, в этом атласе, на своём устройстве.',
-      'Агент использует публичные страницы вакансий, которые robots.txt и условия сайта разрешают обычному посетителю.',
+      'Агент спокойно просматривает публичные страницы вакансий, как обычный соискатель, по одной странице.',
       'Он сообщит, какие источники его заблокировали. Храните файл у себя.',
     ],
     public: 'Публикация',
@@ -107,12 +123,20 @@ export const PROMPT_TEXT = {
       'Он сообщит условия каждого источника; выполнять их — ваша задача. Публиковать сводные данные (число вакансий, диапазоны зарплат, доли навыков), а не отдельные вакансии, обычно безопаснее.',
     ],
     stance:
-      'Japan Job Atlas сам не собирает данные о вакансиях: он только читает загруженный вами файл, и этот файл остаётся в вашем браузере. Промпт велит агенту читать публичные страницы как обычный посетитель, соблюдать robots.txt и условия сайтов, делать паузы между запросами, никогда не входить в аккаунты, не обходить капчи и блокировки, не откликаться и не писать сообщений, а также не включать личные данные рекрутеров.',
+      'Japan Job Atlas сам не собирает данные о вакансиях: он только читает загруженный вами файл, и этот файл остаётся в вашем браузере. Промпт велит агенту просматривать публичные страницы как обычный соискатель, по одной странице с паузами, останавливаться и спрашивать вас, если сайт показывает капчу или проверку на человека, никогда не входить в аккаунты, не обходить капчи и блокировки, не откликаться и не писать сообщений, а также не включать личные данные рекрутеров.',
     sites: 'Сайты для поиска',
     otherSites: 'Другие сайты (через запятую)',
     split: 'Как распределить лимит между сайтами',
     splitEven: 'Поровну',
-    splitCustom: 'Вручную, например Indeed 100, doda 200',
+    splitCustom: "Вручную: число для каждого сайта",
+    splitError: "Укажите для каждого сайта целое число (хотя бы одно больше 0); сумма не может превышать максимум.",
+    splitTotal: "Итого: {n} из {max}",
+    periodError: "Введите целое число дней от 1 до 3 650 или выберите дату не из будущего.",
+    selectAll: "Выбрать все",
+    clearAll: "Снять все",
+    relocationTitle: "Соискатели за пределами Японии",
+    relocation: "Также искать явную поддержку переезда",
+    relocationHelp: "Добавляет столбец relocation_support: визовая поддержка или помощь с переездом есть (Yes), явно нет (No) или не упомянута. В атласе появится фильтр «Поддержка переезда».",
     period: 'Опубликованы',
     periodAny: 'Без ограничения по дате',
     periodDays: 'За последние … дней',
@@ -150,6 +174,8 @@ export function createAgentPromptForm(root, getSubject) {
     area: '',
     max: '300',
     depth: 'basic',
+    splitCounts: new Map(),
+    relocation: false,
   };
   let lang = 'en';
   let previewEl;
@@ -157,32 +183,81 @@ export function createAgentPromptForm(root, getSubject) {
   let statusEl;
   let outputEl;
 
+  const selectedSites = () => [
+    ...form.sites,
+    ...form.otherSites
+      .split(/[,、]/)
+      .map((s) => s.trim())
+      .filter(Boolean),
+  ];
+
   const options = () => {
     const subject = getSubject();
+    const sites = selectedSites();
     return {
       purpose: form.purpose,
       subjectType: subject.type,
       subject: subject.label,
-      sites: [
-        ...form.sites,
-        ...form.otherSites
-          .split(/[,、]/)
-          .map((s) => s.trim())
-          .filter(Boolean),
-      ],
-      split: form.splitMode === 'custom' ? form.split : '',
+      sites,
+      // Custom split: one number per selected site, in the order they are listed.
+      ...(form.splitMode === 'custom' ? { splitCounts: sites.map((site) => [site, form.splitCounts.get(site) ?? '']) } : {}),
       period: { mode: form.periodMode, days: form.days, since: form.since },
       area: form.area,
       maxPostings: form.max,
       depth: form.depth,
+      relocation: form.relocation,
     };
   };
 
   // The prompt and the copy button appear only once every required field is filled.
+  let periodErrorEl;
+  let splitErrorEl;
+  let splitRowsEl;
+  let selectAllBtn;
+  const T_ = () => PROMPT_TEXT[lang];
+
+  // One number box per selected site while "Custom" is chosen.
+  const drawSplitRows = () => {
+    if (!splitRowsEl) return;
+    const sites = selectedSites();
+    splitRowsEl.hidden = form.splitMode !== 'custom';
+    splitRowsEl.replaceChildren(
+      ...sites.map((site) =>
+        el('label', { class: 'split-row' }, [
+          el('span', { text: site }),
+          el('input', {
+            type: 'text',
+            inputmode: 'numeric',
+            pattern: '[0-9]*',
+            maxlength: '5',
+            value: form.splitCounts.get(site) ?? '',
+            'aria-label': `${T_().splitCustom}: ${site}`,
+            oninput: (e) => {
+              const digits = e.target.value.replace(/\D/g, '');
+              if (digits !== e.target.value) e.target.value = digits;
+              form.splitCounts.set(site, digits);
+              refresh();
+            },
+          }),
+        ])
+      ),
+      el('p', { class: 'muted split-total' })
+    );
+  };
+
   const refresh = () => {
     if (!previewEl) return;
     const opts = options();
-    const complete = missingPromptFields(opts).length === 0;
+    const missing = missingPromptFields(opts);
+    const complete = missing.length === 0;
+    if (periodErrorEl) periodErrorEl.textContent = missing.includes('period') ? T_().periodError : '';
+    if (splitErrorEl) splitErrorEl.textContent = missing.includes('split') ? T_().splitError : '';
+    const totalEl = splitRowsEl?.querySelector('.split-total');
+    if (totalEl) {
+      const total = (opts.splitCounts || []).reduce((s, [, n]) => s + (Number(n) || 0), 0);
+      totalEl.textContent = T_().splitTotal.replace('{n}', total).replace('{max}', opts.maxPostings || '—');
+    }
+    if (selectAllBtn) selectAllBtn.textContent = PROMPT_SITES.every((site) => form.sites.has(site)) ? T_().clearAll : T_().selectAll;
     previewEl.value = complete ? buildAgentPrompt(opts) : '';
     copyBtn.disabled = !complete;
     outputEl.hidden = !complete;
@@ -267,6 +342,20 @@ export function createAgentPromptForm(root, getSubject) {
       ]),
       el('fieldset', { 'aria-required': 'true' }, [
         el('legend', {}, [...required(T.sites), el('span', { class: 'field-note', text: T.sitesNote })]),
+        (selectAllBtn = el('button', {
+          type: 'button',
+          class: 'site-select-all',
+          onclick: () => {
+            const all = PROMPT_SITES.every((site) => form.sites.has(site));
+            for (const site of PROMPT_SITES) {
+              if (all) form.sites.delete(site);
+              else form.sites.add(site);
+            }
+            for (const box of root.querySelectorAll('.site-chips input')) box.checked = !all;
+            drawSplitRows();
+            refresh();
+          },
+        })),
         el(
           'div',
           { class: 'site-chips' },
@@ -279,6 +368,7 @@ export function createAgentPromptForm(root, getSubject) {
                 onchange: (e) => {
                   if (e.target.checked) form.sites.add(site);
                   else form.sites.delete(site);
+                  drawSplitRows();
                   refresh();
                 },
               }),
@@ -294,6 +384,7 @@ export function createAgentPromptForm(root, getSubject) {
             value: form.otherSites,
             oninput: (e) => {
               form.otherSites = e.target.value;
+              drawSplitRows();
               refresh();
             },
           }),
@@ -303,23 +394,16 @@ export function createAgentPromptForm(root, getSubject) {
         el('legend', { text: T.split }),
         radio('prompt-split', 'even', T.splitEven, form.splitMode === 'even', () => {
           form.splitMode = 'even';
+          drawSplitRows();
           refresh();
         }),
         radio('prompt-split', 'custom', T.splitCustom, form.splitMode === 'custom', () => {
           form.splitMode = 'custom';
+          drawSplitRows();
           refresh();
         }),
-        el('input', {
-          type: 'text',
-          'aria-label': T.splitCustom,
-          value: form.split,
-          oninput: (e) => {
-            form.split = e.target.value;
-            form.splitMode = 'custom';
-            root.querySelector('input[name="prompt-split"][value="custom"]').checked = true;
-            refresh();
-          },
-        }),
+        (splitRowsEl = el('div', { class: 'split-rows' })),
+        (splitErrorEl = el('p', { class: 'field-error', role: 'alert' })),
       ]),
       el('fieldset', {}, [
         el('legend', { text: T.period }),
@@ -333,13 +417,16 @@ export function createAgentPromptForm(root, getSubject) {
             refresh();
           }),
           el('input', {
-            type: 'number',
-            min: '1',
-            max: '3650',
+            type: 'text',
+            inputmode: 'numeric',
+            pattern: '[0-9]*',
+            maxlength: '4',
             value: String(form.days),
             'aria-label': T.periodDays,
             oninput: (e) => {
-              form.days = e.target.value;
+              const digits = e.target.value.replace(/\D/g, '');
+              if (digits !== e.target.value) e.target.value = digits;
+              form.days = digits;
               form.periodMode = 'days';
               root.querySelector('input[name="prompt-period"][value="days"]').checked = true;
               refresh();
@@ -363,6 +450,7 @@ export function createAgentPromptForm(root, getSubject) {
             },
           }),
         ]),
+        (periodErrorEl = el('p', { class: 'field-error', role: 'alert' })),
       ]),
       el('label', { class: 'field' }, [
         el('span', { text: T.area }),
@@ -406,9 +494,24 @@ export function createAgentPromptForm(root, getSubject) {
           refresh();
         }),
       ]),
+      el('fieldset', {}, [
+        el('legend', { text: T.relocationTitle }),
+        el('label', { class: 'check-label' }, [
+          el('input', {
+            type: 'checkbox',
+            ...(form.relocation ? { checked: '' } : {}),
+            onchange: (e) => {
+              form.relocation = e.target.checked;
+              refresh();
+            },
+          }),
+          el('span', { text: T.relocation }, [el('small', { text: T.relocationHelp })]),
+        ]),
+      ]),
       outputEl,
       statusEl
     );
+    drawSplitRows();
     refresh();
   };
 
