@@ -8,6 +8,7 @@ export const PROMPT_TEXT = {
   en: {
     intro:
       'Let an AI agent that can browse the web (e.g. Claude, ChatGPT or Codex) collect job openings and return a CSV in exactly this atlas’s format. Fill in the form, then copy the prompt and paste it into your agent.',
+    agentMode: "Use an agent that can browse live web pages and keep working for a long time: ChatGPT in Agent mode, Claude with web browsing (Claude in Chrome or Claude Code), or Codex. A normal chat with web search reads only a few cached pages and usually returns a handful of postings.",
     purpose: 'What is the data for?',
     private: 'Private analysis',
     privateText: [
@@ -49,6 +50,7 @@ export const PROMPT_TEXT = {
   ja: {
     intro:
       'Webを閲覧できるAIエージェント（Claude、ChatGPT、Codexなど）に求人を集めてもらい、このアトラスの形式どおりのCSVを作成できます。フォームに入力し、プロンプトをコピーしてエージェントに貼り付けてください。',
+    agentMode: "ライブのWebページを閲覧し、長時間作業を続けられるエージェントを使ってください：ChatGPTのエージェントモード、Web閲覧が使えるClaude（Claude in ChromeやClaude Code）、Codexなど。Web検索付きの通常のチャットはキャッシュされた数ページしか読めず、求人は数件しか集まらないことが多いです。",
     purpose: 'データの用途は？',
     private: '個人での分析',
     privateText: [
@@ -90,6 +92,7 @@ export const PROMPT_TEXT = {
   ru: {
     intro:
       'Поручите ИИ-агенту с доступом к вебу (например, Claude, ChatGPT или Codex) собрать вакансии и вернуть CSV точно в формате этого атласа. Заполните форму, скопируйте промпт и вставьте его агенту. Сам промпт — на английском.',
+    agentMode: "Используйте агента, который умеет открывать живые веб-страницы и работать долго: ChatGPT в режиме агента, Claude с доступом к браузеру (Claude in Chrome или Claude Code) или Codex. Обычный чат с веб-поиском читает лишь несколько кешированных страниц и обычно находит всего несколько вакансий.",
     purpose: 'Для чего данные?',
     private: 'Личный анализ',
     privateText: [
@@ -240,7 +243,9 @@ export function createAgentPromptForm(root, getSubject) {
     const doc = root.ownerDocument;
     const introEl = doc?.getElementById('prompt-intro');
     const requiredEl = doc?.getElementById('prompt-required');
+    const agentEl = doc?.getElementById('prompt-agent-mode');
     if (introEl) introEl.textContent = T.intro;
+    if (agentEl) agentEl.textContent = T.agentMode;
     if (requiredEl) requiredEl.textContent = T.required;
     const required = (text) => [text, el('span', { class: 'required-mark', 'aria-hidden': 'true', text: ' *' })];
     outputEl = el('div', { class: 'prompt-output' }, [
@@ -250,6 +255,7 @@ export function createAgentPromptForm(root, getSubject) {
     ]);
     root.replaceChildren(
       ...(introEl ? [] : [el('p', { text: T.intro })]),
+      ...(agentEl ? [] : [el('p', { class: 'prompt-callout', text: T.agentMode })]),
       ...(requiredEl ? [] : [el('p', { class: 'muted', text: T.required })]),
       el('fieldset', { class: 'prompt-purpose', 'aria-required': 'true' }, [
         el('legend', {}, required(T.purpose)),

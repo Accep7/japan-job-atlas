@@ -4,7 +4,7 @@
 export const PROMPT_TEMPLATE = `You are preparing a dataset of job postings in Japan for a map-based visualization tool that charts job openings by area, salary, skills and requirements. I will load your CSV into that tool in my browser.
 
 PURPOSE: {{PURPOSE}}
-{{#PRIVATE}}This is for my private analysis only; I will not republish individual postings. Use only public pages that robots.txt and the site's terms allow a normal visitor to read.{{/PRIVATE}}
+{{#PRIVATE}}This is for my private analysis only; I will not republish individual postings. A site is fine to use unless its robots.txt disallows its search or job pages, or its terms explicitly forbid automated access or data collection. You do not need written permission: if you cannot find or check a site's rules, use it politely and say so in your note.{{/PRIVATE}}
 {{#PUBLIC}}I intend to publish or share results based on this data. Before using a site, read its terms of use and use it only if they allow reuse or republication of its job information. Skip sites that restrict reuse, even if the pages are readable, and tell me. For each site you use, report its reuse conditions (attribution, update or removal duties, required disclosures) with a link.{{/PUBLIC}}
 
 TASK
@@ -14,7 +14,10 @@ TASK
 {{#KEYWORD}}Collect full-time job postings in Japan that mention any of these keywords: {{KEYWORD_LIST}}.
 - Include postings that mention at least one of them anywhere in the title or description, in any role.
 - Also match the common Japanese and English spellings of each keyword (e.g. パワーBI for Power BI, エクセル for Excel).{{/KEYWORD}}
-- Sites: {{SITES}}. Split: {{SITE_SPLIT}}. If a site is unavailable or excluded, fill its share from the other allowed sites. Never exceed {{MAX_POSTINGS}} in total.
+- Sites: {{SITES}}. Split: {{SITE_SPLIT}}.
+- Some sites block or redirect visitors from outside Japan. If a site shows another country's version or redirects you, use its Japan address (e.g. jp.indeed.com) and set the location to Japan.
+- If a selected site is still not available to you (blocked, region-locked, login wall, captcha, or excluded by its rules), skip it and give its share to the next selected site you can access, in the order listed. Never use a VPN or proxy to get around a block.
+- Aim to reach {{MAX_POSTINGS}} postings in total using the sites you can access; never exceed it. This is a long task: keep going until you reach the limit or have used up every site you can access. Do not stop after a few pages.
 - Published: {{PERIOD}}. Work location: {{AREA}}.
 - Take postings in each site's default order of its main search results. Skip ads, sponsored cards and "recommended" blocks; do not re-sort; do not cherry-pick. Note the search settings and the date you searched.
 
@@ -51,8 +54,8 @@ matched_keywords which of the keywords above the posting mentions, separated by 
 required_keywords which of the matched keywords are MUST requirements (必須, required qualifications), same format; blank if none. Preferred / 歓迎 / nice-to-have mentions do not count.
 {{/KEYWORD}}
 {{#FULL}}
-role_family      after collecting everything, define 5–12 groups of similar roles within this survey and label every row consistently
-industry         employer's industry (or the client's, if an agency names it) in 10–20 broad groups of your own, used consistently
+role_family      after collecting everything, define up to 12 groups of similar roles within this survey (fewer for a small survey) and label every row consistently
+industry         employer's industry (or the client's, if an agency names it) in up to 20 broad groups of your own (fewer for a small survey), used consistently
 company_origin   Japanese or Foreign-affiliated, only if ownership/origin is stated (e.g. 外資系); a Japanese name or address is not proof
 employment_source  who employs the worker for this job: Direct (company), or Haken / agency only for an explicit dispatch or placement. A staffing company hiring for its own office is Direct.
 employment_source_basis  Stated or Inferred
@@ -72,7 +75,7 @@ When done, give me the file and a short note:
 - postings per site;
 - search settings and date;
 - the search terms you used (job titles, synonyms, spellings);
-- sites skipped and why (blocked, or their terms);
+- for each selected site you could not use: why (blocked, region-locked, login wall, captcha, or its rules) and what you did instead (which site took its share, and how many postings it added);
 {{#PUBLIC}}- each used site's reuse conditions, with a link;
 {{/PUBLIC}}- anything you were unsure about.`;
 

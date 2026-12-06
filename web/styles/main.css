@@ -2519,6 +2519,16 @@
     margin-block-start: 16px;
   }
 
+  /* "Use an agent that can browse" note in the Agent prompt tab. */
+  .prompt-callout {
+    padding: 10px 14px;
+    border-inline-start: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+    background: var(--surface-subtle);
+    font-size: 13px !important;
+    line-height: 1.6 !important;
+  }
+
   #panel-prompt .subject-step {
     margin-block: 16px;
   }
