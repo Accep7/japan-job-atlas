@@ -258,7 +258,10 @@ export const CHOICES = {
   },
   employment_source: {
     'Direct (company)': ['Direct', '直接雇用', '直接'],
-    'Haken / agency': ['Haken', 'Agency', '派遣', '紹介会社', '派遣・紹介会社'],
+    // A recruiter posts for a client company, which hires the worker directly.
+    Recruiter: ['Recruitment agency', 'Placement', 'Agency', '人材紹介', '紹介会社', 'エージェント', '転職エージェント'],
+    // The old combined value "Haken / agency" reads as dispatch, its worst case.
+    'Dispatch (haken)': ['Dispatch', 'Haken', 'Haken / agency', '派遣', '派遣会社', '派遣・紹介会社', '紹介予定派遣'],
   },
   basis: { Stated: ['明記'], Inferred: ['推定'], 'Assumed worst': ['最悪想定'] },
   transfer_risk: {

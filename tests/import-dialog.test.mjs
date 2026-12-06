@@ -28,7 +28,7 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
   assert.doesNotMatch(privateBasic, /Japan Job Atlas|atlas/i, 'the prompt describes the tool instead of naming it');
   assert.doesNotMatch(privateBasic, /main duties are/);
   assert.doesNotMatch(privateBasic, /role_family/);
-  assert.match(privateBasic, /Sites: Indeed, doda\. Split: evenly\./);
+  assert.match(privateBasic, /Sites: Indeed \(jp\.indeed\.com\), doda \(doda\.jp\)\. Split: evenly\./);
   assert.match(privateBasic, /Published: no date filter\. Work location: all of Japan\./);
   assert.match(privateBasic, /jobs-Power-BI\.csv/);
   assert.doesNotMatch(privateBasic, /reuse conditions, with a link/);
@@ -49,7 +49,7 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
   assert.match(publicFull, /main duties are "Truck driver" work or an equivalent role/);
   assert.match(publicFull, /English and Japanese job titles and common synonyms/);
   assert.doesNotMatch(publicFull, /matched_keywords/);
-  assert.match(publicFull, /\nrole_family {6}after collecting/);
+  assert.match(publicFull, /\nrole_family {6}a group of similar roles/);
   assert.doesNotMatch(publicFull, /focus_duty/, 'keyword-only columns are left out of occupation surveys');
   assert.match(publicFull, /Split: Indeed 100, doda 50\./);
   assert.match(publicFull, /Published: the last 30 days\. Work location: Hokkaido\./);
@@ -64,7 +64,7 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
   assert.match(publicFull, /Never use a VPN or proxy/);
   assert.match(publicFull, /This is a long task: keep going until you reach the limit/);
   assert.match(publicFull, /for each selected site you could not use: why .* and what you did instead/);
-  assert.match(publicFull, /in up to 20 broad groups of your own \(fewer for a small survey\)/);
+  assert.match(publicFull, /use up to 20 broad groups of your own \(fewer for a small survey\)/);
   // Private analysis: browse like a person looking for a job. Publication stays strict.
   assert.match(privateBasic, /Look for jobs the way a person looking for a job would/);
   assert.doesNotMatch(privateBasic, /terms explicitly forbid automated access/);
@@ -165,4 +165,41 @@ test('site chips include the foreigner-friendly boards, and their names display 
   assert.equal(sourceName('gaijinpot'), 'GaijinPot Jobs');
   assert.equal(sourceName('japan-dev'), 'Japan Dev');
   assert.equal(sourceName('tokyodev'), 'TokyoDev');
+});
+
+test('agent prompt: reading escalates from fetch tools to the browser; posted or updated dates count', () => {
+  const dated = buildAgentPrompt({ ...base, period: { mode: 'days', days: 30 } });
+  assert.match(dated, /HOW TO READ THE SITES\n- Start with your quickest way of reading pages, such as a text or fetch tool\./);
+  assert.match(dated, /then your browser; then computer use, as a last resort\./);
+  assert.match(dated, /Do not give up on a site until every way you have has failed\./);
+  assert.match(dated, /switch it to Japanese or English with the site's own language setting/);
+  assert.doesNotMatch(dated, /stop using it and tell me/);
+  assert.match(dated, /how you read each site \(text or fetch tool, browser, or computer use\)/);
+  assert.match(dated, /Published: the last 30 days\. Work location: all of Japan\.\n- A posting is in scope if it was first posted or last updated within this period\./);
+  assert.doesNotMatch(buildAgentPrompt(base), /first posted or last updated/, 'no date filter, no date rule');
+});
+
+test('agent prompt: start addresses, role scope, ads, duplicates, stop rule and AFTER COLLECTING', async () => {
+  const { SITE_ADDRESSES, PROMPT_SITES } = await import('../web/src/data/agent-prompt.js');
+  for (const site of PROMPT_SITES) assert.ok(SITE_ADDRESSES[site], 'every chip has a start address: ' + site);
+  assert.ok(!PROMPT_SITES.includes('Green'), 'Green hides requirements behind a login');
+  const occ = buildAgentPrompt({ ...base, subjectType: 'occupation', subject: 'System engineer', sites: ['YOLO WORK', 'Other board'], depth: 'full' });
+  assert.match(occ, /Sites: YOLO WORK \(work\.yolo-japan\.com\), Other board\./, 'typed-in sites stay as written');
+  assert.match(occ, /Before collecting, write down what counts as "System engineer" for this survey/);
+  assert.match(occ, /- what you counted as the role, and the look-alike roles you excluded;/);
+  assert.match(occ, /If I do not answer within 15 minutes, or nobody can answer \(an unattended run\)/);
+  assert.match(occ, /labelled e\.g\. Sponsored, Promoted, スポンサー, 広告, PR, Pick up!, 積極採用中/);
+  assert.match(occ, /if the same job is on two sites, keep it from the site listed earlier in Sites/);
+  assert.match(occ, /Move on once two result pages in a row bring nothing new in scope/);
+  assert.match(occ, /Skip results outside the role or the settings: they do not count/);
+  assert.match(occ, /the search page you found it on, with the site's job number in id/);
+  assert.match(occ, /\nAFTER COLLECTING\n- Make each skill's spelling the same across all rows/);
+  assert.match(occ, /- role_family: define up to 12 groups/);
+  assert.match(occ, /- Ward rule for location_assumed:/);
+  assert.match(occ, /Recruiter = a recruitment agency \(人材紹介\) posts it for a client company/);
+  assert.equal((occ.match(/upper limit/g) || []).length, 1, 'the limit is explained once');
+  assert.equal((occ.match(/never in parallel/g) || []).length, 1);
+  const kwBasic = buildAgentPrompt(base);
+  assert.doesNotMatch(kwBasic, /look-alike roles/, 'keyword surveys have no role scope');
+  assert.doesNotMatch(kwBasic, /role_family: define/, 'basic depth has no judgment steps');
 });

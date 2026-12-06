@@ -178,7 +178,7 @@ test('employment type, work style and fixed categories are normalised; part-time
   );
   assert.deepEqual(
     [d.employment_type_jp, d.work_style, d.company_origin, d.employment_source, d.transfer_risk, d.education, d.seniority_clean, d.work_model],
-    ['契約社員', 'Hybrid', 'Japanese', 'Haken / agency', 'High-risk', 'None required', 'Senior', 'In-house']
+    ['契約社員', 'Hybrid', 'Japanese', 'Dispatch (haken)', 'High-risk', 'None required', 'Senior', 'In-house']
   );
 
   const onlyPartTime = importSingleCsv('title,location,employment_type\nA,Tokyo,アルバイト', geography, Papa);
@@ -509,4 +509,16 @@ test('wordings from the System engineer run: remote, Japanese and English levels
   assert.equal(en('日常会話レベル').level, 'Conversational');
   assert.deepEqual(en('TOEIC 800'), { level: null, cert: '730-855' });
   assert.equal(en('TOEIC® L&R 860点').cert, '860+');
+});
+
+test('employment_source: Direct, Recruiter and Dispatch, with the old combined value read as dispatch', async () => {
+  const { CHOICES } = await import('../web/src/data/importer.js');
+  const pick = (v) => Object.entries(CHOICES.employment_source).find(([k, a]) => k.toLowerCase() === v.toLowerCase() || a.some((x) => x.toLowerCase() === v.toLowerCase()))?.[0];
+  assert.equal(pick('Direct'), 'Direct (company)');
+  assert.equal(pick('Recruiter'), 'Recruiter');
+  assert.equal(pick('人材紹介'), 'Recruiter');
+  assert.equal(pick('紹介会社'), 'Recruiter');
+  assert.equal(pick('Haken / agency'), 'Dispatch (haken)');
+  assert.equal(pick('派遣'), 'Dispatch (haken)');
+  assert.equal(pick('派遣・紹介会社'), 'Dispatch (haken)');
 });

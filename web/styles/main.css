@@ -1497,7 +1497,7 @@
   .ins-vlegend {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 3px;
     font-size: 11px;
 

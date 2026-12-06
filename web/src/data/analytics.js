@@ -27,6 +27,12 @@ export const VALUE_LEGENDS = {
     No: 'legendRelocNo',
     [MISSING]: 'legendRelocNotStated',
   },
+  employment_source: {
+    'Direct (company)': 'legendSourceDirect',
+    Recruiter: 'legendSourceRecruiter',
+    'Dispatch (haken)': 'legendSourceDispatch',
+    [MISSING]: 'legendSourceNotStated',
+  },
   transfer_risk: {
     No: 'legendTransferNo',
     Possible: 'legendTransferPossible',

@@ -53,7 +53,7 @@ export const GUIDE = {
       ]],
       ['Fixed categories (Japanese equivalents accepted)', [
         ['company_origin', 'Japanese (日系) / Foreign-affiliated (外資系)', 'Company origin filter and chart', 'Hidden'],
-        ['employment_source', 'Direct (company) (直接雇用) / Haken / agency (派遣・紹介会社)', 'Employment source filter and chart', 'Hidden'],
+        ['employment_source', 'Direct (company) (直接雇用) / Recruiter (人材紹介) / Dispatch (haken) (派遣)', 'Employment source filter and chart', 'Hidden'],
         ['transfer_risk', 'From the posting text only. No: says 転勤なし, or fully remote. Possible: transfers possible (転勤あり, 勤務地変更の可能性あり) or several work sites listed. High-risk: expected or required (全国転勤, 転勤必須). Blank = not mentioned; an unknown workplace is not High-risk.', 'Transfer risk filter and chart', 'Hidden'],
         ['relocation_support', 'Yes / No: relocation or visa support for moving to Japan explicitly offered, or explicitly not (or the job requires living in Japan already). Blank = not mentioned.', 'Relocation support filter, chart and analytics button', 'Hidden'],
         ['employment_type_basis, employment_source_basis', 'Stated / Inferred / Assumed worst', 'Include assumed-worst employment switch', 'Switch has no effect'],
@@ -124,7 +124,7 @@ export const GUIDE = {
       ]],
       ['決まった分類（日本語表記も可）', [
         ['company_origin', 'Japanese（日系）/ Foreign-affiliated（外資系）', '企業区分のフィルターとグラフ', '隠す'],
-        ['employment_source', 'Direct (company)（直接雇用）/ Haken / agency（派遣・紹介会社）', '雇用元のフィルターとグラフ', '隠す'],
+        ['employment_source', 'Direct (company)（直接雇用）/ Recruiter（人材紹介）/ Dispatch (haken)（派遣）', '雇用元のフィルターとグラフ', '隠す'],
         ['transfer_risk', '求人の記載のみで判断。No：「転勤なし」と明記、またはフルリモート。Possible：転勤の可能性あり（転勤あり、勤務地変更の可能性あり）、または複数の勤務地を記載。High-risk：転勤が前提・必須（全国転勤、転勤必須）。空欄＝記載なし。勤務地が不明・推定でもHigh-riskにはしません。', '転勤リスクのフィルターとグラフ', '隠す'],
         ['relocation_support', 'Yes / No：日本への移住・ビザのサポートを明記、または明確になし（日本在住が必須を含む）。空欄＝記載なし', '移住サポートのフィルター・グラフ・分析ボタン', '隠す'],
         ['employment_type_basis, employment_source_basis', 'Stated / Inferred / Assumed worst', '「雇用条件の保守的推定を含む」スイッチ', 'スイッチは効果なし'],
@@ -195,7 +195,7 @@ export const GUIDE = {
       ]],
       ['Фиксированные категории (японские варианты тоже принимаются)', [
         ['company_origin', 'Japanese (日系) / Foreign-affiliated (外資系)', 'Фильтр и график происхождения компании', 'Скрыто'],
-        ['employment_source', 'Direct (company) (直接雇用) / Haken / agency (派遣・紹介会社)', 'Фильтр и график источника найма', 'Скрыто'],
+        ['employment_source', 'Direct (company) (直接雇用) / Recruiter (人材紹介) / Dispatch (haken) (派遣)', 'Фильтр и график источника найма', 'Скрыто'],
         ['transfer_risk', 'Только по тексту вакансии. No: указано 転勤なし или работа полностью удалённая. Possible: переезд возможен (転勤あり, 勤務地変更の可能性あり) или указано несколько мест работы. High-risk: переезд ожидается или обязателен (全国転勤, 転勤必須). Пусто = не упомянуто; неизвестное место работы — не High-risk.', 'Фильтр и график риска переезда', 'Скрыто'],
         ['relocation_support', 'Yes / No: помощь с переездом или визой в Японию явно предлагается или явно нет (в том числе если нужно уже жить в Японии). Пусто = не упомянуто.', 'Фильтр, график и кнопка аналитики поддержки переезда', 'Скрыто'],
         ['employment_type_basis, employment_source_basis', 'Stated / Inferred / Assumed worst', 'Переключатель «Учитывать худшие допущения о найме»', 'Переключатель ни на что не влияет'],

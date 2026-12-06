@@ -17,7 +17,7 @@ export const REVIEW_COLUMNS = [
   { column: 'jp_level', kind: 'choice', options: LEVELS },
   { column: 'en_level', kind: 'choice', options: LEVELS },
   { column: 'company_origin', kind: 'choice', options: ['Japanese', 'Foreign-affiliated'] },
-  { column: 'employment_source', kind: 'choice', options: ['Direct (company)', 'Haken / agency'] },
+  { column: 'employment_source', kind: 'choice', options: ['Direct (company)', 'Recruiter', 'Dispatch (haken)'] },
   { column: 'transfer_risk', kind: 'choice', options: ['No', 'Possible', 'High-risk'] },
   { column: 'relocation_support', kind: 'choice', options: ['Yes', 'No'] },
   { column: 'seniority', kind: 'choice', options: ['Junior', 'Mid', 'Senior', 'Manager+'] },
