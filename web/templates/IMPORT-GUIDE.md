@@ -258,6 +258,7 @@ TASK
 - Include postings that mention at least one of them anywhere in the title or description, in any role.
 - Also match the common Japanese and English spellings of each keyword (e.g. パワーBI for Power BI, エクセル for Excel).{{/KEYWORD}}
 - Sites: {{SITES}}. Split: {{SITE_SPLIT}}.
+- Each site's share is a target, not a quota: aim for it where the site has enough matching postings. If a site has fewer, take all it has and give the rest of its share to the next selected site you can access; an unreachable share is fine, so do not stress over it.
 - Some sites block or redirect visitors from outside Japan. If a site shows another country's version or redirects you, use its Japan address (e.g. jp.indeed.com) and set the location to Japan.
 - If a selected site is still not available to you (blocked, region-locked, login wall, or a check that was not completed), skip it and give its share to the next selected site you can access, in the order listed. Never use a VPN or proxy to get around a block.
 - {{MAX_POSTINGS}} postings is an upper limit, not a quota you must reach: never exceed it. This is a long task: keep going until you reach the limit or have used up every site you can access. Do not stop after a few pages.

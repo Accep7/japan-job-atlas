@@ -55,6 +55,9 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
   assert.match(publicFull, /Published: the last 30 days\. Work location: Hokkaido\./);
   assert.match(publicFull, /150 postings is an upper limit, not a quota you must reach: never exceed it\./);
   assert.match(publicFull, /collect all you can find, report the real number, and never pad or loosen the settings/);
+  // Per-site shares are targets too: a site with fewer postings hands the rest to the next site.
+  assert.match(publicFull, /Each site's share is a target, not a quota: aim for it where the site has enough matching postings\./);
+  assert.match(publicFull, /give the rest of its share to the next selected site you can access; an unreachable share is fine/);
   // Unavailable sites: Japan address first, then the next selected site; no VPN; a report per site.
   assert.match(publicFull, /use its Japan address \(e\.g\. jp\.indeed\.com\)/);
   assert.match(publicFull, /give its share to the next selected site you can access, in the order listed/);
