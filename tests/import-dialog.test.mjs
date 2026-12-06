@@ -65,8 +65,7 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
   assert.match(publicFull, /This is a long task: keep going until you reach the limit/);
   assert.match(publicFull, /for each selected site you could not use: why .* and what you did instead/);
   assert.match(publicFull, /in up to 20 broad groups of your own \(fewer for a small survey\)/);
-  // Private analysis: browse like a person looking for a job, no robots.txt checks; only sites whose
-  // terms explicitly forbid automated access are skipped. Publication stays strict.
+  // Private analysis: browse like a person looking for a job. Publication stays strict.
   assert.match(privateBasic, /Look for jobs the way a person looking for a job would/);
   assert.doesNotMatch(privateBasic, /terms explicitly forbid automated access/);
   // Every site is tried first; human checks pause the run for the user, who completes them.
@@ -153,4 +152,17 @@ test('agent prompt: date filters and custom splits must be complete; relocation 
   assert.match(withRelocation, /\nrelocation_support Yes = the posting explicitly offers relocation or visa support/);
   assert.match(withRelocation, /record explicit relocation support in relocation_support \(see below\)\. Do not limit the search/);
   assert.doesNotMatch(buildAgentPrompt(opts), /relocation_support/);
+});
+
+test('site chips include the foreigner-friendly boards, and their names display consistently', async () => {
+  const { PROMPT_SITES } = await import('../web/src/data/agent-prompt.js');
+  const { sourceName } = await import('../web/src/data/analytics.js');
+  for (const site of ['type転職', 'Forkwell Jobs', 'GaijinPot Jobs', 'TokyoDev', 'Japan Dev', 'YOLO WORK']) {
+    assert.ok(PROMPT_SITES.includes(site), site);
+    assert.equal(sourceName(site), site, 'the chip name is its own display name');
+  }
+  assert.equal(new Set(PROMPT_SITES).size, PROMPT_SITES.length, 'no duplicate chips');
+  assert.equal(sourceName('gaijinpot'), 'GaijinPot Jobs');
+  assert.equal(sourceName('japan-dev'), 'Japan Dev');
+  assert.equal(sourceName('tokyodev'), 'TokyoDev');
 });

@@ -101,8 +101,15 @@ export const PROMPT_SITES = [
   'マイナビ転職',
   'リクナビNEXT',
   'エン転職',
+  'type転職',
   'Green',
+  'Forkwell Jobs',
   'Wantedly',
+  // English boards aimed at foreigners: Japanese level and visa / relocation are often stated.
+  'GaijinPot Jobs',
+  'TokyoDev',
+  'Japan Dev',
+  'YOLO WORK',
 ];
 
 /** Keep or drop each {{#NAME}}…{{/NAME}} block (innermost first), then fill the placeholders. */

@@ -70,6 +70,17 @@ const SOURCE_DISPLAY_NAMES = {
   rikunabi: 'Rikunabi',
   mynavi: 'Mynavi',
   'recruit-agent': 'Recruit Agent',
+  type: 'type転職',
+  'type転職': 'type転職',
+  forkwell: 'Forkwell Jobs',
+  'forkwell jobs': 'Forkwell Jobs',
+  gaijinpot: 'GaijinPot Jobs',
+  'gaijinpot jobs': 'GaijinPot Jobs',
+  tokyodev: 'TokyoDev',
+  'japan dev': 'Japan Dev',
+  'japan-dev': 'Japan Dev',
+  'yolo work': 'YOLO WORK',
+  'yolo japan': 'YOLO WORK',
 };
 
 const UNKNOWN_TOKENS = new Set(['', 'undisclosed', 'unknown', 'not stated', 'n/a', 'remote', '非公開', '不明']);
