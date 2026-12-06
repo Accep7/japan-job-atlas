@@ -18,6 +18,18 @@ import { displayCityName, locate, locationByCode } from '../data/geography.js';
 import { localName } from '../i18n.js';
 import { layerFeatures } from '../geo/topology.js';
 import { el, qs } from './dom.js';
+import {
+  barChart,
+  COLUMN_SCALES,
+  columnChart,
+  HIRE_STACKS,
+  hasValues,
+  LANGUAGE_SCALES,
+  languageChart,
+  SPECIAL_CHART_KEYS,
+  stackedChart,
+} from './insight-charts.js';
+import { storage } from '../state.js';
 
 const DETAIL_CATEGORY_KEYS = [
   'matched_keywords',
@@ -118,17 +130,8 @@ function renderPlaceHeading(title, { state, onSelectWholeArea }) {
   subtitle.hidden = !title.line2;
 }
 
-export function renderDetailsPanel({
-  state,
-  topologies,
-  map,
-  t,
-  translateCat,
-  getSubject,
-  regionBreakdownNote,
-  onSelectWholeArea,
-  onStartDrill,
-}) {
+export function renderDetailsPanel(options) {
+  const { state, topologies, map, t, translateCat, getSubject, regionBreakdownNote, onSelectWholeArea, onStartDrill } = options;
   if (!state.selection) return;
   const partition = map.getPartitionState();
 
@@ -207,6 +210,31 @@ export function renderDetailsPanel({
   if (isUnplaced) {
     root.append(el('p', { class: 'muted', text: t(stated ? 'unplacedNoteStated' : 'unplacedNoteAssumed') }));
   }
+
+  // Compare with all of Japan: the filtered postings of every area (remembered in this browser).
+  state.compareJapan ??= storage.get('atlas-compare') !== 'off';
+  const compare = state.compareJapan;
+  const compareInput = el('input', {
+    type: 'checkbox',
+    id: 'compare-japan',
+    onchange: (e) => {
+      state.compareJapan = e.target.checked;
+      storage.set('atlas-compare', e.target.checked ? 'on' : 'off');
+      const scroller = qs('#detail-content');
+      const top = scroller?.scrollTop || 0;
+      renderDetailsPanel(options);
+      if (scroller) scroller.scrollTop = top;
+      qs('#compare-japan')?.focus({ preventScroll: true });
+    },
+  });
+  compareInput.checked = compare;
+  root.append(
+    el('label', { class: 'check-label compare-toggle', for: 'compare-japan' }, [
+      compareInput,
+      el('span', { text: t('insCompare') }, compare ? [el('small', { text: t('insCompareNote') })] : []),
+    ])
+  );
+  const chartCtx = { rows, base: state.filtered, compare, t, translateCat };
 
   // Remainder context notes & whole-area jump link.
   const pref = state.names.prefectures.find((p) => p.en === state.selection.name);
@@ -331,24 +359,6 @@ export function renderDetailsPanel({
     return sec;
   };
 
-  const renderBars = (key) => {
-    const wrap = el('div');
-    const stats = frequencies(rows, key);
-    const maxVal = Math.max(1, ...stats.map((s) => s[1]));
-    for (const [value, count] of stats) {
-      const pct = rows.length ? Math.round((count / rows.length) * 100) : 0;
-      wrap.append(
-        el('div', { class: 'bar-row', style: `--bar:${(count / maxVal) * 100}%` }, [
-          el('span', { text: translateCat(value) }),
-          el('b', { text: `${count} · ${pct}%` }),
-          el('i', { 'aria-hidden': 'true' }),
-        ])
-      );
-    }
-    if (!stats.length) wrap.append(el('p', { class: 'muted', text: t('none') }));
-    return wrap;
-  };
-
   // Postings off the map in stated mode: where they would be placed by assumption.
   if (isUnplaced && stated && rows.length) {
     const places = rows.map((p) => {
@@ -381,7 +391,7 @@ export function renderDetailsPanel({
       title: t('medianHelp'),
       text: `${t('medians')}: ${loMed == null ? '—' : +loMed.toFixed(2)} / ${hiMed == null ? '—' : +hiMed.toFixed(2)} (${loCount} / ${hiCount})`,
     }),
-    renderBars('salary_band')
+    barChart('salary_band', frequencies(rows, 'salary_band'), chartCtx, { fold: false })
   );
   const bases = new Set(rows.map((p) => p.salary_basis).filter(Boolean));
   if (bases.has('annual') && bases.has('monthly')) {
@@ -463,17 +473,38 @@ export function renderDetailsPanel({
   salarySection.hidden = !state.postings.some((p) => p.salary_min_m != null || p.salary_max_m != null || p.salary_band);
   skillSection.hidden = state.skills.length === 0;
 
-  // Category frequency charts (skip columns that have zero non-missing values across the whole dataset).
-  // Each chart shows when the file has that column (keyword surveys bring matched_keywords and focus_duty).
-  const categoryKeys = DETAIL_CATEGORY_KEYS;
-  for (const key of categoryKeys) {
-    const hasAnyValue = state.postings.some((p) => {
-      const v = p[key];
-      return Array.isArray(v) ? v.length > 0 : v != null && String(v).trim() !== '';
-    });
-    if (!hasAnyValue) continue;
+  // Category charts. Each shows only when the file has that column at all (keyword surveys
+  // bring matched_keywords, required_keywords and focus_duty). Hiring conditions, languages
+  // and graded scales get their own chart forms; the rest are bars.
+  const keywordKeys = ['matched_keywords', 'required_keywords', 'focus_duty'];
+  const barSection = (key) => {
     const section = addSection(t(key));
-    section.append(renderBars(key));
+    section.append(barChart(key, frequencies(rows, key), chartCtx));
+    return section;
+  };
+  for (const key of keywordKeys) if (hasValues(state.postings, key)) barSection(key);
+
+  const hire = HIRE_STACKS.filter(([key]) => hasValues(state.postings, key));
+  if (hire.length) {
+    const section = addSection(t('insHireTitle'));
+    section.append(el('p', { class: 'muted ins-help', text: t('insHireHelp') }));
+    for (const [key, pairs] of hire) section.append(stackedChart(key, pairs, chartCtx));
+  }
+  const languages = LANGUAGE_SCALES.filter(([key]) => hasValues(state.postings, key));
+  if (languages.length) {
+    const section = addSection(t('insLanguages'));
+    for (const [key, levels, knownOnly] of languages) section.append(languageChart(key, levels, knownOnly, chartCtx));
+  }
+  const scales = COLUMN_SCALES.filter(([key]) => hasValues(state.postings, key));
+  if (scales.length) {
+    const section = addSection(t('insExperience'));
+    for (const [key, levels] of scales) section.append(columnChart(key, levels, chartCtx));
+  }
+
+  const categoryKeys = DETAIL_CATEGORY_KEYS.filter((key) => !keywordKeys.includes(key) && !SPECIAL_CHART_KEYS.has(key));
+  for (const key of categoryKeys) {
+    if (!hasValues(state.postings, key)) continue;
+    const section = barSection(key);
     if (VALUE_LEGENDS[key]) {
       section.append(
         el(
