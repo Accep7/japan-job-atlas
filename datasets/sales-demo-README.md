@@ -6,7 +6,15 @@ This is synthetic demo data modeled on the structure of a 2026-11-27 snapshot of
 
 ## Reproduction
 
-Seed: 20261127; PRNG: Mulberry32. The generator (scripts/showcase-public.mjs) was retired on 2026-12-01 after the dataset was final; it is in git history. Output is UTF-8 without BOM, CRLF, 400 rows and the exact 21-column import-guide header.
+Seed: 20261127; PRNG: Mulberry32. The generator (scripts/showcase-public.mjs) was retired on 2026-12-01 after the dataset was final; it is in git history. Output is UTF-8 without BOM, CRLF, 400 rows: the 21 import-guide columns of the original release plus seniority, education and work_model (added 2026-12-06, see below).
+
+## 2026-12-06: seniority, education and work model
+
+The area panel now charts these three judgment columns, so they were added to the final demo. They are derived only from the demo's own synthetic fields, with a seeded PRNG (Mulberry32, seed 20261206); no original value changed.
+
+- **seniority:** title words first (マネージャー, 課長, 部長, 店長, リーダー → Manager+; 主任, シニア, Senior → Senior), else the required years (5+ mostly Senior, 3-4 mostly Mid, 1-2 Mid or Junior, none required mostly Junior). Result: Junior 159, Mid 161, Senior 55, Manager+ 6, blank 19.
+- **education:** mostly None required or High school for sales; IT, medical, finance, overseas and foreign-affiliated rows ask for a Bachelor more often. Result: None required 143, Bachelor 118, High school 84, Associate / vocational 28, Master 6, blank 21.
+- **work_model:** dispatch contracts (派遣社員, 紹介予定派遣) are Dispatch; agency rows are often Client projects; a few IT sales rows serve client projects; the rest In-house. Result: In-house 319, Dispatch 40, Client projects 30, blank 11.
 
 ## Construction and privacy
 

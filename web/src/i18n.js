@@ -145,7 +145,7 @@ export const ui = {
     insLanguages: "Languages",
     insExperience: "Experience and seniority",
     insKnown: "Only {k} explicitly stated among {n} total",
-    insKnownTip: "Not stated here: {ns} of {n} postings ({p}%). The bars count only the {k} postings that state a level, as 100%: each level is its share of those.",
+    insKnownTip: "Not stated here: {ns} of {n} postings ({p}%). The bars count only postings that state a level ({k}) as 100%: each level is its share of those.",
     insKnownTipJapan: "All of Japan: only {k} explicitly stated among {n} total.",
     insHowCalc: "How this is calculated",
     insOther: "Other ({n})",
