@@ -487,7 +487,6 @@ export function renderDetailsPanel(options) {
   const hire = HIRE_STACKS.filter(([key]) => hasValues(state.postings, key));
   if (hire.length) {
     const section = addSection(t('insHireTitle'));
-    section.append(el('p', { class: 'muted ins-help', text: t('insHireHelp') }));
     for (const [key, pairs] of hire) section.append(stackedChart(key, pairs, chartCtx));
   }
   const languages = LANGUAGE_SCALES.filter(([key]) => hasValues(state.postings, key));

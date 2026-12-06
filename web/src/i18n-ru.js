@@ -480,7 +480,6 @@ export const RU_UI = {
   insArea: "Эта область",
   insJapan: "Вся Япония",
   insHireTitle: "Кто, как и где нанимает",
-  insHireHelp: "Зелёный — лучшие условия, синий — средние, оранжевый — менее выгодные.",
   insLanguages: "Языки",
   insExperience: "Опыт и уровень позиции",
   insKnown: "Явно указано только в {k} из {n}",
