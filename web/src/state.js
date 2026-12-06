@@ -37,8 +37,15 @@ export function createDefaultFilters() {
 export function detectInitialLanguage() {
   const stored = storage.get('atlas-language');
   if (LANGUAGE_CODES.includes(stored)) return stored;
-  const browser = typeof navigator !== 'undefined' ? navigator.language || '' : '';
-  return LANGUAGE_CODES.find((code) => browser.toLowerCase().startsWith(code)) || 'en';
+  // The first interface language the browser lists among its preferred languages, in order
+  // (e.g. ["de-DE", "ru"] → Russian, ["en-US", "ja"] → English); English if none matches.
+  const prefs =
+    typeof navigator === 'undefined' ? [] : navigator.languages?.length ? navigator.languages : [navigator.language || ''];
+  for (const pref of prefs) {
+    const code = LANGUAGE_CODES.find((c) => String(pref).toLowerCase().startsWith(c));
+    if (code) return code;
+  }
+  return 'en';
 }
 
 export function detectInitialTheme() {

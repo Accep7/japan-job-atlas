@@ -189,6 +189,27 @@
     </aside>
   </main>
 
+  <dialog id="welcome-dialog" class="welcome-dialog" closedby="any" aria-labelledby="welcome-title" aria-describedby="welcome-intro">
+    <div class="dialog-heading">
+      <h2 id="welcome-title" data-t="welcomeTitle"></h2>
+      <button type="button" class="dialog-close icon-button" aria-label="Close">×</button>
+    </div>
+    <fieldset id="welcome-langs" class="welcome-langs">
+      <legend class="visually-hidden" data-t="language"></legend>
+    </fieldset>
+    <p id="welcome-intro" data-t="welcomeIntro"></p>
+    <ul class="welcome-features">
+      <li><strong data-t="welcomeMapTitle"></strong><span data-t="welcomeMapText"></span></li>
+      <li><strong data-t="welcomeAreaTitle"></strong><span data-t="welcomeAreaText"></span></li>
+      <li><strong data-t="welcomeOwnTitle"></strong><span data-t="welcomeOwnText"></span></li>
+    </ul>
+    <div class="welcome-actions">
+      <button id="welcome-demo" type="button" class="primary" data-t="welcomeDemo"></button>
+      <button id="welcome-own" type="button" data-t="welcomeOwn"></button>
+    </div>
+    <p class="muted welcome-note" data-t="welcomeNote"></p>
+  </dialog>
+
   <dialog id="about-dialog" closedby="any" aria-labelledby="about-dialog-title">
     <div class="dialog-heading">
       <h2 id="about-dialog-title" data-t="aboutTitle"></h2>

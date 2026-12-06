@@ -8,8 +8,8 @@ import { MAX_KEYWORDS, splitKeywords } from './data/agent-prompt.js';
 import { importSingleCsv } from './data/importer.js';
 import { clearMappings, clearUpload, loadMappings, loadUpload, saveMappings, saveUpload } from './data/upload-store.js';
 import { csvToMappings, mappingIndex, mappingKey, mappingsToCsv, mergeMappings, placeLabel } from './data/value-review.js';
-import { createTranslator, formatUploadError, localName, translateCategory } from './i18n.js';
-import { createLanguageMenu } from './ui/language-menu.js';
+import { createTranslator, formatUploadError, LANGUAGES, localName, translateCategory } from './i18n.js';
+import { createLanguageMenu, flagIcon } from './ui/language-menu.js';
 import { createMapController } from './map/map-controller.js';
 import { createAppState, createDefaultFilters, storage } from './state.js';
 import { renderDetailsPanel } from './ui/details.js';
@@ -509,6 +509,7 @@ function syncStaticText() {
   }
 
   languageMenu?.sync();
+  syncWelcomeLanguages();
 
   const ariaMappings = [
     ['zoom-in', 'zoomIn'],
@@ -923,12 +924,16 @@ function wireEvents() {
   languageMenu = createLanguageMenu(qs('#language-menu'), {
     getLang: () => state.lang,
     label: () => t('language'),
-    onChange: (lang) => {
-      state.lang = lang;
-      storage.set('atlas-language', state.lang);
-      syncStaticText();
-      update();
-    },
+    onChange: setLanguage,
+  });
+  buildWelcomeLanguages();
+
+  // Welcome screen: either button, the close button or a click outside closes it.
+  qs('#welcome-demo').addEventListener('click', () => qs('#welcome-dialog').close());
+  qs('#welcome-own').addEventListener('click', () => {
+    qs('#welcome-dialog').close();
+    selectUploadTab('guide');
+    openDialog('upload-dialog');
   });
 
   qs('#filters-open').addEventListener('click', showFilters);
@@ -1118,6 +1123,38 @@ function schedulePreload() {
   else setTimeout(start, 300);
 }
 
+function setLanguage(lang) {
+  if (lang === state.lang) return;
+  state.lang = lang;
+  storage.set('atlas-language', state.lang);
+  syncStaticText();
+  update();
+}
+
+// Horizontal language radios on the welcome screen, with the same flags as the header menu.
+function buildWelcomeLanguages() {
+  const root = qs('#welcome-langs');
+  for (const { code, name } of LANGUAGES) {
+    const input = el('input', { type: 'radio', name: 'welcome-lang', value: code, id: `welcome-lang-${code}` });
+    input.addEventListener('change', () => input.checked && setLanguage(code));
+    const label = el('label', { class: 'welcome-lang', for: input.id, lang: code }, [input, flagIcon(code), el('span', { text: name })]);
+    root.append(label);
+  }
+  syncWelcomeLanguages();
+}
+
+function syncWelcomeLanguages() {
+  for (const input of qsa('#welcome-langs input')) input.checked = input.value === state.lang;
+}
+
+// The first visit opens the welcome screen over the map, while the zoom data preloads behind it.
+// It counts as seen as soon as it is shown, so a reload never brings it back.
+function showWelcomeOnce() {
+  if (storage.get('atlas-welcomed')) return;
+  storage.set('atlas-welcomed', '1');
+  openDialog('welcome-dialog');
+}
+
 async function init() {
   selectUploadTab = wireUploadTabs();
   promptForm = createAgentPromptForm(qs('#prompt-form'), () => ({
@@ -1182,6 +1219,7 @@ async function init() {
     update();
     qs('#loading').hidden = true;
     schedulePreload();
+    showWelcomeOnce();
   } catch (err) {
     qs('#loading').textContent = `${t('loadError')} ${String(err)}`;
     console.error(err);
