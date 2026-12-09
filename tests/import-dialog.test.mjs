@@ -214,3 +214,9 @@ test('agent prompt: the optional exclusions add one line only when filled', asyn
   assert.equal(excludeText(' a。 '), 'a');
   assert.ok(PROMPT_TEXT.ru.exclude && PROMPT_TEXT.ru.usageFor.includes('{time}'), 'Russian texts present');
 });
+
+test('prompt form: model recommendations exist in every language, one list each', () => {
+  const lengths = ['en', 'ja', 'ru'].map((lang) => PROMPT_TEXT[lang].models?.length);
+  assert.deepEqual(lengths, [5, 5, 5]);
+  assert.match(PROMPT_TEXT.en.models[0], /Claude Sonnet at medium effort/);
+});

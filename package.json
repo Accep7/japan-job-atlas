@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Interactive choropleth atlas of job postings in Japan by prefecture, region, metro area, municipality, and ward.",
+  "description": "Japan job market analytics and research tool: an interactive atlas of job postings by prefecture, region, metro area, municipality and ward.",
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs"

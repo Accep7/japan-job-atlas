@@ -233,7 +233,7 @@ These become the prompt's placeholders.
 
 Required fields are marked with *. The prompt and the copy button appear only once all of them are filled.
 
-**Use an agent that can browse.** The tab says so above the form: run the prompt in a mode that opens live pages and keeps working for a long time (ChatGPT Agent mode, Claude with web browsing such as Claude in Chrome or Claude Code, or Codex). A normal chat with web search reads only a few cached pages; a test run that way stopped at 12 of 300 postings. The note is highlighted and gives a rough estimate for the typed limit: in our tests 300 postings took about 1.5 hours and roughly a whole 5-hour usage limit.
+**Use an agent that can browse.** The tab says so above the form: run the prompt in a mode that opens live pages and keeps working for a long time (ChatGPT Agent mode, Claude with web browsing such as Claude in Chrome or Claude Code, or Codex). A normal chat with web search reads only a few cached pages; a test run that way stopped at 12 of 300 postings. The note is highlighted and gives a rough estimate for the typed limit: in our tests 300 postings took about 1.5 hours and roughly a whole 5-hour usage limit. It also recommends models by tier: Claude Sonnet at medium effort for most surveys (or ChatGPT Agent mode, Codex at medium reasoning, Gemini Pro with auto browse); Claude Opus or the strongest ChatGPT/Codex/Gemini option for judgment-heavy Full-depth surveys; Claude Haiku or Gemini Flash only for large, simple Basic-depth keyword surveys after checking a 20–30 posting sample. Higher effort rarely helps the browsing; big runs go better as a small pilot, then 2–3 parallel sessions.
 
 ### 10.3 Prompt template
 

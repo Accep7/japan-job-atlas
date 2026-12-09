@@ -2,7 +2,7 @@
 
 **Live site: https://accep7.github.io/japan-job-atlas/** (synthetic sales demo; load your own CSV with **Use your own data**).
 
-An interactive, buildless static choropleth atlas of job postings in Japan across **Prefecture**, **Region**, **Metro area**, **Municipality**, **Hokkaido subprefecture**, and **Ward** (16 designated cities + Tokyo 23 special wards) levels, with an English, Japanese and Russian interface.
+A research and analytics tool for Japan's job market: an interactive, buildless static atlas of job postings in Japan across **Prefecture**, **Region**, **Metro area**, **Municipality**, **Hokkaido subprefecture**, and **Ward** (16 designated cities + Tokyo 23 special wards) levels, with an English, Japanese and Russian interface. Explore the built-in demo, or load job postings you collected yourself or with an AI agent: the app builds a ready-made collection prompt for you.
 
 ## Quick Start
 

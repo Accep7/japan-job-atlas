@@ -12,7 +12,12 @@
       }
     } catch {}
   </script>
-  <meta name="description" content="Explore Japan's job market by prefecture, region, metro area, municipality, and ward. A private, browser-only data atlas.">
+  <meta name="description" content="Japan job market analytics and research tool: map job postings by prefecture, region, metro area and ward, and compare salaries, skills and requirements. Use your own postings, collected yourself or with an AI agent. Runs in your browser; your data stays private.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Japan Job Atlas">
+  <meta property="og:title" content="Japan Job Atlas · Japan job market analytics">
+  <meta property="og:description" content="A research tool for Japan's job market: where the openings are, what they pay and what they ask for, by area. Runs in your browser.">
+  <meta name="twitter:card" content="summary">
   <title>Japan Job Atlas</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230078d4'/%3E%3Cpath d='M8 22V15h4v7m3 0V9h4v13m3 0V5h4v17' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles/main.css">
@@ -243,7 +248,7 @@
 
     <section id="panel-prompt" class="tab-panel" role="tabpanel" aria-labelledby="tab-prompt" tabindex="0" hidden>
       <p id="prompt-intro"></p>
-      <p id="prompt-agent-mode" class="prompt-callout is-warning"></p>
+      <div id="prompt-agent-mode" class="prompt-callout is-warning"></div>
       <p id="prompt-required" class="muted"></p>
       <fieldset class="subject-step">
         <legend data-t="subjectQuestion"></legend>

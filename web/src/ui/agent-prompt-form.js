@@ -15,6 +15,14 @@ export const PROMPT_TEXT = {
     usageHours: "{n} hours",
     usageOneLimit: "most of one 5-hour usage limit",
     usageLimits: "about {n} 5-hour usage limits",
+    modelsTitle: "Which model and effort (names change often: pick the closest tier):",
+    models: [
+      "Most surveys: Claude Sonnet at medium effort. Comparable: ChatGPT in Agent mode, Codex at medium reasoning, or Gemini Pro with auto browse in Chrome.",
+      "Full depth with a narrow role or tricky sites: Claude Opus. Comparable: the strongest model you can pick in ChatGPT or Codex (High or Pro), or Gemini's top Pro model.",
+      "Large keyword surveys at Basic depth on simple sites: Claude Haiku, or a fast model such as Gemini Flash. Check a sample of 20–30 postings first.",
+      "Higher effort or thinking settings rarely improve the browsing itself; raise them only if the judgment columns look sloppy.",
+      "For big runs, start with a 20–30 posting pilot, then split the sites across 2–3 parallel sessions and load the files one after another.",
+    ],
     exclude: "Leave out (optional)",
     excludeHelp: "Roles, specializations or industries to skip, in your own words, e.g. “system engineers in robotics or hardware, pachinko industry”. Left blank, the prompt does not change.",
     purpose: 'What is the data for?',
@@ -73,6 +81,14 @@ export const PROMPT_TEXT = {
     usageHours: "{n}時間",
     usageOneLimit: "5時間の使用上限の大部分",
     usageLimits: "5時間の使用上限の約{n}回分",
+    modelsTitle: "モデルと推論量の目安（名称はよく変わるので、近いクラスを選んでください）：",
+    models: [
+      "多くの調査：Claude Sonnet（推論量：中）。同等：ChatGPTのエージェントモード、Codex（推論：中）、ChromeのGemini（Pro、自動ブラウジング）。",
+      "詳細の深さで職種が狭い、またはサイトが扱いにくい場合：Claude Opus。同等：ChatGPTやCodexで選べる最も強いモデル（High/Pro）、Geminiの最上位Proモデル。",
+      "シンプルなサイトでの大規模なキーワード調査（基本の深さ）：Claude Haiku、またはGemini Flashなどの高速モデル。まず20〜30件のサンプルを確認してください。",
+      "推論量や思考の設定を上げても、閲覧そのものはあまり良くなりません。判断列が雑なときだけ上げてください。",
+      "大規模な実行では、まず20〜30件で試し、サイトを2〜3の並行セッションに分けて、ファイルを順に読み込んでください。",
+    ],
     exclude: "除外する条件（任意）",
     excludeHelp: "除外したい職種・専門分野・業界を自由に記入してください。例：「ロボット・ハードウェア系のシステムエンジニア、パチンコ業界」。空欄なら指示文は変わりません。",
     purpose: 'データの用途は？',
@@ -131,6 +147,14 @@ export const PROMPT_TEXT = {
     usageHours: "{n} ч",
     usageOneLimit: "большую часть одного 5-часового лимита",
     usageLimits: "около {n} 5-часовых лимитов",
+    modelsTitle: "Какую модель и усилие выбрать (названия часто меняются — берите ближайший класс):",
+    models: [
+      "Большинство обзоров: Claude Sonnet со средним усилием. Аналоги: ChatGPT в режиме агента, Codex со средним уровнем рассуждений или Gemini Pro с автобраузингом в Chrome.",
+      "Полная глубина с узкой профессией или сложными сайтами: Claude Opus. Аналоги: самая сильная модель, доступная в ChatGPT или Codex (High или Pro), или старшая модель Gemini Pro.",
+      "Большие обзоры по ключевым словам с базовой глубиной на простых сайтах: Claude Haiku или быстрая модель вроде Gemini Flash. Сначала проверьте выборку из 20–30 вакансий.",
+      "Повышенное усилие или «размышление» почти не улучшают сам просмотр сайтов; повышайте их, только если столбцы-оценки выглядят небрежно.",
+      "Для больших прогонов начните с пробы на 20–30 вакансий, затем разделите сайты на 2–3 параллельные сессии и загружайте файлы по очереди.",
+    ],
     exclude: "Исключить (необязательно)",
     excludeHelp: "Должности, специализации или отрасли, которые нужно пропустить, своими словами, например «системные инженеры в робототехнике или железе, индустрия патинко». Если оставить пустым, промпт не меняется.",
     purpose: 'Для чего данные?',
@@ -364,8 +388,14 @@ export function createAgentPromptForm(root, getSubject) {
     const requiredEl = doc?.getElementById('prompt-required');
     const agentEl = doc?.getElementById('prompt-agent-mode');
     if (introEl) introEl.textContent = T.intro;
-    usageEl = el('strong', { class: 'usage-estimate' });
-    if (agentEl) agentEl.replaceChildren(T.agentMode, ' ', usageEl);
+    usageEl = el('p', { class: 'usage-estimate' });
+    const calloutParts = () => [
+      el('p', { text: T.agentMode }),
+      usageEl,
+      el('p', { class: 'model-title', text: T.modelsTitle }),
+      el('ul', { class: 'model-list' }, T.models.map((line) => el('li', { text: line }))),
+    ];
+    if (agentEl) agentEl.replaceChildren(...calloutParts());
     if (requiredEl) requiredEl.textContent = T.required;
     const required = (text) => [text, el('span', { class: 'required-mark', 'aria-hidden': 'true', text: ' *' })];
     outputEl = el('div', { class: 'prompt-output' }, [
@@ -375,7 +405,7 @@ export function createAgentPromptForm(root, getSubject) {
     ]);
     root.replaceChildren(
       ...(introEl ? [] : [el('p', { text: T.intro })]),
-      ...(agentEl ? [] : [el('p', { class: 'prompt-callout is-warning' }, [T.agentMode, ' ', usageEl])]),
+      ...(agentEl ? [] : [el('div', { class: 'prompt-callout is-warning' }, calloutParts())]),
       ...(requiredEl ? [] : [el('p', { class: 'muted', text: T.required })]),
       el('fieldset', { class: 'prompt-purpose', 'aria-required': 'true' }, [
         el('legend', {}, required(T.purpose)),

@@ -1745,7 +1745,11 @@ export function createMapController({
     const labelOffsets = new Map();
     // Labels fading out; removed once their fade ends.
     const leavingLabels = new Set();
-    const LABEL_FADE_MS = 220;
+    const LABEL_FADE_MS = 350;
+    // Background names: fade-out length (matches .map-watermarks in main.css) and when the current fade began.
+    const GHOST_FADE_MS = 350;
+    let ghostsHiddenAt = 0;
+    let ghostSettleTimer;
     let labelsFollowing = false;
 
     // Background area names fade in and out like the labels (CSS transition on opacity).
@@ -1841,6 +1845,18 @@ export function createMapController({
     drawLabelsImpl = () => {
       if (cameraFlying) return;
       clearTimeout(settleLabelTimer);
+      // The background names are re-laid out only once they have fully faded out, so the change never shows;
+      // until then the labels keep following the map.
+      clearTimeout(ghostSettleTimer);
+      ghostSettleTimer = null;
+      const fadeLeft = watermarksNode.style.opacity === '0' && !reducedMotion() ? GHOST_FADE_MS - (performance.now() - ghostsHiddenAt) : 0;
+      if (fadeLeft > 16) {
+        ghostSettleTimer = setTimeout(() => {
+          ghostSettleTimer = null;
+          if (!viewportNode.classList.contains('is-moving')) drawLabelsImpl();
+        }, fadeLeft);
+        return;
+      }
       labelsNode.style.transform = '';
       labelsNode.style.opacity = '';
       watermarksNode.style.transform = '';
@@ -2377,9 +2393,13 @@ export function createMapController({
         const entry = win.handover * readOpacity;
         const handoverVal = win.extent >= 1 ? win.handover : entry;
         const visibility = entry * win.retirement;
-        handovers.set(s.id, handoverVal);
+        // All or nothing: a name is either at its normal brightness or hidden (switching halfway through its
+        // zoom ramp), so it looks the same at every zoom level; the time fade covers the switch. Area and city
+        // labels hand over at the same point.
+        const shownName = visibility >= 0.5;
+        handovers.set(s.id, shownName ? 1 : 0);
 
-        const finalOpacity = s.preset.opacity * visibility < 1e-6 ? 0 : s.preset.opacity * visibility;
+        const finalOpacity = shownName ? s.preset.opacity : 0;
         s.watermark.attr('data-handover', handoverVal).attr('data-visibility', visibility);
 
         if (finalOpacity <= 0) {
@@ -2824,7 +2844,6 @@ export function createMapController({
       applyViewportCulling(tr);
       if (redrawLabels) {
         viewportNode.classList.remove('is-moving');
-        watermarksNode.style.transform = '';
         labelsNode.style.transform = '';
         labelsNode.style.opacity = '';
         drawLabelsImpl();
@@ -2872,7 +2891,10 @@ export function createMapController({
       watermarksNode.style.transform = `translate3d(${ltx}px, ${lty}px, 0) scale(${lds})`;
       // Background area names fade out as soon as the zoom changes and come back, re-laid out, once it settles
       // (a pan keeps them on screen).
-      watermarksNode.style.opacity = hideLabels || Math.abs(lds - 1) >= 1e-4 ? '0' : '';
+      const hideNames = hideLabels || Math.abs(lds - 1) >= 1e-4;
+      if (hideNames && watermarksNode.style.opacity !== '0') ghostsHiddenAt = performance.now();
+      if (hideNames) watermarksNode.style.opacity = '0';
+      else if (!ghostSettleTimer) watermarksNode.style.opacity = '';
 
       if (hideLabels) {
         labelsNode.style.opacity = '0';

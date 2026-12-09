@@ -5,7 +5,7 @@ import { el, qs, qsa } from './dom.js';
 export function buildAboutDialog({ state, t }) {
   const root = qs('#about-content');
   if (!root) return;
-  root.replaceChildren();
+  root.replaceChildren(el('p', { class: 'about-intro', text: t('aboutIntro') }));
 
   if (state.localSource) {
     root.append(el('p', { class: 'privacy-note', text: t('localMethod') }));

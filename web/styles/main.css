@@ -640,7 +640,7 @@
     overflow: visible;
     transform-origin: 0 0;
     will-change: transform, opacity;
-    transition: opacity 180ms ease;
+    transition: opacity 350ms ease;
 
     @media (prefers-reduced-motion: reduce) {
       transition: none;
@@ -791,10 +791,10 @@
     font-weight: 300;
     stroke: none;
     pointer-events: none;
-    transition: opacity 220ms ease;
+    transition: opacity 350ms ease;
 
     &.is-entering {
-      animation: map-label-in 220ms ease-out;
+      animation: map-label-in 350ms ease-out;
     }
   }
 
@@ -830,11 +830,11 @@
   }
 
   .map-label-item.is-entering {
-    animation: map-label-in 220ms ease-out;
+    animation: map-label-in 350ms ease-out;
   }
 
   .map-label-item.is-leaving {
-    animation: map-label-out 220ms ease-in forwards;
+    animation: map-label-out 350ms ease-in forwards;
     pointer-events: none;
   }
 
@@ -2634,10 +2634,29 @@
     background: var(--warn-bg);
   }
 
-  .prompt-callout .usage-estimate {
-    display: block;
-    margin-top: 6px;
-    font-weight: 600;
+  .prompt-callout {
+    > p {
+      margin: 0;
+    }
+
+    .usage-estimate {
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .model-title {
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    .model-list {
+      margin: 4px 0 0;
+      padding-inline-start: 18px;
+
+      li + li {
+        margin-top: 3px;
+      }
+    }
   }
 
   .exclude-input {
