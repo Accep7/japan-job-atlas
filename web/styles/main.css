@@ -68,6 +68,8 @@
     --soft: light-dark(#e8f2fc, #203c54);
     --zero: light-dark(#e1dfdd, #3b3a39);
     --danger: light-dark(#bc3838, #f27c7c);
+    --warn-bg: light-dark(#fff6d6, #3a3220);
+    --warn-line: light-dark(#d9a400, #d4a72c);
     --focus-ring: #009dff;
     --shadow: 0 8px 32px light-dark(#15395616, #00000055);
 
@@ -98,6 +100,8 @@
       --soft: #e8f2fc;
       --zero: #e1dfdd;
       --danger: #bc3838;
+      --warn-bg: #fff6d6;
+      --warn-line: #d9a400;
       --shadow: 0 8px 32px #15395616;
       --map-border: #faf9f8;
       --prefecture-border: #4f5e6d;
@@ -118,6 +122,8 @@
       --accent-contrast: #102536;
       --soft: #203c54;
       --zero: #3b3a39;
+      --warn-bg: #3a3220;
+      --warn-line: #d4a72c;
       --danger: #f27c7c;
       --shadow: 0 8px 32px #00000055;
       --map-border: #252423;
@@ -780,6 +786,20 @@
     font-weight: 300;
     stroke: none;
     pointer-events: none;
+    transition: opacity 220ms ease;
+
+    &.is-entering {
+      animation: map-label-in 220ms ease-out;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .parent-watermark,
+    .map-label-item.is-entering,
+    .map-label-item.is-leaving {
+      transition: none;
+      animation: none;
+    }
   }
 
   .map-label {
@@ -802,6 +822,27 @@
     paint-order: stroke;
     stroke-width: 3;
     stroke-linejoin: round;
+  }
+
+  .map-label-item.is-entering {
+    animation: map-label-in 220ms ease-out;
+  }
+
+  .map-label-item.is-leaving {
+    animation: map-label-out 220ms ease-in forwards;
+    pointer-events: none;
+  }
+
+  @keyframes map-label-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes map-label-out {
+    to {
+      opacity: 0;
+    }
   }
 
   .label-link {
@@ -2581,6 +2622,22 @@
     background: var(--surface-subtle);
     font-size: 13px !important;
     line-height: 1.6 !important;
+  }
+
+  .prompt-callout.is-warning {
+    border-inline-start-color: var(--warn-line);
+    background: var(--warn-bg);
+  }
+
+  .prompt-callout .usage-estimate {
+    display: block;
+    margin-top: 6px;
+    font-weight: 600;
+  }
+
+  .exclude-input {
+    resize: vertical;
+    min-height: 2.6em;
   }
 
   #panel-prompt .subject-step {

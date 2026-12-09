@@ -522,3 +522,33 @@ test('employment_source: Direct, Recruiter and Dispatch, with the old combined v
   assert.equal(pick('派遣'), 'Dispatch (haken)');
   assert.equal(pick('派遣・紹介会社'), 'Dispatch (haken)');
 });
+
+test('wordings from 2026-12-07: no fixed term, in-house work, business Japanese, pay decided later', async () => {
+  const { isSalaryUndisclosed, isInHouseNote } = await import('../web/src/data/importer.js');
+  assert.equal(parseEmploymentType('期間の定めなし。試用期間3カ月。').value, '正社員');
+  assert.equal(parseEmploymentType('雇用期間の定め：無').value, '正社員');
+  assert.equal(parseEmploymentType('期間の定めあり（1年更新）').value, '契約社員');
+  assert.equal(parseWorkStyle('100%自社内勤務'), null);
+  assert.equal(parseWorkStyle('100%自社内'), null);
+  assert.equal(parseWorkStyle('客先常駐なし'), null);
+  assert.equal(parseWorkStyle('100%自社内勤務・週2日在宅'), 'Hybrid');
+  assert.equal(parseWorkStyle('客先常駐'), 'On-site');
+  assert.ok(isInHouseNote('100%自社内'));
+  assert.equal(parseLanguageLevel('日本語による業務遂行が可能な方を対象としています', true).level, 'Business');
+  for (const text of ['経験と能力に基づく', '経験・能力を考慮の上、決定', '当社規定による', 'Based on experience']) {
+    assert.ok(isSalaryUndisclosed(text), text);
+  }
+  assert.ok(!isSalaryUndisclosed('経験と能力に基づき年収500万円〜'), 'an amount is a real salary');
+
+  const csv = [
+    'id,title,location,salary,work_style,work_model',
+    '1,A,Tokyo,経験と能力に基づく,100%自社内勤務,',
+    '2,B,Osaka,,100%自社内,Client projects',
+    '3,C,Kyoto,,,100%自社内',
+  ].join('\n');
+  const r = importSingleCsv(csv, geography, Papa);
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.report.unparsed.workStyle, 0, 'in-house wording is not an unread work style');
+  assert.equal(r.report.unparsed.salary, 0, 'pay decided later is not an unread salary');
+  assert.deepEqual(r.postings.map((p) => [p.work_style, p.work_model]), [[null, 'In-house'], [null, 'Client projects'], [null, 'In-house']]);
+});

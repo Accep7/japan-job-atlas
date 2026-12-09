@@ -26,6 +26,7 @@ TASK
 {{#KEYWORD}}Collect full-time job postings in Japan that mention any of these keywords: {{KEYWORD_LIST}}.
 - Include postings that mention at least one of them anywhere in the title or description, in any role.
 - Also match the common Japanese and English spellings of each keyword (e.g. パワーBI for Power BI, エクセル for Excel).{{/KEYWORD}}
+{{#EXCLUDE}}- Leave out postings that match any of these, even if they otherwise fit: {{EXCLUDE}}. They do not count toward the limit; say in your note how many you left out.{{/EXCLUDE}}
 - Sites: {{SITES}}. Split: {{SITE_SPLIT}}.
 - Each site's share is a target, not a quota: aim for it where the site has enough matching postings. If a site has fewer, take all it has and give the rest of its share to the next selected site you can access; an unreachable share is fine, so do not stress over it.
 - Some sites block or redirect visitors from outside Japan. If a site shows another country's version or redirects you, use its Japan address (e.g. jp.indeed.com) and set the location to Japan.
@@ -184,7 +185,7 @@ export const MAX_PROMPT_POSTINGS = 10_000;
 /**
  * options: { purpose: 'private'|'public', subjectType: 'keyword'|'occupation', subject, sites: string[],
  *            split: '' (evenly) or text, period: {mode:'any'|'days'|'since', days, since}, area: '' (all of Japan)
- *            or text, maxPostings, depth: 'basic'|'full' }
+ *            or text, maxPostings, depth: 'basic'|'full', exclude: free text (optional), relocation: boolean }
  */
 export function buildAgentPrompt(options) {
   const isKeyword = options.subjectType === 'keyword';
@@ -198,6 +199,7 @@ export function buildAgentPrompt(options) {
     FULL: options.depth === 'full',
     RELOCATION: Boolean(options.relocation),
     DATED: describePeriod(options.period) !== 'no date filter',
+    EXCLUDE: Boolean(excludeText(options.exclude)),
   };
   const values = {
     PURPOSE: options.purpose === 'public' ? 'Publication' : 'Private analysis',
@@ -210,8 +212,17 @@ export function buildAgentPrompt(options) {
     PERIOD: describePeriod(options.period),
     AREA: String(options.area || '').trim() || 'all of Japan',
     MAX_POSTINGS: Number(options.maxPostings) > 0 ? Math.round(Number(options.maxPostings)) : 300,
+    EXCLUDE: excludeText(options.exclude),
   };
   return fillTemplate(PROMPT_TEMPLATE, flags, values);
+}
+
+/** The user's free-text exclusions on one line, without a closing period; '' when blank. */
+export function excludeText(text) {
+  return String(text ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.。]+$/, '');
 }
 
 /** "Indeed 100, doda 200" from a custom per-site split ([[site, count], ...]). */

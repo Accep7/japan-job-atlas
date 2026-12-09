@@ -161,7 +161,7 @@ const LEVEL_PATTERNS = [
   ['Native', /native|ネイティ[ブヴ]|母語|母国語/],
   ['Fluent', /fluen(?:t|cy)|流暢|堪能/],
   // Includes workplace wordings: 海外対応, 作業調整, 英語での(書面による)コミュニケーション.
-  ['Business', /business|ビジネス|professional|業務(?:上|で)|strong (?:oral|written|spoken)|clear (?:written|spoken)|negotiat|交渉|海外(?:との)?対応|作業調整|英語での(?:書面による)?コミュニケーション/],
+  ['Business', /business|ビジネス|professional|業務(?:上|で)|業務遂行|strong (?:oral|written|spoken)|clear (?:written|spoken)|negotiat|交渉|海外(?:との)?対応|作業調整|英語での(?:書面による)?コミュニケーション/],
   ['Conversational', /conversation|日常会話|intermediate|中級|会話レベル|会話(?:が)?(?:できる|可能)/],
   ['Basic', /basic|基礎|初級|minimum communication|reading|読解|読み書き/],
   ['None required', /none required|not required|no requirement|不問|不要|必須ではない|^(?:なし|無し)$/],
@@ -188,6 +188,9 @@ export function parseLanguageLevel(rawText, isJapanese) {
   return { level: named.length ? named[named.length - 1] : null, cert };
 }
 const REMOTE_WORDS = /remote|wfh|work from home|telework|リモート|在宅|テレワーク/;
+// Work at the employer's own office rather than at a client: a workplace (work_model In-house), not a work style.
+const IN_HOUSE_NOTE = /(?:100\s*[%％]\s*)?自社内(?:勤務|開発|での勤務)?|自社勤務|自社オフィス(?:で|での)?勤務|客先常駐(?:なし|無し|はありません|ではありません)/g;
+export const isInHouseNote = (text) => new RegExp(IN_HOUSE_NOTE.source).test(normalizeWidth(text));
 
 export function parseWorkStyle(rawText) {
   const text = normalizeWidth(rawText);
@@ -205,7 +208,7 @@ export function parseWorkStyle(rawText) {
   if (/full(?:y)?[\s-]*remote|フルリモ|完全在宅|完全リモート|remote[\s-]*only|^wfh$|^remote(?: work)?$|^work(?:ing)? remotely$|^リモート(?:ワーク)?$|^在宅勤務$|^テレワーク$/.test(lower))
     return 'Remote';
   if (/hybrid|ハイブリッド|一部在宅|一部リモート|partial(?:ly)?[\s-]*remote/.test(lower) || REMOTE_WORDS.test(lower)) return 'Hybrid';
-  if (/on[\s-]*site|出社|office|オフィス|常駐|in[\s-]*person/.test(lower)) return 'On-site';
+  if (/on[\s-]*site|出社|office|オフィス|常駐|in[\s-]*person/.test(lower.replace(IN_HOUSE_NOTE, ''))) return 'On-site';
   return null;
 }
 /**
@@ -218,8 +221,11 @@ export function parseEmploymentType(rawText) {
   const lower = text.toLowerCase();
   if (/パート|アルバイト|バイト|part[\s-]*time|casual/.test(lower)) return { value: null, excluded: 'partTime' };
   if (/業務委託|業務請負|フリーランス|個人事業|freelance/.test(lower)) return { value: null, excluded: 'freelance' };
-  const permanent = /正社員|正規|permanent|no fixed[\s-]*term|indefinite|無期|regular employee/.test(lower);
-  const contract = /契約社員|有期|嘱託|contract|fixed[\s-]*term(?! *\.?\s*$)/.test(lower.replace(/no fixed[\s-]*term/g, ''));
+  // "(雇用)期間の定めなし" (no fixed term) is permanent; "期間の定めあり" is fixed-term.
+  const noTerm = /期間の定め\s*[：:]?\s*[がは]?\s*(?:なし|無し|無(?!期)|ない|ありません)/.test(lower);
+  const hasTerm = /期間の定め\s*[：:]?\s*[がは]?\s*(?:あり|有り|有(?!期)|ある)/.test(lower);
+  const permanent = noTerm || /正社員|正規|permanent|no fixed[\s-]*term|indefinite|無期|regular employee/.test(lower);
+  const contract = hasTerm || /契約社員|有期|嘱託|contract|fixed[\s-]*term(?! *\.?\s*$)/.test(lower.replace(/no fixed[\s-]*term/g, ''));
   if (permanent && contract && /\bor\b|または|もしくは/.test(lower)) return { value: null, excluded: null };
   if (permanent) return { value: '正社員', excluded: null };
   if (/派遣|dispatch|haken|temp[\s-]*to[\s-]*perm|temporary/.test(lower)) return { value: '派遣社員', excluded: null };
@@ -339,6 +345,13 @@ const KNOWN_COLUMNS = new Set(
     'seniority', 'seniority_clean', 'education', 'work_style', 'skills_must', 'skills_welcome', 'transfer_risk',
   ].map(fold)
 );
+
+// Pay to be decided later ("経験と能力に基づく", "経験・能力を考慮の上、決定", "当社規定による") with no amount: not stated.
+export function isSalaryUndisclosed(text) {
+  const t = normalizeWidth(text);
+  if (!t || /\d/.test(t)) return false;
+  return /(?:経験|能力|スキル|前職|年齢)[^。]{0,12}(?:基づ|考慮|応じ|により|による|より|勘案|決定)|(?:当社|弊社)?規定(?:により|による|に基づ|に準ず)|面談(?:の上|にて)|要相談|相談の上|based on (?:experience|skills?|qualifications?|ability)|commensurate with|depending on (?:experience|skills?)|\bdoe\b/i.test(t);
+}
 
 // Hourly or daily pay with no monthly equivalent is left as not stated and counted.
 function isHourlyOnly(text) {
@@ -603,7 +616,7 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
           salary_band: salaryBandFromAnnualMin(chosenSalary?.min ?? null),
         }
       : parseSalary(salaryText(salaryRaw));
-    if (salaryRaw && !salaryChoice && salaryParsed.salary_min_m == null) {
+    if (salaryRaw && !salaryChoice && salaryParsed.salary_min_m == null && !isSalaryUndisclosed(salaryRaw)) {
       track(unmapped, 'salary', salaryRaw, { hourly: /時給|日給|hourly|daily|per\s*(?:hour|day)/i.test(salaryRaw) });
       if (isHourlyOnly(salaryRaw)) report.unparsed.hourly += 1;
       else report.unparsed.salary += 1;
@@ -695,7 +708,13 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
 
     const workStyleRaw = get(rawRow, 'work_style');
     const work_style = choose('work_style', workStyleRaw, parseWorkStyle);
-    if (workStyleRaw && !work_style && !choices.has(mappingKey('work_style', workStyleRaw))) report.unparsed.workStyle += 1;
+    const inHouseNote = isInHouseNote(workStyleRaw);
+    if (workStyleRaw && !work_style && !inHouseNote && !choices.has(mappingKey('work_style', workStyleRaw))) report.unparsed.workStyle += 1;
+    const workModelRaw = get(rawRow, 'work_model');
+    // "100%自社内" in work_style or work_model says the work is In-house.
+    const work_model =
+      choose('work_model', workModelRaw, (raw) => canonical(CHOICES.work_model)(raw) ?? (isInHouseNote(raw) ? 'In-house' : null)) ??
+      (inHouseNote ? 'In-house' : null);
 
     postings.push({
       key,
@@ -724,8 +743,8 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
       workplace_owner: get(rawRow, 'workplace_owner') || null,
       role_family: get(rawRow, 'role_family') || null,
       company_origin: choose('company_origin', get(rawRow, 'company_origin'), canonical(CHOICES.company_origin)),
-      work_model: choose('work_model', get(rawRow, 'work_model'), canonical(CHOICES.work_model)),
-      work_model_basis: get(rawRow, 'work_model_basis') || null,
+      work_model,
+      work_model_basis: get(rawRow, 'work_model_basis') || (work_model && !workModelRaw ? 'Stated' : null),
       focus_duty: get(rawRow, 'focus_duty') || get(rawRow, 'pbi_duty') || null,
       focus_direct_duty: normalizeChoice(
         get(rawRow, 'focus_direct_duty') || get(rawRow, 'pbi_direct_duty'),

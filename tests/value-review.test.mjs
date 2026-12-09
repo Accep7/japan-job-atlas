@@ -34,7 +34,7 @@ const geography = createGeography(lookup, names, remainders);
 const CSV = [
   'id,title,location,salary,experience,employment_type,work_style,jp_level,education',
   '1,A,Kita-ku,"時給1,500円",経験3年程度,準社員,sometimes,ok,大卒',
-  '2,B,Tokyo,要相談,5 years,正社員,Hybrid,Business,',
+  '2,B,Tokyo,Competitive,5 years,正社員,Hybrid,Business,',
   '3,C,Osaka,年収500万円,,Internship,Remote,,somewhere',
   '4,D,Ｋｉｔａ－ｋｕ,月給30万円,,正社員,SOMETIMES,,',
 ].join('\n');
@@ -46,7 +46,7 @@ test('review values: unreadable values are grouped per column, most frequent fir
   assert.deepEqual(Object.keys(groups), ['location', 'salary', 'employment_type', 'work_style', 'jp_level', 'education']);
   assert.equal(groups.location[0].count, 2, 'Kita-ku and its full-width spelling are one value');
   assert.equal(groups.location[0].ambiguous, true);
-  assert.deepEqual(groups.salary.map((i) => [i.value, i.hourly]), [['時給1,500円', true], ['要相談', false]].sort((a, b) => a[0].localeCompare(b[0])));
+  assert.deepEqual(groups.salary.map((i) => [i.value, i.hourly]), [['時給1,500円', true], ['Competitive', false]].sort((a, b) => a[0].localeCompare(b[0])));
   assert.equal(groups.work_style[0].count, 2);
   assert.equal(r.report.autoFilled, 0);
 });
@@ -55,7 +55,7 @@ test('review values: saved choices are applied to exact values and reported; lea
   const mappings = [
     { column: 'location', original: 'kita-ku', mapped: '27127' },
     { column: 'salary', original: '時給1,500円', mapped: '2.88-' },
-    { column: 'salary', original: '要相談', mapped: '' },
+    { column: 'salary', original: 'Competitive', mapped: '' },
     { column: 'employment_type', original: '準社員', mapped: '契約社員' },
     { column: 'employment_type', original: 'Internship', mapped: EXCLUDE },
     { column: 'work_style', original: 'Sometimes', mapped: 'Hybrid' },
@@ -100,7 +100,7 @@ test('mapping helpers: keys, merge, validation, salary format, hourly conversion
 
   const entries = [
     { column: 'location', original: 'Kita-ku, "central"', mapped: '27127' },
-    { column: 'salary', original: '要相談', mapped: '' },
+    { column: 'salary', original: 'Competitive', mapped: '' },
   ];
   const csv = mappingsToCsv(entries, (code) => (code === '27127' ? 'Kita, Osaka, Osaka' : ''));
   assert.match(csv, /^﻿column,original value,mapped value,place name\r\n/);

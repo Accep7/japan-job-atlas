@@ -155,6 +155,8 @@ export function placeLabels(candidates, viewport, obstacles = []) {
     }
 
     const offsets = [[0, 0]];
+    // A label already on screen tries its own point, then its current spot, so it does not jump when the zoom settles.
+    if (c.preferOffset && (c.preferOffset[0] || c.preferOffset[1])) offsets.push(c.preferOffset);
     if (c.reposition) {
       for (const row of [-1, 0, 1]) {
         for (const col of [-1, 0, 1]) {
@@ -283,5 +285,5 @@ export function placeLabels(candidates, viewport, obstacles = []) {
     if (entry.choice) placed.push(entry);
   }
 
-  return placed.map((p) => ({ ...p.c, ...p.choice }));
+  return placed.map((p) => ({ ...p.c, ...p.choice, anchor: p.c.point }));
 }

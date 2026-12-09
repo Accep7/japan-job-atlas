@@ -203,3 +203,14 @@ test('agent prompt: start addresses, role scope, ads, duplicates, stop rule and 
   assert.doesNotMatch(kwBasic, /look-alike roles/, 'keyword surveys have no role scope');
   assert.doesNotMatch(kwBasic, /role_family: define/, 'basic depth has no judgment steps');
 });
+
+test('agent prompt: the optional exclusions add one line only when filled', async () => {
+  const { excludeText } = await import('../web/src/data/agent-prompt.js');
+  assert.equal(buildAgentPrompt({ ...base, exclude: '' }), buildAgentPrompt(base), 'blank changes nothing');
+  assert.equal(buildAgentPrompt({ ...base, exclude: '  \n ' }), buildAgentPrompt(base), 'whitespace changes nothing');
+  const filled = buildAgentPrompt({ ...base, subjectType: 'occupation', subject: 'System engineer', exclude: 'system engineers in robotics\nor hardware, pachinko industry.' });
+  assert.match(filled, /- Leave out postings that match any of these, even if they otherwise fit: system engineers in robotics or hardware, pachinko industry\. They do not count toward the limit; say in your note how many you left out\.\n- Sites:/);
+  assert.match(buildAgentPrompt({ ...base, exclude: 'SES' }), /otherwise fit: SES\./, 'keyword surveys get it too');
+  assert.equal(excludeText(' a。 '), 'a');
+  assert.ok(PROMPT_TEXT.ru.exclude && PROMPT_TEXT.ru.usageFor.includes('{time}'), 'Russian texts present');
+});

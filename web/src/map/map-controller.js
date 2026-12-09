@@ -180,6 +180,7 @@ export function createMapController({
   // Bound per-render helpers & fast-path scene handle.
   let activeScene = null;
   let drawLabelsImpl = () => {};
+  const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let zoomToDataImpl = () => {};
   let fitSelectionImpl = () => {};
   let updateQuickChipsImpl = () => {};
@@ -1740,6 +1741,32 @@ export function createMapController({
     };
 
     const labelNodes = new Map();
+    // Label id -> offset of the placed label from its anchor, so the next placement can keep it there.
+    const labelOffsets = new Map();
+    // Labels fading out; removed once their fade ends.
+    const leavingLabels = new Set();
+    const LABEL_FADE_MS = 220;
+    let labelsFollowing = false;
+
+    // Background area names fade in and out like the labels (CSS transition on opacity).
+    const showGhost = (s, opacity) => {
+      clearTimeout(s.hideTimer);
+      if (!s.shown) s.watermark.attr('display', null).classed('is-entering', !reducedMotion());
+      s.shown = true;
+      s.watermark.style('opacity', opacity);
+    };
+    const hideGhost = (s) => {
+      clearTimeout(s.hideTimer);
+      s.watermark.classed('is-entering', false).style('opacity', 0);
+      if (!s.shown || reducedMotion()) {
+        s.watermark.attr('display', 'none');
+      } else {
+        s.hideTimer = setTimeout(() => {
+          if (!s.shown) s.watermark.attr('display', 'none');
+        }, LABEL_FADE_MS);
+      }
+      s.shown = false;
+    };
     let partitionKey = null;
 
     // Measure text bounds once per (lang, lines) pair to avoid synchronous getBBox thrashing.
@@ -2268,7 +2295,7 @@ export function createMapController({
           b[1] > 0;
 
         if (!visible) {
-          s.watermark.attr('display', 'none').attr('opacity', 0);
+          hideGhost(s);
           s.lastSig = '';
           continue;
         }
@@ -2353,16 +2380,14 @@ export function createMapController({
         handovers.set(s.id, handoverVal);
 
         const finalOpacity = s.preset.opacity * visibility < 1e-6 ? 0 : s.preset.opacity * visibility;
-        s.watermark
-          .attr('data-handover', handoverVal)
-          .attr('data-visibility', visibility)
-          .attr('opacity', finalOpacity)
-          .attr('display', finalOpacity > 0 ? null : 'none');
+        s.watermark.attr('data-handover', handoverVal).attr('data-visibility', visibility);
 
         if (finalOpacity <= 0) {
+          hideGhost(s);
           s.lastSig = '';
           continue;
         }
+        showGhost(s, finalOpacity);
 
         const sampleKey = `${state.view}|${partitionKey}`;
         const shelfSig = blocked
@@ -2576,17 +2601,37 @@ export function createMapController({
       });
       probeGroup.remove();
 
-      const placed = placeLabels(sized, [[6, 6], [W - 6, H - 6]], blocked);
       const labelKey = (c) => `${c.code || c.city || (c.labelCity ? 'city' : null) || state.drill || 'main'}:${c.name}`;
+      for (const c of sized) {
+        const id = labelKey(c);
+        if (labelNodes.has(id)) {
+          c.preferOffset = labelOffsets.get(id) || null;
+        }
+      }
+      const placed = placeLabels(sized, [[6, 6], [W - 6, H - 6]], blocked);
       const visibleIds = new Set(placed.map(labelKey));
+      labelOffsets.clear();
+      for (const c of placed) labelOffsets.set(labelKey(c), [c.point[0] - c.anchor[0], c.point[1] - c.anchor[1]]);
 
-      // Clean up removed labels immediately (no lingering dead DOM nodes).
+      // Labels that no longer fit fade out, then leave the DOM.
+      const fade = !reducedMotion();
       for (const [id, g] of labelNodes) {
         if (!visibleIds.has(id)) {
           labelNodes.delete(id);
-          g.remove();
+          if (!fade) {
+            g.remove();
+            continue;
+          }
+          const node = g.node();
+          leavingLabels.add(node);
+          g.classed('is-leaving', true).classed('is-entering', false).attr('pointer-events', 'none').attr('tabindex', null);
+          setTimeout(() => {
+            leavingLabels.delete(node);
+            node.remove();
+          }, LABEL_FADE_MS);
         }
       }
+      labelsFollowing = false;
 
       // Render/update visible labels.
       for (const c of placed) {
@@ -2594,13 +2639,17 @@ export function createMapController({
         const ink = labelInk(c.fill);
         const id = labelKey(c);
         let g = labelNodes.get(id);
+        const entering = !g;
         if (!g) {
           g = labelsLayer.append('g');
           labelNodes.set(id, g);
         }
 
         g.selectAll('*').remove();
-        g.attr('class', `map-label-item${c.count ? ' label-button' : ''}`)
+        // Where this label sits on screen at the zoom it was placed for (moved from there during a zoom).
+        g.node().__labelPoint = [x, y];
+        g.attr('transform', null);
+        g.attr('class', `map-label-item${c.count ? ' label-button' : ''}${entering && fade ? ' is-entering' : ''}`)
           .attr('opacity', c.opacity)
           .attr('pointer-events', null)
           .attr('role', null)
@@ -2821,9 +2870,23 @@ export function createMapController({
       const lty = tr.y - renderedLabelZoom.y * lds;
       watermarksNode.style.transform = `translate3d(${ltx}px, ${lty}px, 0) scale(${lds})`;
 
-      if (hideLabels || Math.abs(lds - 1) >= 1e-4) {
+      if (hideLabels) {
         labelsNode.style.opacity = '0';
+      } else if (Math.abs(lds - 1) >= 1e-4) {
+        // Zooming: move every label to where its point now is (same text size); placement waits for the settle.
+        labelsNode.style.opacity = '';
+        labelsNode.style.transform = '';
+        labelsFollowing = true;
+        for (const node of labelsLayer.node().children) {
+          const p = node.__labelPoint;
+          if (!p) continue;
+          node.setAttribute('transform', `translate(${p[0] * (lds - 1) + ltx},${p[1] * (lds - 1) + lty})`);
+        }
       } else {
+        if (labelsFollowing) {
+          for (const node of labelsLayer.node().children) node.removeAttribute('transform');
+          labelsFollowing = false;
+        }
         labelsNode.style.opacity = '';
         labelsNode.style.transform = `translate3d(${tr.x - renderedLabelZoom.x}px, ${tr.y - renderedLabelZoom.y}px, 0)`;
       }

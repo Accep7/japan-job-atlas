@@ -229,10 +229,11 @@ These become the prompt's placeholders.
 | `{{AREA}}` | All of Japan, or selected prefectures | All of Japan |
 | `{{MAX_POSTINGS}}` | Upper limit on postings: a whole number from 1 to 10,000 | 300, required |
 | `{{DEPTH}}` | **Basic:** sections 2–5. **Full:** also judgment columns, which takes the agent more reading. | Basic |
+| `{{EXCLUDE}}` | **Leave out**, optional free text: roles, specializations or industries to skip (e.g. system engineers in robotics, pachinko industry). Blank: no line is added to the prompt. | blank |
 
 Required fields are marked with *. The prompt and the copy button appear only once all of them are filled.
 
-**Use an agent that can browse.** The tab says so above the form: run the prompt in a mode that opens live pages and keeps working for a long time (ChatGPT Agent mode, Claude with web browsing such as Claude in Chrome or Claude Code, or Codex). A normal chat with web search reads only a few cached pages; a test run that way stopped at 12 of 300 postings.
+**Use an agent that can browse.** The tab says so above the form: run the prompt in a mode that opens live pages and keeps working for a long time (ChatGPT Agent mode, Claude with web browsing such as Claude in Chrome or Claude Code, or Codex). A normal chat with web search reads only a few cached pages; a test run that way stopped at 12 of 300 postings. The note is highlighted and gives a rough estimate for the typed limit: in our tests 300 postings took about 1.5 hours and roughly a whole 5-hour usage limit.
 
 ### 10.3 Prompt template
 
@@ -264,6 +265,7 @@ TASK
 {{#KEYWORD}}Collect full-time job postings in Japan that mention any of these keywords: {{KEYWORD_LIST}}.
 - Include postings that mention at least one of them anywhere in the title or description, in any role.
 - Also match the common Japanese and English spellings of each keyword (e.g. パワーBI for Power BI, エクセル for Excel).{{/KEYWORD}}
+{{#EXCLUDE}}- Leave out postings that match any of these, even if they otherwise fit: {{EXCLUDE}}. They do not count toward the limit; say in your note how many you left out.{{/EXCLUDE}}
 - Sites: {{SITES}}. Split: {{SITE_SPLIT}}.
 - Each site's share is a target, not a quota: aim for it where the site has enough matching postings. If a site has fewer, take all it has and give the rest of its share to the next selected site you can access; an unreachable share is fine, so do not stress over it.
 - Some sites block or redirect visitors from outside Japan. If a site shows another country's version or redirects you, use its Japan address (e.g. jp.indeed.com) and set the location to Japan.

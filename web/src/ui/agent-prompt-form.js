@@ -9,6 +9,14 @@ export const PROMPT_TEXT = {
     intro:
       'Let an AI agent that can browse the web (e.g. Claude, ChatGPT or Codex) collect job openings and return a CSV in exactly this atlas’s format. Fill in the form, then copy the prompt and paste it into your agent. The prompt itself is in English, which agents follow best.',
     agentMode: "Use an agent that can browse live web pages and keep working for a long time: ChatGPT in Agent mode, Claude with web browsing (Claude in Chrome or Claude Code), or Codex. A normal chat with web search reads only a few cached pages and usually returns a handful of postings.",
+    usageBase: "Time and usage: in our tests, 300 postings took about 1.5 hours and used up roughly a whole 5-hour usage limit.",
+    usageFor: "For {n} postings, expect about {time} and {limits}.",
+    usageMinutes: "{n} minutes",
+    usageHours: "{n} hours",
+    usageOneLimit: "most of one 5-hour usage limit",
+    usageLimits: "about {n} 5-hour usage limits",
+    exclude: "Leave out (optional)",
+    excludeHelp: "Roles, specializations or industries to skip, in your own words, e.g. “system engineers in robotics or hardware, pachinko industry”. Left blank, the prompt does not change.",
     purpose: 'What is the data for?',
     private: 'Private analysis',
     privateText: [
@@ -59,6 +67,14 @@ export const PROMPT_TEXT = {
     intro:
       'Webを閲覧できるAIエージェント（Claude、ChatGPT、Codexなど）に求人を集めてもらい、このアトラスの形式どおりのCSVを作成できます。フォームに入力し、プロンプトをコピーしてエージェントに貼り付けてください。プロンプト自体は、エージェントが最も正確に従える英語です。',
     agentMode: "ライブのWebページを閲覧し、長時間作業を続けられるエージェントを使ってください：ChatGPTのエージェントモード、Web閲覧が使えるClaude（Claude in ChromeやClaude Code）、Codexなど。Web検索付きの通常のチャットはキャッシュされた数ページしか読めず、求人は数件しか集まらないことが多いです。",
+    usageBase: "時間と使用量の目安：テストでは300件に約1.5時間かかり、5時間の使用上限をほぼ使い切りました。",
+    usageFor: "{n}件なら、約{time}、{limits}が目安です。",
+    usageMinutes: "{n}分",
+    usageHours: "{n}時間",
+    usageOneLimit: "5時間の使用上限の大部分",
+    usageLimits: "5時間の使用上限の約{n}回分",
+    exclude: "除外する条件（任意）",
+    excludeHelp: "除外したい職種・専門分野・業界を自由に記入してください。例：「ロボット・ハードウェア系のシステムエンジニア、パチンコ業界」。空欄なら指示文は変わりません。",
     purpose: 'データの用途は？',
     private: '個人での分析',
     privateText: [
@@ -109,6 +125,14 @@ export const PROMPT_TEXT = {
     intro:
       'Поручите ИИ-агенту с доступом к вебу (например, Claude, ChatGPT или Codex) собрать вакансии и вернуть CSV точно в формате этого атласа. Заполните форму, скопируйте промпт и вставьте его агенту. Сам промпт — на английском.',
     agentMode: "Используйте агента, который умеет открывать живые веб-страницы и работать долго: ChatGPT в режиме агента, Claude с доступом к браузеру (Claude in Chrome или Claude Code) или Codex. Обычный чат с веб-поиском читает лишь несколько кешированных страниц и обычно находит всего несколько вакансий.",
+    usageBase: "Время и лимиты: в наших тестах 300 вакансий заняли около 1,5 часа и почти весь 5-часовой лимит использования.",
+    usageFor: "Для {n} вакансий ожидайте примерно {time} и {limits}.",
+    usageMinutes: "{n} мин",
+    usageHours: "{n} ч",
+    usageOneLimit: "большую часть одного 5-часового лимита",
+    usageLimits: "около {n} 5-часовых лимитов",
+    exclude: "Исключить (необязательно)",
+    excludeHelp: "Должности, специализации или отрасли, которые нужно пропустить, своими словами, например «системные инженеры в робототехнике или железе, индустрия патинко». Если оставить пустым, промпт не меняется.",
     purpose: 'Для чего данные?',
     private: 'Личный анализ',
     privateText: [
@@ -176,8 +200,10 @@ export function createAgentPromptForm(root, getSubject) {
     depth: 'basic',
     splitCounts: new Map(),
     relocation: false,
+    exclude: '',
   };
   let lang = 'en';
+  let usageEl;
   let previewEl;
   let copyBtn;
   let statusEl;
@@ -206,7 +232,24 @@ export function createAgentPromptForm(root, getSubject) {
       maxPostings: form.max,
       depth: form.depth,
       relocation: form.relocation,
+      exclude: form.exclude,
     };
+  };
+
+  // Rough time and usage for the typed limit, from our runs: ~1.5 h and about one 5-hour usage limit per 300 postings.
+  const usageEstimate = () => {
+    const T = T_();
+    const n = Number(form.max);
+    if (!Number.isInteger(n) || n < 1 || n === 300) return T.usageBase;
+    const hours = (n / 300) * 1.5;
+    const time =
+      hours < 1
+        ? T.usageMinutes.replace('{n}', String(Math.max(5, Math.round((hours * 60) / 5) * 5)))
+        : T.usageHours.replace('{n}', (Math.round(hours * 2) / 2).toLocaleString(lang === 'ru' ? 'ru' : lang));
+    const windows = n / 300;
+    const limits = windows <= 1 ? T.usageOneLimit : T.usageLimits.replace('{n}', String(Math.ceil(windows)));
+    const count = n.toLocaleString(lang === 'ru' ? 'ru' : lang);
+    return `${T.usageBase} ${T.usageFor.replace('{n}', count).replace('{time}', time).replace('{limits}', limits)}`;
   };
 
   // The prompt and the copy button appear only once every required field is filled.
@@ -258,6 +301,7 @@ export function createAgentPromptForm(root, getSubject) {
       totalEl.textContent = T_().splitTotal.replace('{n}', total).replace('{max}', opts.maxPostings || '—');
     }
     if (selectAllBtn) selectAllBtn.textContent = PROMPT_SITES.every((site) => form.sites.has(site)) ? T_().clearAll : T_().selectAll;
+    if (usageEl) usageEl.textContent = usageEstimate();
     previewEl.value = complete ? buildAgentPrompt(opts) : '';
     copyBtn.disabled = !complete;
     outputEl.hidden = !complete;
@@ -320,7 +364,8 @@ export function createAgentPromptForm(root, getSubject) {
     const requiredEl = doc?.getElementById('prompt-required');
     const agentEl = doc?.getElementById('prompt-agent-mode');
     if (introEl) introEl.textContent = T.intro;
-    if (agentEl) agentEl.textContent = T.agentMode;
+    usageEl = el('strong', { class: 'usage-estimate' });
+    if (agentEl) agentEl.replaceChildren(T.agentMode, ' ', usageEl);
     if (requiredEl) requiredEl.textContent = T.required;
     const required = (text) => [text, el('span', { class: 'required-mark', 'aria-hidden': 'true', text: ' *' })];
     outputEl = el('div', { class: 'prompt-output' }, [
@@ -330,7 +375,7 @@ export function createAgentPromptForm(root, getSubject) {
     ]);
     root.replaceChildren(
       ...(introEl ? [] : [el('p', { text: T.intro })]),
-      ...(agentEl ? [] : [el('p', { class: 'prompt-callout', text: T.agentMode })]),
+      ...(agentEl ? [] : [el('p', { class: 'prompt-callout is-warning' }, [T.agentMode, ' ', usageEl])]),
       ...(requiredEl ? [] : [el('p', { class: 'muted', text: T.required })]),
       el('fieldset', { class: 'prompt-purpose', 'aria-required': 'true' }, [
         el('legend', {}, required(T.purpose)),
@@ -463,6 +508,20 @@ export function createAgentPromptForm(root, getSubject) {
             refresh();
           },
         }),
+      ]),
+      el('label', { class: 'field' }, [
+        el('span', { text: T.exclude }),
+        el('textarea', {
+          class: 'exclude-input',
+          rows: '2',
+          // A textarea's text is its value (a value attribute would be ignored on redraw).
+          text: form.exclude,
+          oninput: (e) => {
+            form.exclude = e.target.value;
+            refresh();
+          },
+        }),
+        el('small', { class: 'field-help', text: T.excludeHelp }),
       ]),
       el('label', { class: 'field' }, [
         el('span', {}, [...required(T.max), el('span', { class: 'field-note', text: T.maxNote })]),

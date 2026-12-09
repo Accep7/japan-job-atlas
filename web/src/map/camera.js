@@ -19,7 +19,9 @@ export function panRect(bounds, margin = 0) {
 /**
  * Constrain camera translations so the centre of the unobscured viewport stays
  * inside `rect` (map coordinates). With `countryFit`, 100% pins the country fit
- * and zooms below 200% ease out of that pin.
+ * and zooms below 200% ease out of that pin: the allowed range grows smoothly from the pinned
+ * point at 100% to the whole `rect` at 200%, so zooming out slides steadily toward the
+ * country view instead of jerking back and forth.
  *
  * With `land` (a landIndex) and `reach`, the centre must also stay within `reach`
  * (share of the visible box's shorter side) of land, so the limit follows Japan's
@@ -34,9 +36,7 @@ export function panLimit(
   visible = () => viewport,
   { countryFit = true, land = null, reach = 0, minLand = 0 } = {}
 ) {
-  const centre = [(viewport[0][0] + viewport[1][0]) / 2, (viewport[0][1] + viewport[1][1]) / 2];
-
-  return (transform, _extent, bounds) => {
+  return (transform) => {
     const k = transform.k;
     const box = visible();
     const boxCentre = [(box[0][0] + box[1][0]) / 2, (box[0][1] + box[1][1]) / 2];
@@ -46,18 +46,12 @@ export function panLimit(
     if (countryFit && k === 1) {
       xy = [neutral.x, neutral.y];
     } else if (countryFit && k < 2) {
+      // The map point at the visible centre in the country fit; the range eases from it to the rect.
+      const t = Math.max(0, Math.min(1, k - 1));
+      const ease = t * t * (3 - 2 * t);
       limits = limits.map(([lo, hi], axis) => {
-        const base = axis === 0 ? neutral.x : neutral.y;
-        const pad = (viewport[1][axis] - viewport[0][axis]) * 0.18;
-        const low = centre[axis] - pad - k * bounds[1][axis] - (centre[axis] - pad - bounds[1][axis] - base) / k;
-        const high = centre[axis] + pad - k * bounds[0][axis] - (centre[axis] + pad - bounds[0][axis] - base) / k;
-        const fit = [
-          (boxCentre[axis] - base - (high - base) / (2 - k)) / k,
-          (boxCentre[axis] - base - (low - base) / (2 - k)) / k,
-        ];
-        const a = Math.max(lo, fit[0]);
-        const b = Math.min(hi, fit[1]);
-        return a <= b ? [a, b] : fit;
+        const pin = boxCentre[axis] - (axis === 0 ? neutral.x : neutral.y);
+        return [pin + (Math.min(lo, pin) - pin) * ease, pin + (Math.max(hi, pin) - pin) * ease];
       });
     }
 

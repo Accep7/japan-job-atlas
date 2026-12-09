@@ -113,6 +113,21 @@ test('panLimit is idempotent and never jumps, rubberBand is bounded, and springB
     last = { raw, clamped };
   }
 
+  // Zooming out from Tokyo toward 100% slides steadily to the country view: the visible centre
+  // only ever moves toward the pinned point, never away from it and back (the old flicker).
+  const pinPoint = hard(camera(projection([138, 37]), 1), null, bounds).invert(centre);
+  let view = camera(projection([139.7, 35.7]), 3);
+  let lastDistance = Infinity;
+  for (let step = 0; step < 12; step++) {
+    const k = Math.max(1, view.k * 0.8);
+    view = hard(camera(view.invert(centre), k), null, bounds);
+    const p = view.invert(centre);
+    const distance = Math.hypot(p[0] - pinPoint[0], p[1] - pinPoint[1]);
+    assert.ok(distance <= lastDistance + 1e-6, `k=${k.toFixed(2)}: moved away from the country view`);
+    lastDistance = distance;
+  }
+  assert.ok(lastDistance < 1e-6, 'ends pinned at 100%');
+
   const raw = camera(projection([149, 36.3]), 32).translate(-200 / 32, 200 / 32);
   const target = hard(raw, null, bounds);
   const soft = rubberBand(raw, target, visible());
