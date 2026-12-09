@@ -639,7 +639,12 @@
     pointer-events: none;
     overflow: visible;
     transform-origin: 0 0;
-    will-change: transform;
+    will-change: transform, opacity;
+    transition: opacity 180ms ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 
   .map-inset-svg {

@@ -2838,7 +2838,8 @@ export function createMapController({
       viewportNode.classList.contains('is-moving') ||
       committedZoom !== zoomState ||
       renderedLabelZoom !== zoomState ||
-      labelsNode.style.opacity === '0';
+      labelsNode.style.opacity === '0' ||
+      watermarksNode.style.opacity === '0';
 
     // GPU-composited overscan transform during active drag / wheel / spring / camera flight.
     const applyGpuTransform = (tr, { hideLabels = false } = {}) => {
@@ -2869,6 +2870,9 @@ export function createMapController({
       const ltx = tr.x - renderedLabelZoom.x * lds;
       const lty = tr.y - renderedLabelZoom.y * lds;
       watermarksNode.style.transform = `translate3d(${ltx}px, ${lty}px, 0) scale(${lds})`;
+      // Background area names fade out as soon as the zoom changes and come back, re-laid out, once it settles
+      // (a pan keeps them on screen).
+      watermarksNode.style.opacity = hideLabels || Math.abs(lds - 1) >= 1e-4 ? '0' : '';
 
       if (hideLabels) {
         labelsNode.style.opacity = '0';
