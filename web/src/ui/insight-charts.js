@@ -32,9 +32,9 @@ const HEAT_PICK = { 3: [2, 4, 5], 4: [1, 3, 4, 5], 5: [1, 2, 3, 4, 5], 6: [0, 1,
 const LEVELS = ['None required', 'Basic', 'Conversational', 'Business', 'Fluent', 'Native'];
 
 export const LANGUAGE_SCALES = [
-  ['jp_level', LEVELS, false],
+  ['jp_level', LEVELS, true],
   ['jlpt_required', ['N5', 'N4', 'N3', 'N2', 'N1'], true],
-  ['en_level', LEVELS, false],
+  ['en_level', LEVELS, true],
   ['toeic_required', ['<470', '470-725', '730-855', '860+'], true],
 ];
 

@@ -525,10 +525,12 @@ export function renderDetailsPanel(options) {
     }
   }
 
-  // Top companies (hidden when the file has no company names at all).
+  // Top companies: named employers only (hidden employers are not a company; hidden when there are none).
   const companiesSection = addSection(t('topCompanies'));
   companiesSection.hidden = !state.postings.some((p) => p.company_clean && p.company_clean !== 'Undisclosed');
-  for (const [name, count] of frequencies(rows, 'company_clean').slice(0, 10)) {
+  const named = frequencies(rows, 'company_clean').filter(([name]) => name !== 'Undisclosed');
+  if (!named.length) companiesSection.hidden = true;
+  for (const [name, count] of named.slice(0, 10)) {
     companiesSection.append(
       el('div', { class: 'company-row' }, [el('span', { text: translateCat(name) }), el('b', { text: String(count) })])
     );
