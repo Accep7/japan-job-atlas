@@ -58,8 +58,7 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
   assert.match(publicFull, /Reaching the limit matters more than balance: never delete rows afterwards to balance\./);
   assert.match(publicFull, /If a site runs out of matching postings or cannot be used, just move on to the others; that is fine/);
   // Unavailable sites: Japan address first, then the other sites; no VPN; a report per site.
-  assert.match(publicFull, /use its Japan address \(e\.g\. jp\.indeed\.com\)/);
-  assert.match(publicFull, /skip it and collect from the other sites instead\./);
+  assert.match(publicFull, /use the site's Japan address \(e\.g\. jp\.indeed\.com\) and set the location to Japan/);
   assert.match(publicFull, /Never use a VPN or proxy/);
   assert.match(publicFull, /This is a long task: keep going until you reach the limit/);
   assert.match(publicFull, /for each selected site you could not use: why .* and what you did instead/);
@@ -68,8 +67,8 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
   assert.match(privateBasic, /Look for jobs the way a person looking for a job would/);
   assert.doesNotMatch(privateBasic, /terms explicitly forbid automated access/);
   // Every site is tried first; human checks pause the run for the user, who completes them.
-  assert.match(privateBasic, /BEFORE YOU COLLECT\n- Open each selected site's search page once/);
-  assert.match(privateBasic, /send me a push notification if your tool can, otherwise a message\. Then wait until I confirm/);
+  assert.match(privateBasic, /HUMAN CHECKS\n- Before collecting, open each selected site's search page once/);
+  assert.match(privateBasic, /wait about 10 seconds and read the page again: a plain "Just a moment\.\.\." often clears by itself\. If the check is still there, tell me which sites need it: send me a push notification if your tool can, otherwise a message\. Then wait until I confirm/);
   assert.match(privateBasic, /Never solve or get around these checks yourself/);
   assert.doesNotMatch(privateBasic, /robots/i);
   assert.doesNotMatch(publicFull, /Look for jobs the way a person looking for a job would/);
@@ -167,7 +166,7 @@ test('agent prompt: reading escalates from fetch tools to the browser; posted or
   assert.match(dated, /HOW TO READ THE SITES\n- Start with your quickest way of reading pages, such as a text or fetch tool\./);
   assert.match(dated, /then your browser \(if you have more than one, try each\); then computer use, as a last resort\./);
   assert.match(dated, /Check that the results match your search terms: some sites ignore the search words in a link/);
-  assert.match(dated, /A block page with nothing to complete \(Access Denied, 403 Forbidden, "Request blocked"\) is not a human check/);
+  assert.match(dated, /A block page with nothing to complete \(Access Denied, 403 Forbidden, "Request blocked"\) that still shows in a real browser is not a human check/);
   assert.match(dated, /If your tool refuses a click or typing on a site, do not work around it: note it and move on\./);
   assert.match(dated, /Do not give up on a site until every way you have has failed\./);
   assert.match(dated, /switch it to Japanese or English with the site's own language setting/);
@@ -188,15 +187,25 @@ test('agent prompt: start addresses, role scope, ads, duplicates, stop rule and 
   assert.match(occ, /If I do not answer within 15 minutes, or nobody can answer \(an unattended run\)/);
   assert.match(occ, /labelled e\.g\. Sponsored, Promoted, スポンサー, 広告, PR, Pick up!, 積極採用中/);
   assert.match(occ, /or the same job, meaning the same employer \(a visible corporate number, 法人番号, recognizes it under branch names\), work location and duties/);
+  assert.match(occ, /meanwhile, carry on with the other sites\. Never solve or get around these checks yourself\./);
+  assert.match(occ, /that still shows in a real browser is not a human check/);
+  assert.match(occ, /times out, or shows no results without JavaScript/);
+  assert.match(occ, /if it gives only preferred experience, leave this blank/);
   assert.match(occ, /If one copy hides the employer, count it as the same job only if the duties text is essentially the same\./);
   assert.match(occ, /Do one last duplicate check over the finished table\./);
   assert.match(occ, /Keep the copy you read in full, preferring the site listed earlier in Sites, and fill its blank cells from the other copy\./);
   assert.match(occ, /Move on once two result pages in a row bring no new in-scope posting \(repeats and out-of-scope results do not count\)/);
   assert.match(occ, /with a pause of 3–5 seconds between pages\./);
-  assert.match(occ, /Do not log in or register, even at a login wall .* If a site shows you as already signed in, only read pages\./);
+  assert.match(occ, /a login wall \(never log in or register: list the site as login-only\)/);
+  assert.match(occ, /- Do not apply, save or message\. If a site shows you as already signed in, only read pages\./);
+  // Each rule is stated once (trim pass).
+  assert.match(occ, /If a site shows such a check, now or later in the run, wait about 10 seconds/);
+  for (const once of [/Never use a VPN or proxy/g, /Never solve or get around these checks/g, /set the location to Japan/g, /log in or register/g])
+    assert.equal((occ.match(once) || []).length, 1, String(once));
+  assert.doesNotMatch(occ, /BEFORE YOU COLLECT|Note the search settings and the date you searched|pause and ask me/);
   assert.match(occ, /exclude data entry, データ入力/);
   assert.match(occ, /employment_source_basis {2}Stated = the posting says it/);
-  assert.match(occ, /If it gives more than one figure, copy both\./);
+  assert.match(occ, /If it gives more than one figure, copy both;/);
   assert.match(occ, /not language certificates \(they go in jp_level \/ en_level\)/);
   assert.match(occ, /direct link to the posting, without tracking parameters;/);
   assert.match(occ, /東京都 or Tokyo alone is a prefecture, not a city/);
@@ -242,7 +251,7 @@ test('agent prompt: site notes only for the selected sites; rows come from posti
   assert.match(withNotes, /Forkwell Jobs: [^\n]*q\[freeword\]\.\n\nRULES\n/);
   const without = buildAgentPrompt({ ...base, sites: ['Indeed'] });
   assert.doesNotMatch(without, /SITE NOTES/);
-  assert.match(without, /searched\.\n\nRULES\n/);
+  assert.match(without, /say so in your note\.\n\nRULES\n/);
   for (const prompt of [withNotes, without]) {
     assert.match(prompt, /Fill each row from the posting's own page, not from the search-result card/);
     assert.match(prompt, /list those rows in your note as card-only/);
@@ -261,7 +270,7 @@ test('agent prompt: posting-page clarifications from the full QA run', () => {
   assert.match(p, /a site's own level field only breaks ties/);
   assert.match(p, /- doda: [^\n]*対象となる方 holds required experience, preferred skills and education together/);
   assert.match(p, /- LinkedIn: [^\n]*Labels follow the browser language; the job text does not\./);
-  assert.match(p, /- CareerCross: [^\n]*General Requirements block [^\n]*at least the first 3,300 characters/);
+  assert.match(p, /- CareerCross: [^\n]*General Requirements block [^\n]*read the page text down to that block/);
   assert.match(p, /- Forkwell Jobs: [^\n]*Requirement headings vary/);
 });
 

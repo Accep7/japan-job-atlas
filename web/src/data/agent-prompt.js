@@ -8,18 +8,19 @@ PURPOSE: {{PURPOSE}}
 {{#PUBLIC}}I intend to publish or share results based on this data. Before using a site, read its terms of use and use it only if they allow reuse or republication of its job information. Skip sites that restrict reuse, even if the pages are readable, and tell me. For each site you use, report its reuse conditions (attribution, update or removal duties, required disclosures) with a link.{{/PUBLIC}}
 
 HOW TO READ THE SITES
-- Start with your quickest way of reading pages, such as a text or fetch tool. If a site blocks it (403, 429, an access-denied or challenge page), returns an empty or unreadable page, or shows no results without JavaScript, switch that site to the next way below. Do not keep retrying a way that failed.
+- Start with your quickest way of reading pages, such as a text or fetch tool. If a site blocks it (403, 429, an access-denied or challenge page), returns an empty or unreadable page, times out, or shows no results without JavaScript, switch that site to the next way below. Do not keep retrying a way that failed.
 - Check that the results match your search terms: some sites ignore the search words in a link and return an unfiltered list that looks normal. Then use the site's own search box or job category, or scan its list for matching titles, keeping the site's order.
 - The next ways, in this order: the site's own search page and links instead of guessed URLs, or another public address of the same site (e.g. its Japan or mobile version); then your browser (if you have more than one, try each); then computer use, as a last resort.
-- Do not give up on a site until every way you have has failed. The only reasons to stop earlier are a captcha or human check that I did not complete (see BEFORE YOU COLLECT), a login wall, or a hard ban (a notice that you or your connection are banned or blocked, still shown in a real browser).
-- A block page with nothing to complete (Access Denied, 403 Forbidden, "Request blocked") is not a human check: list the site as blocked and move on.
+- Some sites block or redirect visitors from outside Japan: then use the site's Japan address (e.g. jp.indeed.com) and set the location to Japan. Never use a VPN or proxy to get around a block.
+- Do not give up on a site until every way you have has failed. The only reasons to stop earlier are a human check that I did not complete (see HUMAN CHECKS), a login wall (never log in or register: list the site as login-only), or a hard ban (a notice that you or your connection are banned or blocked, still shown in a real browser).
+- A block page with nothing to complete (Access Denied, 403 Forbidden, "Request blocked") that still shows in a real browser is not a human check: list the site as blocked and move on.
 - If your tool refuses a click or typing on a site, do not work around it: note it and move on.
 - If a site shows a language you cannot read well, switch it to Japanese or English with the site's own language setting.
 
-BEFORE YOU COLLECT
-- Open each selected site's search page once, in the order listed, reading it as described above, and note every site that shows a captcha, a Cloudflare check or another "verify you are human" page.
-- If any site shows such a check, stop and tell me which sites need it: send me a push notification if your tool can, otherwise a message. Then wait until I confirm that I have completed the checks in your browser, and continue with those sites. Never solve or get around these checks yourself.
-- If I do not answer within 15 minutes, or nobody can answer (an unattended run), continue with the other sites, skip the ones that still show a check, and say so in your note.
+HUMAN CHECKS
+- Before collecting, open each selected site's search page once, in the order listed, reading it as described above, and note every site that shows a captcha, a Cloudflare check or another "verify you are human" page.
+- If a site shows such a check, now or later in the run, wait about 10 seconds and read the page again: a plain "Just a moment..." often clears by itself. If the check is still there, tell me which sites need it: send me a push notification if your tool can, otherwise a message. Then wait until I confirm that I have completed the checks in your browser, and continue with those sites; meanwhile, carry on with the other sites. Never solve or get around these checks yourself.
+- If I do not answer within 15 minutes, or nobody can answer (an unattended run), skip the sites that still show a check and say so in your note.
 
 TASK
 {{#OCCUPATION}}Collect full-time job postings in Japan for this job role: "{{SUBJECT}}".
@@ -33,15 +34,12 @@ TASK
 - Sites: {{SITES}}.
 - Keep the dataset roughly balanced between the sites: collect a few postings at a time from each site you can read, in turn, aiming at about the limit divided by the number of those sites; then go back to the sites that still have matching postings until you reach the limit. Reaching the limit matters more than balance: never delete rows afterwards to balance. If a site runs out of matching postings or cannot be used, just move on to the others; that is fine, do not fret over it.
 - Take at most about {{EMPLOYER_CAP}} postings from one employer, and skip near-identical variants of a job you already have (same duties, only the office or level differs).
-- Some sites block or redirect visitors from outside Japan. If a site shows another country's version or redirects you, use its Japan address (e.g. jp.indeed.com) and set the location to Japan.
-- If a selected site is still not available after every way in HOW TO READ THE SITES, skip it and collect from the other sites instead. Never use a VPN or proxy to get around a block.
 - {{MAX_POSTINGS}} postings is an upper limit, not a quota you must reach: never exceed it. The settings may allow fewer matching postings (for example a short date range, a small area or a narrow role); then collect all you can find, report the real number, and never pad or loosen the settings to fill the gap. This is a long task: keep going until you reach the limit or have used up every site you can access. Do not stop after a few pages.
 - Published: {{PERIOD}}. Work location: {{AREA}}.
 {{#DATED}}- A posting is in scope if it was first posted or last updated within this period. Use whichever date the site shows; if it shows neither, rely on the site's own date filter.{{/DATED}}
 {{#RELOCATION}}- I am also interested in jobs open to candidates moving to Japan from abroad: record explicit relocation support in relocation_support (see below). Do not limit the search to those jobs.{{/RELOCATION}}
 - Take postings in each site's default order of its main search results; do not re-sort or cherry-pick. Skip results outside the role or the settings: they do not count.
 - Skip ads, sponsored or promoted cards (labelled e.g. Sponsored, Promoted, スポンサー, 広告, PR, Pick up!, 積極採用中) and "recommended" blocks. If you cannot tell whether a card is an ad, keep it and say so in your note.
-- Note the search settings and the date you searched.
 
 {{#SITENOTES}}
 SITE NOTES (from earlier runs, for the sites you use)
@@ -49,10 +47,10 @@ SITE NOTES (from earlier runs, for the sites you use)
 
 {{/SITENOTES}}
 RULES
-- Browse like a person looking for a job: use each site's normal search with your search terms and filters, page through the results, and open postings one at a time. One page at a time, never in parallel, with a pause of 3–5 seconds between pages.
+- Browse like a person looking for a job, on the sites' normal public pages: use each site's normal search with your search terms and filters, page through the results, and open postings one at a time. One page at a time, never in parallel, with a pause of 3–5 seconds between pages.
 - Fill each row from the posting's own page, not from the search-result card: cards rarely show requirements, language levels or work style. Open every posting you keep. Only if a posting page cannot be opened, fill the row from the card and list those rows in your note as card-only.
 - Before deciding a site has nothing more, try your other search terms and the next result pages. Move on once two result pages in a row bring no new in-scope posting (repeats and out-of-scope results do not count). If a next page shows the same cards as before, that search term is used up: try other terms.
-- Read public pages only. Do not log in or register, even at a login wall (list the site as login-only instead), do not solve captchas yourself, and do not apply, save or message. If a site shows you as already signed in, only read pages. If a captcha or human check appears later, pause and ask me as in BEFORE YOU COLLECT.
+- Do not apply, save or message. If a site shows you as already signed in, only read pages.
 - Full-time only: include permanent, fixed-term contract and dispatch jobs that are full-time. Skip part-time (パート, アルバイト, casual work) and freelance / 業務委託 contracts entirely: leave them out with the site's employment-type filter where there is one, and drop any you still find. They must not appear in the CSV and do not count toward the {{MAX_POSTINGS}} limit.
 - One row per posting. Remove duplicates: same link, or the same job, meaning the same employer (a visible corporate number, 法人番号, recognizes it under branch names), work location and duties, even if the sites word the title differently. If one copy hides the employer, count it as the same job only if the duties text is essentially the same. Do one last duplicate check over the finished table. Keep the copy you read in full, preferring the site listed earlier in Sites, and fill its blank cells from the other copy.
 - Copy factual fields as written in the posting (Japanese is fine); the tool converts them. Never invent data: if the posting does not say it, leave the cell blank.
@@ -67,7 +65,7 @@ url              direct link to the posting, without tracking parameters; if the
 site             site name, e.g. ハローワーク, Daijob
 company          employer name; for a recruiter's posting, the client employer, never the agency; 非公開 if hidden
 salary           as written, including the period and main offered amount, e.g. 年収500万円〜700万円, 月給22万円〜25万円; if hourly or daily pay also shows a monthly equivalent, include it
-experience       REQUIRED experience only, as written (e.g. 営業経験3年以上, 経験不問). Leave out preferred / あれば尚可 experience. If it gives more than one figure, copy both.
+experience       REQUIRED experience only, as written (e.g. 営業経験3年以上, 経験不問). Leave out preferred / あれば尚可 experience. If it gives more than one figure, copy both; if it gives only preferred experience, leave this blank.
 jp_level         Japanese requirement as written, incl. JLPT if given
 en_level         English requirement as written, incl. TOEIC if given
 employment_type  as written, e.g. 正社員 / 契約社員 / 派遣
@@ -144,7 +142,7 @@ export const SITE_NOTES = {
   'ハローワーク (Hello Work)': 'The search is a form with no permanent link: type the free words, tick フルタイム, then open each result\'s detail page. Type letters, digits and spaces in full-width (e.g. ＱＡ　エンジニア), or the form returns 入力エラー. Tick only フルタイム under 求人区分 and check that other フルタイム boxes (e.g. 仕事と子育て両立求人) stay unticked. Results list newest first, 30 per page; page with 次へ＞.',
   LinkedIn: 'Read it without signing in. Each posting page (/jobs/view/<number>) shows the full description and the job criteria (level, employment type, industry). Labels follow the browser language; the job text does not. Guest search shows only about 60 cards per search: use other search terms rather than a page parameter. Wait 5–9 seconds between pages. A page may come back as "too many requests" (HTTP 429): if the description still shows, use it; if not, wait a minute and retry once, then keep the card details and mark the row card-only.',
   Daijob: 'Pages need JavaScript: read them in a browser.',
-  CareerCross: 'Search with the site\'s own search box (keyword links return 404). Put the posting page (/en/job/detail-<number>) in url, not the results page. Its General Requirements block lists minimum experience, English and Japanese level, education and visa status; menus come first, so read at least the first 3,300 characters of page text.',
+  CareerCross: 'Search with the site\'s own search box (keyword links return 404). Put the posting page (/en/job/detail-<number>) in url, not the results page. Its General Requirements block lists minimum experience, English and Japanese level, education and visa status; menus come first and long descriptions push it down the page, so read the page text down to that block.',
   'エン転職': 'Keyword links show "no search conditions": choose the job type (職種) in the site\'s own search form.',
   'Forkwell Jobs': 'Posting pages are built with JavaScript: read them in a browser (a fetch tool gets only the title). The full posting (募集要件, 歓迎されるスキル, 賃金) shows without logging in; do not press "この求人の詳細を見る", which leads to sign-up. Requirement headings vary (必須要件, 必須の経験・スキル, 求められるスキル・経験など, 募集要件); work style is in the こだわり tags and 勤務時間・休日休暇; 勤務地 is often only the prefecture. The keyword search parameter is q[freeword].',
   TokyoDev: 'Use a browser (fetch tools get 403). There is no keyword search: scan the job titles on the /jobs list.',
