@@ -287,6 +287,17 @@ test('stations place a posting only when no city or ward is named', () => {
   assert.equal(r.postings[0].location_code, '13101');
 });
 
+test('review values carry links to the postings behind them', () => {
+  const rows = ['id,title,location,url,employment_type'];
+  for (let i = 1; i <= 7; i++) rows.push(`${i},T,東京都港区,https://example.com/job/${i},研修生`);
+  rows.push('8,T,東京都港区,,研修生');
+  const r = importSingleCsv(rows.join('\n'), geography, Papa);
+  assert.deepEqual(r.errors, []);
+  const [item] = r.report.unmapped.flatMap((g) => g.items);
+  assert.equal(item.count, 8); // row 8 has no link
+  assert.deepEqual(item.links, [1, 2, 3, 4, 5].map((i) => `https://example.com/job/${i}`)); // at most five
+});
+
 test('experience, employment, language and work style wordings from the friend datasets', () => {
   const years = (text) => parseExperience(text).years_min;
   assert.equal(years('6ヶ月以上のシステム開発経験'), 0.5);

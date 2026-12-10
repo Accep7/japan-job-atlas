@@ -433,10 +433,14 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
   const choices = mappings instanceof Map ? mappings : mappingIndex(mappings);
   const unmapped = new Map();
   const applied = new Map();
+  // The posting link of the row being read, so the review can open the postings behind a value.
+  let rowLink = null;
+  const MAX_LINKS = 5;
   const track = (bucket, column, value, extra = {}) => {
     const k = mappingKey(column, value);
-    const entry = bucket.get(k) || { key: k, column, value, count: 0, ...extra };
+    const entry = bucket.get(k) || { key: k, column, value, count: 0, links: [], ...extra };
     entry.count += 1;
+    if (rowLink && entry.links.length < MAX_LINKS && !entry.links.includes(rowLink)) entry.links.push(rowLink);
     bucket.set(k, entry);
     return entry;
   };
@@ -529,6 +533,8 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
 
   parsed.data.forEach((rawRow, idx) => {
     const rowNum = idx + 2;
+    const link = get(rawRow, 'url');
+    rowLink = safeLink(link);
 
     const employmentRaw = get(rawRow, 'employment_type') || get(rawRow, 'employment_type_jp');
     const employmentChoice = choiceFor('employment_type', employmentRaw);

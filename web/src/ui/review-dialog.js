@@ -17,6 +17,20 @@ import { localName } from '../i18n.js';
 
 const PAGE = 20;
 
+// Links to the postings behind a value (up to five), opened in a new tab so the review stays open.
+function postingLinks(links = [], T) {
+  const a = (href, text, label) =>
+    el('a', { href, target: '_blank', rel: 'noopener noreferrer', class: 'review-link', text, ...(label ? { 'aria-label': label } : {}) });
+  if (!links.length) return [];
+  if (links.length === 1) return [a(links[0], `${T.openPosting} ↗`)];
+  return [
+    el('span', { class: 'review-links' }, [
+      el('span', { class: 'muted', text: T.postings }),
+      ...links.map((href, i) => a(href, `${i + 1} ↗`, `${T.openPosting} ${i + 1}`)),
+    ]),
+  ];
+}
+
 export const REVIEW_TEXT = {
   en: {
     title: 'Review values',
@@ -33,6 +47,8 @@ export const REVIEW_TEXT = {
     notStated: 'Not stated',
     exclude: 'Leave out (not full-time)',
     fromSaved: 'from your saved choices',
+    openPosting: 'Open posting',
+    postings: 'Postings:',
     noPlace: 'No place on the map',
     candidates: 'Possible places:',
     placeSearch: 'Search a place',
@@ -88,6 +104,8 @@ export const REVIEW_TEXT = {
     notStated: '記載なし',
     exclude: '除外する（フルタイム以外）',
     fromSaved: '保存済みの選択',
+    openPosting: '求人を開く',
+    postings: '求人：',
     noPlace: '地図に配置しない',
     candidates: '候補：',
     placeSearch: '地名を検索',
@@ -144,6 +162,8 @@ export const REVIEW_TEXT = {
     notStated: 'Не указано',
     exclude: 'Исключить (не полная занятость)',
     fromSaved: 'из сохранённых сопоставлений',
+    openPosting: 'Открыть вакансию',
+    postings: 'Вакансии:',
     noPlace: 'Без места на карте',
     candidates: 'Возможные места:',
     placeSearch: 'Найти место',
@@ -192,7 +212,7 @@ const fill = (text, args) => Object.entries(args).reduce((s, [k, v]) => s.replac
 /**
  * Show the review. options:
  *   dialog, lang, translateCat, lookup, mode ('upload' | 'edit'),
- *   groups: [{ column, items: [{ key, value, count, ambiguous?, hourly? }] }] (unreadable values),
+ *   groups: [{ column, items: [{ key, value, count, links, ambiguous?, hourly? }] }] (unreadable values),
  *   appliedGroups: same shape with `mapped` (values filled from saved choices; shown in edit mode),
  *   saved: Map(key → { column, original, mapped }) of saved choices,
  *   onApply({ set: [{ column, original, mapped }], unset: [key] }), onLoadAnyway(), onSaveFile(entries), onLoadFile(file) → entries
@@ -427,6 +447,7 @@ export function openReviewDialog(options) {
               el('span', { class: 'review-text', title: item.value, text: item.value }),
               el('span', { class: 'review-count', text: `×${item.count}` }),
               ...(item.fromSaved || initiallyChosen.has(item.key) ? [el('span', { class: 'review-saved', text: T.fromSaved })] : []),
+              ...postingLinks(item.links, T),
             ]),
             controlFor(column, item, render),
           ])

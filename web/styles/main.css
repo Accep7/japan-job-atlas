@@ -2501,6 +2501,19 @@
     font-size: 12px;
   }
 
+  .review-link {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .review-links {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: baseline;
+    font-size: 12px;
+  }
+
   .review-saved {
     font-size: 11px;
     padding: 1px 8px;
