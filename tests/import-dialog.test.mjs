@@ -232,7 +232,7 @@ test('agent prompt: the optional exclusions add one line only when filled', asyn
   assert.match(filled, /- Leave out postings that match any of these, even if they otherwise fit: system engineers in robotics or hardware, pachinko industry\. They do not count toward the limit; say in your note how many you left out\.\n- Sites:/);
   assert.match(buildAgentPrompt({ ...base, exclude: 'SES' }), /otherwise fit: SES\./, 'keyword surveys get it too');
   assert.equal(excludeText(' a。 '), 'a');
-  assert.ok(PROMPT_TEXT.ru.exclude && PROMPT_TEXT.ru.usageFor.includes('{time}'), 'Russian texts present');
+  assert.ok(PROMPT_TEXT.ru.exclude && PROMPT_TEXT.ru.usageBase.includes('1 ч 20 мин'), 'Russian texts present');
 });
 
 test('prompt form: model recommendations exist in every language, one list each', () => {
@@ -286,4 +286,12 @@ test('agent prompt: employer cap, used-up search terms, agency offices and the n
   assert.match(p, /an office or HQ address of the employer shown on the same posting \(never a recruiter's or agency's own office\)/);
   assert.match(p, /- ハローワーク \(Hello Work\): [^\n]*Tick only フルタイム under 求人区分[^\n]*page with 次へ＞\./);
   assert.match(p, /- LinkedIn: [^\n]*Guest search shows only about 60 cards per search: use other search terms rather than a page parameter\./);
+});
+
+test('agent prompt form: the time and usage note is one 300-posting reference in every language', async () => {
+  const { PROMPT_TEXT } = await import('../web/src/ui/agent-prompt-form.js');
+  assert.match(PROMPT_TEXT.en.usageBase, /300 postings took about 1 h 20 min of agent time, about 70% of one 5-hour usage limit and about 8% of the weekly limit/);
+  assert.match(PROMPT_TEXT.ja.usageBase, /300件に[^。]*約1時間20分[^。]*約70%[^。]*約8%/);
+  assert.match(PROMPT_TEXT.ru.usageBase, /300 вакансий заняли около 1 ч 20 мин[^.]*70%[^.]*8%/);
+  for (const lang of ['en', 'ja', 'ru']) assert.equal(PROMPT_TEXT[lang].usageFor, undefined, lang + ': no per-limit forecast');
 });

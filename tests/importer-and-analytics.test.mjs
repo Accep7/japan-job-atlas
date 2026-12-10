@@ -642,3 +642,26 @@ test('wordings from 2026-12-07: no fixed term, in-house work, business Japanese,
   assert.equal(r.report.unparsed.salary, 0, 'pay decided later is not an unread salary');
   assert.deepEqual(r.postings.map((p) => [p.work_style, p.work_model]), [[null, 'In-house'], [null, 'Client projects'], [null, 'In-house']]);
 });
+
+test('QA-run wordings: 日給月給制 is monthly pay, undisclosed pay, home-included work, flextime, language phrases', async () => {
+  const { parseSalary, isSalaryUndisclosed, parseWorkStyle, parseLanguageLevel } = await import('../web/src/data/importer.js');
+  assert.deepEqual(parseSalary('予定年収530万円~620万円(日給月給制)'), { salary_min_m: 5.3, salary_max_m: 6.2, salary_band: '4-6' });
+  assert.equal(parseSalary('月給25万円～（日給月給制）').salary_min_m, 3);
+  assert.equal(parseSalary('日給1万円').salary_min_m, null, 'real daily pay stays unread');
+  for (const t of ['Depends on experience', 'Salary not disclosed', '年収額:応相談(昇給/賞与あり、固定残業代月35時間分含む)']) assert.equal(isSalaryUndisclosed(t), true, t);
+  assert.equal(isSalaryUndisclosed('応相談（400万円以上）'), false, 'an amount is a salary');
+  assert.equal(parseWorkStyle('Work-from-home system available'), 'Hybrid');
+  assert.equal(parseWorkStyle('雇入れ直後の就業場所に労働者の自宅を含む'), 'Hybrid');
+  assert.equal(parseWorkStyle('自宅を拠点に直行直帰'), 'On-site');
+  assert.deepEqual(parseLanguageLevel('TOEIC score of 600 or higher (or equivalent)', false), { level: null, cert: '470-725' });
+  assert.equal(parseLanguageLevel('None (Minimum Japanese Level: None)', true).level, 'None required');
+  for (const t of ['Great written and verbal communication skills in Japanese', '日本語での円滑なコミュニケーション能力', '社内メンバーと円滑に業務協働・議論ができる日本語コミュニケーション能力', 'Japanese (総合 - 3 - 上級)'])
+    assert.equal(parseLanguageLevel(t, true).level, 'Business', t);
+  assert.equal(parseLanguageLevel('日常会話レベル', true).level, 'Conversational');
+
+  const csv = ['title,location,work_style,salary', 'Flex,東京都港区,フレックス制(コアタイム11:00-15:00),', 'Flex2,東京都港区,Flex Time,Depends on experience'].join('\n');
+  const { report } = importSingleCsv(csv, geography, Papa);
+  assert.equal(report.unparsed.workStyle, 0, 'flextime is working hours, never sent to the review');
+  assert.equal(report.unparsed.salary, 0);
+  assert.deepEqual(report.unmapped, []);
+});

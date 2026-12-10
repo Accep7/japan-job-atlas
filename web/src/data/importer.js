@@ -33,6 +33,9 @@ function salaryBandFromAnnualMin(minMillions) {
  * Examples: "月給69万円〜76万円", "年俸828万円〜912万円", "年収840万円〜996万円",
  * "400万円〜600万円", "5M–7M", "4,000,000-6,000,000 JPY", "応相談".
  */
+// Hourly or daily pay. 日給月給(制) is a monthly salary with deductions for absence, so it does not count.
+const HOURLY_OR_DAILY = /時給|日給(?!月給)|hourly|per\s*hour|daily|per\s*day/i;
+
 export function parseSalary(rawText) {
   const text = normalizeWidth(rawText);
   if (!text || /^(?:応相談|negotiable|not stated|undisclosed|unknown|-|—|n\/a)$/i.test(text)) {
@@ -40,7 +43,7 @@ export function parseSalary(rawText) {
   }
 
   // Do not misinterpret hourly or daily wages as annual or monthly figures.
-  if (/時給|日給|hourly|per\s*hour|daily|per\s*day/i.test(text)) {
+  if (HOURLY_OR_DAILY.test(text)) {
     return { salary_min_m: null, salary_max_m: null, salary_band: null };
   }
 
@@ -174,7 +177,7 @@ const LEVEL_PATTERNS = [
   ['Native', /native|ネイティ[ブヴ]|母語|母国語/],
   ['Fluent', /fluen(?:t|cy)|流暢|堪能/],
   // Includes workplace wordings: 海外対応, 作業調整, 英語での(書面による)コミュニケーション.
-  ['Business', /business|ビジネス|professional|業務(?:上|で)|業務遂行|(?:日本語|英語)中心|strong (?:oral|written|spoken)|clear (?:written|spoken)|negotiat|交渉|海外(?:との)?対応|作業調整|英語での(?:書面による)?コミュニケーション/],
+  ['Business', /business|ビジネス|professional|業務(?:上|で)|業務遂行|(?:日本語|英語)中心|strong (?:oral|written|spoken)|clear (?:written|spoken)|negotiat|交渉|海外(?:との)?対応|作業調整|(?:日本語|英語)(?:で|での)[^。]{0,12}コミュニケーション|(?:日本語|英語)コミュニケーション能力|(?:great|strong|excellent|good|fluent)[^.]{0,30}communication skills in (?:japanese|english)|公用語|上級|advanced/],
   ['Conversational', /conversation|日常会話|intermediate|中級|会話レベル|会話(?:が)?(?:できる|可能)/],
   ['Basic', /basic|基礎|初級|minimum communication|reading|読解|読み書き/],
   ['None required', /none required|not required|no requirement|不問|不要|必須ではない|^(?:なし|無し)$/],
@@ -189,24 +192,26 @@ export function parseLanguageLevel(rawText, isJapanese) {
     const jlpt = text.match(/N([1-5])\b/i);
     if (jlpt) cert = `N${jlpt[1]}`;
   } else {
-    const toeic = text.match(/TOEIC\s*(?:\(R\)|®)?\s*(?:L\s*&\s*R|listening\s*(?:&|and)\s*reading)?\s*(?:テスト|test)?\s*[：:]?\s*(\d{3})/i);
+    const toeic = text.match(/TOEIC\s*(?:\(R\)|®)?\s*(?:L\s*&\s*R|listening\s*(?:&|and)\s*reading)?\s*(?:テスト|test)?\s*(?:score\s*(?:of)?|スコア)?\s*[：:]?\s*(\d{3})/i);
     if (toeic) cert = toeicBucket(Number(toeic[1]));
   }
 
   const lower = text.toLowerCase();
-  if (/^none$/.test(lower)) return { level: 'None required', cert };
+  if (/^none(?:\s*\(.*\))?$|level:\s*none\b/.test(lower)) return { level: 'None required', cert };
   // "Business Conversation Level" is business-level conversation, not "Conversational".
   const scan = lower.replace(/business conversation/g, 'business');
   const named = LEVEL_PATTERNS.filter(([, re]) => re.test(scan)).map(([level]) => level);
   return { level: named.length ? named[named.length - 1] : null, cert };
 }
-const REMOTE_WORDS = /remote|wfh|work from home|telework|リモート|在宅|テレワーク/;
+const REMOTE_WORDS = /remote|wfh|work[\s-]*from[\s-]*home|telework|リモート|在宅|テレワーク|自宅を含む/;
 // Work at the employer's own office rather than at a client: a workplace (work_model In-house), not a work style.
 const IN_HOUSE_NOTE = /(?:100\s*[%％]\s*)?自社内(?:勤務|開発|での勤務)?|自社勤務|自社オフィス(?:で|での)?勤務|客先常駐(?:なし|無し|はありません|ではありません)/g;
 // Where a location cell with several places is cut into parts.
 const LOCATION_PARTS = /\r?\n|\/|／|又は|、|;|・/;
 // Location text that names no place we could map: nationwide, remote, a whole region, or the employer's own office.
 const NOT_PLACED = /全国|都道府県|リモート|在宅|テレワーク|自社内|全域|関東|関西|近畿|東海|東北|北陸|甲信越|四国|九州|中国地方|首都圏|remote|nationwide|anywhere/i;
+// Flextime or core hours alone: working hours, not a work style.
+const isHoursNote = (text) => !parseWorkStyle(text) && /flex(?:ible)?[\s-]*time|flextime|フレックス|コアタイム|core[\s-]*time/i.test(normalizeWidth(text));
 export const isInHouseNote = (text) => new RegExp(IN_HOUSE_NOTE.source).test(normalizeWidth(text));
 
 export function parseWorkStyle(rawText) {
@@ -368,18 +373,18 @@ const KNOWN_COLUMNS = new Set(
 // Pay to be decided later ("経験と能力に基づく", "経験・能力を考慮の上、決定", "当社規定による") with no amount: not stated.
 export function isSalaryUndisclosed(text) {
   const t = normalizeWidth(text);
-  if (!t || /\d/.test(t)) return false;
-  return /(?:経験|能力|スキル|前職|年齢)[^。]{0,12}(?:基づ|考慮|応じ|により|による|より|勘案|決定)|(?:当社|弊社)?規定(?:により|による|に基づ|に準ず)|面談(?:の上|にて)|要相談|相談の上|based on (?:experience|skills?|qualifications?|ability)|commensurate with|depending on (?:experience|skills?)|\bdoe\b/i.test(t);
+  if (!t || /\d[\d,.]*\s*(?:万|円|千|億|million|m\b|k\b|jpy|yen)|[¥￥$]\s*\d/i.test(t)) return false;
+  return /応相談|not disclosed|undisclosed|confidential|depends? on (?:experience|skills?|qualifications?|ability)|(?:経験|能力|スキル|前職|年齢)[^。]{0,12}(?:基づ|考慮|応じ|により|による|より|勘案|決定)|(?:当社|弊社)?規定(?:により|による|に基づ|に準ず)|面談(?:の上|にて)|要相談|相談の上|based on (?:experience|skills?|qualifications?|ability)|commensurate with|depending on (?:experience|skills?)|\bdoe\b/i.test(t);
 }
 
 // Hourly or daily pay with no monthly equivalent is left as not stated and counted.
 function isHourlyOnly(text) {
-  return /時給|日給|hourly|per\s*hour|daily|per\s*day/i.test(text) && !/月額|月給|monthly/i.test(text);
+  return HOURLY_OR_DAILY.test(text) && !/月額|月給|monthly/i.test(text);
 }
 
 // Monthly equivalents shown next to hourly pay (e.g. Hello Work's 月額（換算額）) are used ×12.
 function salaryText(text) {
-  if (/時給|日給|hourly|daily/i.test(text)) {
+  if (HOURLY_OR_DAILY.test(text)) {
     const at = text.search(/月額|月給|monthly/i);
     if (at >= 0) return text.slice(at);
   }
@@ -678,7 +683,7 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
         }
       : parseSalary(salaryText(salaryRaw));
     if (salaryRaw && !salaryChoice && salaryParsed.salary_min_m == null && !isSalaryUndisclosed(salaryRaw)) {
-      track(unmapped, 'salary', salaryRaw, { hourly: /時給|日給|hourly|daily|per\s*(?:hour|day)/i.test(salaryRaw) });
+      track(unmapped, 'salary', salaryRaw, { hourly: HOURLY_OR_DAILY.test(salaryRaw) });
       if (isHourlyOnly(salaryRaw)) report.unparsed.hourly += 1;
       else report.unparsed.salary += 1;
     }
@@ -768,7 +773,7 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
     };
 
     const workStyleRaw = get(rawRow, 'work_style');
-    const inHouseNote = isInHouseNote(workStyleRaw);
+    const inHouseNote = isInHouseNote(workStyleRaw) || isHoursNote(workStyleRaw);
     // "100%自社内", "客先常駐なし" say where, not how: read them for work_model below, never send them to the review.
     const work_style = inHouseNote
       ? (choiceFor('work_style', workStyleRaw)?.mapped ?? parseWorkStyle(workStyleRaw)) || null

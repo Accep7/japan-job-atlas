@@ -9,12 +9,7 @@ export const PROMPT_TEXT = {
     intro:
       'Let an AI agent that can browse the web (e.g. Claude, ChatGPT or Codex) collect job openings and return a CSV in exactly this atlas’s format. Fill in the form, then copy the prompt and paste it into your agent. The prompt itself is in English, which agents follow best.',
     agentMode: "Use an agent that can browse live web pages and keep working for a long time: ChatGPT in Agent mode, Claude with web browsing (Claude in Chrome or Claude Code), or Codex. A normal chat with web search reads only a few cached pages and usually returns a handful of postings.",
-    usageBase: "Time and usage: in our tests, 300 postings took about 1.5 hours and used up roughly a whole 5-hour usage limit.",
-    usageFor: "For {n} postings, expect about {time} and {limits}.",
-    usageMinutes: "{n} minutes",
-    usageHours: "{n} hours",
-    usageOneLimit: "most of one 5-hour usage limit",
-    usageLimits: "about {n} 5-hour usage limits",
+    usageBase: "Time and usage: in our tests (Claude Sonnet on a Pro plan, every posting opened), 300 postings took about 1 h 20 min of agent time, about 70% of one 5-hour usage limit and about 8% of the weekly limit. Larger runs grow roughly in proportion and pause whenever a limit runs out. Waiting for you at human checks comes on top; other plans, models and agents differ.",
     modelsTitle: "Which model and effort (names change often: pick the closest tier):",
     models: [
       "Most surveys: Claude Sonnet at medium effort. Comparable: ChatGPT in Agent mode, Codex at medium reasoning, or Gemini Pro with auto browse in Chrome.",
@@ -70,12 +65,7 @@ export const PROMPT_TEXT = {
     intro:
       'Webを閲覧できるAIエージェント（Claude、ChatGPT、Codexなど）に求人を集めてもらい、このアトラスの形式どおりのCSVを作成できます。フォームに入力し、プロンプトをコピーしてエージェントに貼り付けてください。プロンプト自体は、エージェントが最も正確に従える英語です。',
     agentMode: "ライブのWebページを閲覧し、長時間作業を続けられるエージェントを使ってください：ChatGPTのエージェントモード、Web閲覧が使えるClaude（Claude in ChromeやClaude Code）、Codexなど。Web検索付きの通常のチャットはキャッシュされた数ページしか読めず、求人は数件しか集まらないことが多いです。",
-    usageBase: "時間と使用量の目安：テストでは300件に約1.5時間かかり、5時間の使用上限をほぼ使い切りました。",
-    usageFor: "{n}件なら、約{time}、{limits}が目安です。",
-    usageMinutes: "{n}分",
-    usageHours: "{n}時間",
-    usageOneLimit: "5時間の使用上限の大部分",
-    usageLimits: "5時間の使用上限の約{n}回分",
+    usageBase: "時間と使用量の目安：テスト（ProプランのClaude Sonnet、全求人を個別に閲覧）では、300件にエージェントの作業時間で約1時間20分かかり、5時間の使用上限の約70%、週間上限の約8%を使いました。件数が多いほどほぼ比例して増え、上限に達するたびに一時停止します。人間確認であなたを待つ時間は別です。プラン、モデル、エージェントによって異なります。",
     modelsTitle: "モデルと推論量の目安（名称はよく変わるので、近いクラスを選んでください）：",
     models: [
       "多くの調査：Claude Sonnet（推論量：中）。同等：ChatGPTのエージェントモード、Codex（推論：中）、ChromeのGemini（Pro、自動ブラウジング）。",
@@ -131,12 +121,7 @@ export const PROMPT_TEXT = {
     intro:
       'Поручите ИИ-агенту с доступом к вебу (например, Claude, ChatGPT или Codex) собрать вакансии и вернуть CSV точно в формате этого атласа. Заполните форму, скопируйте промпт и вставьте его агенту. Сам промпт — на английском.',
     agentMode: "Используйте агента, который умеет открывать живые веб-страницы и работать долго: ChatGPT в режиме агента, Claude с доступом к браузеру (Claude in Chrome или Claude Code) или Codex. Обычный чат с веб-поиском читает лишь несколько кешированных страниц и обычно находит всего несколько вакансий.",
-    usageBase: "Время и лимиты: в наших тестах 300 вакансий заняли около 1,5 часа и почти весь 5-часовой лимит использования.",
-    usageFor: "Для {n} вакансий ожидайте примерно {time} и {limits}.",
-    usageMinutes: "{n} мин",
-    usageHours: "{n} ч",
-    usageOneLimit: "большую часть одного 5-часового лимита",
-    usageLimits: "около {n} 5-часовых лимитов",
+    usageBase: "Время и лимиты: в наших тестах (Claude Sonnet на тарифе Pro, каждая вакансия открыта) 300 вакансий заняли около 1 ч 20 мин работы агента, около 70% одного 5-часового лимита и около 8% недельного. Большие запуски растут примерно пропорционально и встают на паузу, когда лимит заканчивается. Ожидание вас на проверках «я не робот» — сверх этого; на других тарифах, моделях и агентах цифры другие.",
     modelsTitle: "Какую модель и усилие выбрать (названия часто меняются — берите ближайший класс):",
     models: [
       "Большинство обзоров: Claude Sonnet со средним усилием. Аналоги: ChatGPT в режиме агента, Codex со средним уровнем рассуждений или Gemini Pro с автобраузингом в Chrome.",
@@ -240,21 +225,8 @@ export function createAgentPromptForm(root, getSubject) {
     };
   };
 
-  // Rough time and usage for the typed limit, from our runs: ~1.5 h and about one 5-hour usage limit per 300 postings.
-  const usageEstimate = () => {
-    const T = T_();
-    const n = Number(form.max);
-    if (!Number.isInteger(n) || n < 1 || n === 300) return T.usageBase;
-    const hours = (n / 300) * 1.5;
-    const time =
-      hours < 1
-        ? T.usageMinutes.replace('{n}', String(Math.max(5, Math.round((hours * 60) / 5) * 5)))
-        : T.usageHours.replace('{n}', (Math.round(hours * 2) / 2).toLocaleString(lang === 'ru' ? 'ru' : lang));
-    const windows = n / 300;
-    const limits = windows <= 1 ? T.usageOneLimit : T.usageLimits.replace('{n}', String(Math.ceil(windows)));
-    const count = n.toLocaleString(lang === 'ru' ? 'ru' : lang);
-    return `${T.usageBase} ${T.usageFor.replace('{n}', count).replace('{time}', time).replace('{limits}', limits)}`;
-  };
+  // Time and usage for 300 postings, measured in our runs: one fixed reference, not a forecast.
+  const usageEstimate = () => T_().usageBase;
 
   // The prompt and the copy button appear only once every required field is filled.
   let periodErrorEl;
