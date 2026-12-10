@@ -2379,6 +2379,27 @@
     text-align: center;
   }
 
+  /* Load report after an import: the upload window closes and this confirms it. */
+  #loaded-dialog {
+    width: min(520px, calc(100vw - 24px));
+
+    #loaded-dialog-report {
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    #loaded-dialog-notes {
+      max-height: 40vh;
+      overflow: auto;
+      font-size: 13px;
+      line-height: 1.6;
+
+      &:empty {
+        display: none;
+      }
+    }
+  }
+
   #clear-dialog {
     width: min(480px, calc(100vw - 24px));
 

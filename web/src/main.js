@@ -726,8 +726,12 @@ async function finishUpload(upload, result, geography) {
   syncStaticText();
   update();
 
-  const statusEl = qs('#upload-status');
-  const errorsEl = qs('#upload-errors');
+  // The upload window closes; a confirmation with the load report opens over the new map.
+  qs('#upload-status').replaceChildren();
+  qs('#upload-errors').replaceChildren();
+  qs('#upload-dialog').close();
+  const statusEl = qs('#loaded-dialog-report');
+  const errorsEl = qs('#loaded-dialog-notes');
   errorsEl.replaceChildren();
   statusEl.replaceChildren(uploadReport(result, saved, upload.encoding));
   if (result.report.autoFilled) {
@@ -735,7 +739,7 @@ async function finishUpload(upload, result, geography) {
       ' ',
       t('autoFilledReport', { n: result.report.autoFilled }),
       ' ',
-      el('button', { type: 'button', class: 'link-button', text: t('reviewLink'), onclick: () => reviewLoadedData() })
+      el('button', { type: 'button', class: 'link-button', text: t('reviewLink'), onclick: () => { qs('#loaded-dialog').close(); reviewLoadedData(); } })
     );
   }
   for (const w of result.warnings.slice(0, MAX_LISTED_ISSUES)) {
@@ -744,7 +748,7 @@ async function finishUpload(upload, result, geography) {
     errorsEl.append(el('p', { class: 'muted', text: t(key, { row: w.row, value: w.value }) }));
   }
   selectUploadTab('upload');
-  if (!qs('#upload-dialog').open) openDialog('upload-dialog');
+  openDialog('loaded-dialog');
 }
 
 function downloadMappings(entries) {
@@ -1065,6 +1069,7 @@ function wireEvents() {
     clearOpenedFromUpload = true;
     openDialog('clear-dialog');
   });
+  qs('#loaded-ok').addEventListener('click', () => qs('#loaded-dialog').close());
   qs('#clear-cancel').addEventListener('click', () => {
     qs('#clear-dialog').close();
     if (clearOpenedFromUpload) openDialog('upload-dialog');
@@ -1096,9 +1101,15 @@ function wireEvents() {
     openDialog('upload-dialog');
   });
 
-  document.addEventListener('click', (e) => {
-    if (!qs('#dataset-source')?.contains(e.target)) closeSources();
-  });
+  // Any press or focus outside the sources popover closes it. Capture phase: map clicks stop
+  // propagation, so a bubbling "click" listener never heard them and the raised header stayed
+  // above the area panel.
+  const closeSourcesOutside = (e) => {
+    const pop = qs('#source-popover');
+    if (pop && !pop.hidden && !qs('#dataset-source')?.contains(e.target)) closeSources();
+  };
+  document.addEventListener('pointerdown', closeSourcesOutside, true);
+  document.addEventListener('focusin', closeSourcesOutside, true);
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
