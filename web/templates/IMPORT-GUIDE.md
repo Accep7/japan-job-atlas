@@ -29,7 +29,7 @@ The name you type appears in the page title.
 | Column | What to put in it | Examples | Used for |
 |---|---|---|---|
 | `title` | Job title as posted | `Data Analyst (Power BI)`, `大型ドライバー` | Posting list in the area panel |
-| `location` | Work location as stated in the posting, any precision, English or Japanese | `東京都港区`, `Minato-ku, Tokyo`, `Osaka`, `Kawasaki`, `神奈川県横浜市西区` | The map: prefecture, region, metro area; and the ward level for the 16 core cities |
+| `location` | Work location as stated in the posting, any precision, English or Japanese. If several, the first recognized one places the posting; a station name (`新宿`, `新宿駅`) places it when no city or ward is named | `東京都港区`, `Minato-ku, Tokyo`, `Osaka`, `Kawasaki`, `神奈川県横浜市西区` | The map: prefecture, region, metro area; and the ward level for the 16 core cities |
 
 **How location is read:**
 - **Several work locations in one cell** (`帯広店 又は 西帯広支店`, `Tokyo / Osaka`): the **first** one places the posting on the map. The posting is counted once, not once per location.

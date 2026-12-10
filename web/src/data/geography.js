@@ -155,6 +155,9 @@ export function createGeography(lookup, names, remainders) {
       location_code: `${pref.code}000`,
       metro_area: isPartial ? null : rest?.en || null,
       aliases: [pref.code, `${pref.code}000`, pref.ja],
+      // "東京", "神奈川": the name without 都/府/県, matched only as the whole text
+      // (inside longer text it would hit wards such as 福島区 in Osaka).
+      short_ja: pref.ja === '北海道' ? null : pref.ja.replace(/[都府県]$/, ''),
     };
     rows.push(prefRow);
     prefRows.set(pref.code, prefRow);
@@ -272,7 +275,8 @@ function getGeographyIndex(geography) {
       prefList.push(g);
       prefEntries.push({
         g,
-        aliases: prepareAliases([g.city, ...(g.aliases || [])], true),
+        // 東京 is the one short name that is safe inside longer text ("東京都内", "東京および近郊").
+        aliases: prepareAliases([g.city, ...(g.aliases || []), ...(g.short_ja === '東京' ? [g.short_ja] : [])], true),
       });
     } else {
       const aliases = prepareAliases([g.city, ...(g.aliases || [])]);
@@ -305,7 +309,7 @@ function getGeographyIndex(geography) {
       }
     }
 
-    const keys = new Set([g.city, ...(g.aliases || [])].map(foldText));
+    const keys = new Set([g.city, ...(g.aliases || []), g.short_ja].map(foldText));
     for (const k of keys) {
       if (!k) continue;
       let list = byAlias.get(k);
@@ -372,14 +376,80 @@ export function locationByCode(code, geography) {
   return getGeographyIndex(geography).codes.get(String(code)) || null;
 }
 
+// Station table (web/data/stations.json): name -> [[ward or municipality code, lines], ...], most lines first.
+// Attached only for user imports, so the demo and the first page load never fetch it.
+const stationTables = new WeakMap();
+export function attachStations(geography, table) {
+  if (!stationTables.has(geography) && table?.stations) stationTables.set(geography, new Map(Object.entries(table.stations)));
+  return geography;
+}
+
+// "新宿駅", "「新富町」駅", "JR新宿駅南口": the run of text before 駅, cut at punctuation.
+const STATION_MARK = /([^\s、。・,.\/「」『』()\[\]{}<>:|~※★☆◆◇■□◎○●*＊…-]{1,16}?)[」』]?駅/g;
+
+// Station names in one segment: the segment itself ("新宿", "新宿駅"), or any run marked by 駅,
+// using the longest ending of the run that is a station ("JR新宿" -> 新宿). Marked names are blanked
+// out of the text (same length, so positions hold) so that a town named like a station
+// (新富町 in Miyazaki for 新富町駅 in Tokyo) is not matched instead.
+function findStations(segment, stations) {
+  if (!stations) return { text: segment, names: [] };
+  const names = [];
+  const alone = segment.replace(/^[「『]|[」』]$/g, '').replace(/(?:[」』]?駅|\s+station)$/i, '').replace(/^[「『]|[」』]$/g, '');
+  if (stations.has(alone)) names.push(alone);
+  const text = segment.replace(STATION_MARK, (whole, run) => {
+    for (let start = 0; start < run.length; start++) {
+      const name = run.slice(start);
+      if ((name.length >= 2 || start === 0) && stations.has(name)) {
+        names.push(name);
+        return run.slice(0, start) + '〓'.repeat(whole.length - start);
+      }
+    }
+    return whole;
+  });
+  return { text, names: [...new Set(names)] };
+}
+
+// The place for a station name: inside the prefecture named in the text if there is one; the area
+// with clearly the most lines (at least twice the next); else the city when all share one;
+// else ambiguous, for the review.
+function stationPlace(names, stations, pref, geography) {
+  for (const name of names) {
+    const places = (stations.get(name) || []).filter(([code]) => !pref || code.startsWith(pref.prefecture_code));
+    const found = places.map(([code, lines]) => ({ g: locationByCode(code, geography), lines })).filter((x) => x.g);
+    if (!found.length) continue;
+    if (found.length === 1 || found[0].lines >= 2 * found[1].lines) return { ...found[0].g, via_station: true };
+    const cities = new Set(found.map((x) => x.g.municipality_code));
+    if (cities.size === 1) return { ...locationByCode([...cities][0], geography), via_station: true };
+    return { ...(pref || {}), location_code: pref?.location_code || null, unmapped: true, warning: 'ambiguous-ward' };
+  }
+  return null;
+}
+
 /**
  * Parse a free-text Japanese or English location string into a geographic record.
  */
 export function parseLocation(value, geography, { prefecture, ward, city: cityContext } = {}) {
-  const firstSegment = String(value || '')
+  // Lines that only say "Japan" or "全国" are dropped.
+  const lines = String(value || '')
     .normalize('NFKC')
-    .split(/\s+又は\s+|\s*\/\s*|\s*;\s*/)[0]
-    .trim();
+    .split(/\s*\n\s*/)
+    .filter((line) => line && !isUnknownLocation(line));
+  // Several addresses on separate lines: a first line that is a whole address (a city, or a ward
+  // of a city that has wards) wins. Otherwise the lines are read together ("Japan⏎Tokyo⏎Toshima"
+  // is one place written in steps).
+  if (lines.length > 1) {
+    const first = parseLocation(lines[0], geography, { prefecture, ward, city: cityContext });
+    // A station is only the nearest stop, so a line placed by a station does not win over an address below it.
+    if (first?.municipality_code && !first.warning && !first.best_guess && !first.via_station && (first.ward_code || !first.wards?.length)) {
+      return first;
+    }
+  }
+  const text = lines.join('\n');
+  const stations = stationTables.get(geography);
+  const { text: firstSegment, names: stationNames } = findStations(
+    text.split(/\s+又は\s+|\s*\/\s*|\s*;\s*/)[0].trim(),
+    stations
+  );
 
   const index = getGeographyIndex(geography);
   const foldedFirst = foldText(firstSegment);
@@ -563,8 +633,13 @@ export function parseLocation(value, geography, { prefecture, ward, city: cityCo
     return withWard(wardMatches[0].g, wardMatches[0].w);
   }
 
+  // No city or ward named: a station can still place it ("新宿", "「新富町」駅").
+  const viaStation = stationNames.length ? stationPlace(stationNames, stations, pref, geography) : null;
+  if (viaStation) return viaStation;
+
   if (!firstSegment) return pref || null;
-  if (!exact.some((g) => g.municipality_code)) return exactPref || null;
+  // A prefecture named with no city we know ("東京都内", "東京都, 神奈川県, …") is placed at prefecture level.
+  if (!exact.some((g) => g.municipality_code)) return exactPref || mention?.g || null;
   return null;
 }
 
@@ -690,7 +765,7 @@ export function resolvePostingLocations(row, geography) {
   const uniqueWarnings = warnings.filter(
     (w, i) => warnings.findIndex((v) => v.value === w.value && v.reason === w.reason) === i
   );
-  return { posting, errors: [...new Set(errors)], warnings: uniqueWarnings, bestGuess };
+  return { posting, errors: [...new Set(errors)], warnings: uniqueWarnings, bestGuess, viaStation: Boolean(primary?.via_station) };
 }
 
 export function locate(posting, mode, geography) {

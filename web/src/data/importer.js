@@ -116,7 +116,7 @@ export function parseExperience(rawText) {
   if (!text) return { years_min: null, years_bucket: null };
 
   // Do not match "未経験不可" (no-experience not accepted) as 0 years.
-  if (/(?:未経験(?!不可)|経験不問|(?:職歴|経験|資格)(?:は|を)?(?:全く|一切|特に)?(?:問いません|問わない)|特別な応募資格はありません|no experience)/i.test(text)) {
+  if (/(?:未経験(?!不可)|経験不問|(?:経験)?年数不問|(?:職歴|経験|資格)(?:は|を)?(?:全く|一切|特に)?(?:問いません|問わない)|特別な応募資格はありません|no experience)/i.test(text)) {
     return { years_min: 0, years_bucket: '<1' };
   }
 
@@ -131,6 +131,19 @@ export function parseExperience(rawText) {
   if (singleMatch) {
     const years = Number(singleMatch[1]);
     return { years_min: years, years_bucket: yearsBucketFromMin(years) };
+  }
+
+  // Months: "6ヶ月以上", "6ヵ月以上", "半年以上目安", "学習経験(2ヶ月以上)".
+  const monthMatch = text.match(/(\d+)\s*(?:ヶ月|ヵ月|か月|カ月|ケ月|箇月|months?)/i);
+  const months = monthMatch ? Number(monthMatch[1]) : /半年/.test(text) ? 6 : null;
+  if (months != null) {
+    const years = Math.round((months / 12) * 10) / 10;
+    return { years_min: years, years_bucket: yearsBucketFromMin(years) };
+  }
+
+  // Only nice-to-haves ("あれば尚可 …", "… 優遇"), nothing asked for: no experience required.
+  if (/尚可|優遇/.test(text) && !/必須|必要|お持ちの方|ある方|できる方|required/i.test(text)) {
+    return { years_min: 0, years_bucket: '<1' };
   }
 
   return { years_min: null, years_bucket: null };
@@ -161,7 +174,7 @@ const LEVEL_PATTERNS = [
   ['Native', /native|ネイティ[ブヴ]|母語|母国語/],
   ['Fluent', /fluen(?:t|cy)|流暢|堪能/],
   // Includes workplace wordings: 海外対応, 作業調整, 英語での(書面による)コミュニケーション.
-  ['Business', /business|ビジネス|professional|業務(?:上|で)|業務遂行|strong (?:oral|written|spoken)|clear (?:written|spoken)|negotiat|交渉|海外(?:との)?対応|作業調整|英語での(?:書面による)?コミュニケーション/],
+  ['Business', /business|ビジネス|professional|業務(?:上|で)|業務遂行|(?:日本語|英語)中心|strong (?:oral|written|spoken)|clear (?:written|spoken)|negotiat|交渉|海外(?:との)?対応|作業調整|英語での(?:書面による)?コミュニケーション/],
   ['Conversational', /conversation|日常会話|intermediate|中級|会話レベル|会話(?:が)?(?:できる|可能)/],
   ['Basic', /basic|基礎|初級|minimum communication|reading|読解|読み書き/],
   ['None required', /none required|not required|no requirement|不問|不要|必須ではない|^(?:なし|無し)$/],
@@ -190,6 +203,10 @@ export function parseLanguageLevel(rawText, isJapanese) {
 const REMOTE_WORDS = /remote|wfh|work from home|telework|リモート|在宅|テレワーク/;
 // Work at the employer's own office rather than at a client: a workplace (work_model In-house), not a work style.
 const IN_HOUSE_NOTE = /(?:100\s*[%％]\s*)?自社内(?:勤務|開発|での勤務)?|自社勤務|自社オフィス(?:で|での)?勤務|客先常駐(?:なし|無し|はありません|ではありません)/g;
+// Where a location cell with several places is cut into parts.
+const LOCATION_PARTS = /\r?\n|\/|／|又は|、|;|・/;
+// Location text that names no place we could map: nationwide, remote, a whole region, or the employer's own office.
+const NOT_PLACED = /全国|都道府県|リモート|在宅|テレワーク|自社内|全域|関東|関西|近畿|東海|東北|北陸|甲信越|四国|九州|中国地方|首都圏|remote|nationwide|anywhere/i;
 export const isInHouseNote = (text) => new RegExp(IN_HOUSE_NOTE.source).test(normalizeWidth(text));
 
 export function parseWorkStyle(rawText) {
@@ -209,6 +226,8 @@ export function parseWorkStyle(rawText) {
     return 'Remote';
   if (/hybrid|ハイブリッド|一部在宅|一部リモート|partial(?:ly)?[\s-]*remote/.test(lower) || REMOTE_WORDS.test(lower)) return 'Hybrid';
   if (/on[\s-]*site|出社|office|オフィス|常駐|in[\s-]*person/.test(lower.replace(IN_HOUSE_NOTE, ''))) return 'On-site';
+  // Field work from home ("自宅からの直行直帰", "自宅を拠点に"): the work is on site, at customers.
+  if (/直行[、,・\s]*直帰|自宅を拠点/.test(lower)) return 'On-site';
   return null;
 }
 /**
@@ -225,7 +244,7 @@ export function parseEmploymentType(rawText) {
   const noTerm = /期間の定め\s*[：:]?\s*[がは]?\s*(?:なし|無し|無(?!期)|ない|ありません)/.test(lower);
   const hasTerm = /期間の定め\s*[：:]?\s*[がは]?\s*(?:あり|有り|有(?!期)|ある)/.test(lower);
   const permanent = noTerm || /正社員|正規|permanent|no fixed[\s-]*term|indefinite|無期|regular employee/.test(lower);
-  const contract = hasTerm || /契約社員|有期|嘱託|contract|fixed[\s-]*term(?! *\.?\s*$)/.test(lower.replace(/no fixed[\s-]*term/g, ''));
+  const contract = hasTerm || /契約社員|準社員|有期|嘱託|contract|fixed[\s-]*term(?! *\.?\s*$)/.test(lower.replace(/no fixed[\s-]*term/g, ''));
   if (permanent && contract && /\bor\b|または|もしくは/.test(lower)) return { value: null, excluded: null };
   if (permanent) return { value: '正社員', excluded: null };
   if (/派遣|dispatch|haken|temp[\s-]*to[\s-]*perm|temporary/.test(lower)) return { value: '派遣社員', excluded: null };
@@ -573,19 +592,52 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
     }
     let resolved = resolvePostingLocations(locationInput, geography);
     const isUnknownPlace = (message) => /^Unknown (?:actual |assumed )?city: /.test(message);
-    if (resolved.errors.some(isUnknownPlace) && locationInput.location) {
-      const parts = locationInput.location.split(/\r?\n|\/|／|又は|、|;|・/).map((part) => part.trim()).filter(Boolean);
+    const isAmbiguous = (r) => r.warnings.some((w) => w.reason === 'ambiguous-ward' && w.field === 'location_actual');
+    if ((resolved.errors.some(isUnknownPlace) || isAmbiguous(resolved)) && locationInput.location) {
+      const parts = locationInput.location.split(LOCATION_PARTS).map((part) => part.trim()).filter(Boolean);
       for (const part of parts.length > 1 ? parts : []) {
         const attempt = resolvePostingLocations({ ...locationInput, location: part }, geography);
-        if (!attempt.errors.length && attempt.posting.location_code) {
+        if (!attempt.errors.length && attempt.posting.location_code && !isAmbiguous(attempt)) {
           resolved = attempt;
           break;
         }
       }
     }
+    // Placed only at prefecture level ("【東京本社】 / 東京都渋谷区…", "東京・神奈川のお客様先⏎東京都大田区…"):
+    // a later part that names a city or ward adds the detail, preferably in the same prefecture.
+    const isPrefLevel = (r) => /000$/.test(r.posting.location_code || '');
+    if (isPrefLevel(resolved) && locationInput.location) {
+      let same = null;
+      let sameStation = null;
+      let other = null;
+      const prefecture = resolved.posting.prefecture;
+      const usable = (r) => !r.errors.length && r.posting.location_code && !isPrefLevel(r) && !isAmbiguous(r);
+      for (const part of locationInput.location.split(LOCATION_PARTS).map((x) => x.trim())) {
+        if (!part || !/[市区町村郡駅]|-(?:shi|ku)\b|\b(?:city|ward|station)\b/i.test(part)) continue;
+        // First read inside the prefecture already found ("新富町駅" is in Tokyo here, not Toyama).
+        const inside = resolvePostingLocations({ ...locationInput, location: part, prefecture }, geography);
+        if (usable(inside) && inside.posting.prefecture === prefecture) {
+          // An address wins over a station (only the nearest stop) in another part.
+          if (inside.viaStation) {
+            sameStation ??= inside;
+            continue;
+          }
+          same = inside;
+          break;
+        }
+        const attempt = resolvePostingLocations({ ...locationInput, location: part }, geography);
+        if (usable(attempt)) other ??= attempt;
+      }
+      if (same || sameStation || other) resolved = same || sameStation || other;
+    }
+    // Nationwide, remote-only, region-only or no place at all ("全国どこでも勤務OK!", "九州全域",
+    // "フルリモート案件…", "「自社内勤務」です"): workplace not stated, as plain "全国" is.
+    if (resolved.errors.some(isUnknownPlace) && NOT_PLACED.test(locationInput.location)) {
+      resolved = resolvePostingLocations({ ...locationInput, location: null }, geography);
+    }
     const unknownPlaces = resolved.errors.filter(isUnknownPlace);
     if (locationRaw && !locationChoice) {
-      const ambiguous = resolved.warnings.some((w) => w.reason === 'ambiguous-ward' && w.field === 'location_actual');
+      const ambiguous = isAmbiguous(resolved);
       if (unknownPlaces.length || ambiguous) track(unmapped, 'location', locationRaw, { ambiguous });
     }
     if (unknownPlaces.length) {
@@ -707,8 +759,11 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
     };
 
     const workStyleRaw = get(rawRow, 'work_style');
-    const work_style = choose('work_style', workStyleRaw, parseWorkStyle);
     const inHouseNote = isInHouseNote(workStyleRaw);
+    // "100%自社内", "客先常駐なし" say where, not how: read them for work_model below, never send them to the review.
+    const work_style = inHouseNote
+      ? (choiceFor('work_style', workStyleRaw)?.mapped ?? parseWorkStyle(workStyleRaw)) || null
+      : choose('work_style', workStyleRaw, parseWorkStyle);
     if (workStyleRaw && !work_style && !inHouseNote && !choices.has(mappingKey('work_style', workStyleRaw))) report.unparsed.workStyle += 1;
     const workModelRaw = get(rawRow, 'work_model');
     // "100%自社内" in work_style or work_model says the work is In-house.

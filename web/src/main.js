@@ -3,7 +3,7 @@
 
 import { APP_NAME, DEFAULT_SUBJECT, POSTINGS_PAGE_SIZE } from './config.js';
 import { filterPostings, groupCounts, requiredKeywordSet, sourceStats } from './data/analytics.js';
-import { createGeography, quickAreaNames } from './data/geography.js';
+import { attachStations, createGeography, quickAreaNames } from './data/geography.js';
 import { MAX_KEYWORDS, splitKeywords } from './data/agent-prompt.js';
 import { decodeCsvBytes, importSingleCsv } from './data/importer.js';
 import { clearMappings, clearUpload, loadMappings, loadUpload, saveMappings, saveUpload } from './data/upload-store.js';
@@ -657,8 +657,12 @@ async function loadDemoDataset(preloadedCsv = null) {
 }
 
 // Import an uploaded CSV text with the saved value choices applied.
+// The station table is only needed to read uploaded files, so it is fetched on the first import.
+let stationTable = null;
 async function importUpload(upload) {
   const geography = await getFullGeography();
+  stationTable ??= await loadJson('data/stations.json').catch(() => ({}));
+  attachStations(geography, stationTable);
   return { geography, result: importSingleCsv(upload.text, geography, Papa, { mappings: savedMappings }) };
 }
 

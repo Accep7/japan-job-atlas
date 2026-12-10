@@ -14,7 +14,7 @@ import {
   sourceStats,
   thresholdSkills,
 } from '../web/src/data/analytics.js';
-import { createGeography, locate } from '../web/src/data/geography.js';
+import { attachStations, createGeography, locate, parseLocation } from '../web/src/data/geography.js';
 import { MAX_IMPORT_ROWS } from '../web/src/config.js';
 import {
   importSingleCsv,
@@ -229,18 +229,82 @@ test('a blank location_actual_code keeps the posting out of "Stated locations on
 
 test('unrecognised locations do not block loading: other listed places are tried, else the posting is kept unplaced', () => {
   const r = importSingleCsv(
-    ['id,title,location', '1,A,"Japan\nTokyo"', '2,B,担当エリア:九州全域/自宅からの直行直帰', '3,C,47都道府県で在宅勤務可能', '4,D,大阪府大阪市北区'].join('\n'),
+    ['id,title,location', '1,A,"Japan\nTokyo"', '2,B,担当エリア:九州全域/自宅からの直行直帰', '3,C,47都道府県で在宅勤務可能', '4,D,大阪府大阪市北区', '5,E,ムーミン谷'].join('\n'),
     geography,
     Papa
   );
   assert.deepEqual(r.errors, []);
-  assert.equal(r.postings.length, 4);
+  assert.equal(r.postings.length, 5);
   assert.equal(r.postings[0].prefecture, 'Tokyo');
   assert.equal(r.postings[3].location_code, '27127');
-  assert.equal(r.report.unparsed.location, 2);
-  assert.deepEqual(r.warnings.filter((w) => w.reason === 'unknown-location').map((w) => w.row), [3, 4]);
+  // A whole region or "all 47 prefectures" names no place: not stated, and not sent to the review.
+  assert.equal(r.postings[1].location_code, null);
+  assert.equal(r.postings[2].location_code, null);
+  assert.equal(r.report.unparsed.location, 1);
+  assert.deepEqual(r.warnings.filter((w) => w.reason === 'unknown-location').map((w) => w.row), [6]);
+  assert.deepEqual(r.report.unmapped.flatMap((g) => g.items).map((i) => i.value), ['ムーミン谷']);
   // An invalid explicit code still stops loading.
   assert.ok(importSingleCsv('title,location_code\nA,99999', geography, Papa).errors.length > 0);
+});
+
+test('locations named only by prefecture, in lists or on several lines', () => {
+  const rows = [
+    ['1', '東京都内'],
+    ['2', '東京および近郊'],
+    ['3', '東京'],
+    ['4', '"東京都, 神奈川県, 千葉県, 埼玉県"'],
+    ['5', '東京・神奈川・埼玉・千葉を中心としたプロジェクト先'],
+    ['6', '"東京都港区三田1-1-1\n東京都中野区中野1-1-1"'],
+    ['7', '【東京本社】 / 東京都渋谷区桜丘町1-1'],
+    ['8', '"Japan\nTokyo\nToshima"'],
+    ['9', '全国どこでも勤務OK!'],
+    ['10', '"愛知県東海市名和町1-1\n名古屋営業所"'],
+  ];
+  const r = importSingleCsv(['id,title,location', ...rows.map(([id, loc]) => `${id},T,${loc}`)].join('\n'), geography, Papa);
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.report.unmapped, []);
+  assert.deepEqual(
+    r.postings.map((p) => p.location_code),
+    ['13000', '13000', '13000', '13000', '13000', '13103', '13113', '13116', null, '23222']
+  );
+});
+
+test('stations place a posting only when no city or ward is named', () => {
+  // Its own geography, so the other tests run without the station table, as the demo does.
+  const geo = attachStations(createGeography(lookup, names, remainders), readJson('web/data/stations.json'));
+  const code = (text) => parseLocation(text, geo)?.location_code ?? null;
+  assert.equal(code('新宿'), '13104');
+  assert.equal(code('JR博多駅'), '40132');
+  assert.equal(code('品川駅'), '13103'); // Shinagawa Station is in Minato ward
+  assert.equal(code('大手町駅'), '13101'); // Tokyo has 5 lines there, Matsuyama 1
+  assert.equal(code('愛知県 栄駅'), '23106'); // the prefecture decides
+  assert.equal(code('東京本社 「新富町駅」より徒歩3分'), '13102'); // not 新富町 in Miyazaki
+  assert.equal(parseLocation('新富町駅', geo).warning, 'ambiguous-ward'); // Tokyo or Toyama: the review
+  assert.equal(code('東京都府中市府中駅前'), '13206'); // a named city wins
+  assert.equal(code('最寄り駅から徒歩5分'), null);
+  // An address on a later line wins over the nearest station on the first.
+  const r = importSingleCsv('id,title,location\n1,T,"★「小伝馬町駅」より徒歩2分\n東京都千代田区岩本町1-1-1"', geo, Papa);
+  assert.equal(r.postings[0].location_code, '13101');
+});
+
+test('experience, employment, language and work style wordings from the friend datasets', () => {
+  const years = (text) => parseExperience(text).years_min;
+  assert.equal(years('6ヶ月以上のシステム開発経験'), 0.5);
+  assert.equal(years('6ヵ月以上'), 0.5);
+  assert.equal(years('半年以上目安'), 0.5);
+  assert.equal(years('学習経験(2ヶ月以上)'), 0.2);
+  assert.equal(years('3年以上の実務経験(6ヶ月以上の…)'), 3);
+  assert.equal(years('開発経験(年数不問)'), 0);
+  assert.equal(years('あれば尚可 営業経験'), 0);
+  assert.equal(years('必須 営業経験、管理経験あれば尚可 ※お持ちの方'), null);
+  assert.equal(parseEmploymentType('準社員').value, '契約社員');
+  assert.equal(parseLanguageLevel('業務内容は日本語中心の業務となります', true).level, 'Business');
+  assert.equal(parseWorkStyle('仙台市を中心に営業活動は自宅からの直行、直帰のお仕事です'), 'On-site');
+  assert.equal(parseWorkStyle('ご自宅を拠点とし、九州全般を訪問'), 'On-site');
+  // "100%自社内" is a workplace (work_model In-house), never a work-style review value.
+  const r = importSingleCsv('id,title,location,work_style\n1,T,東京都港区,100%自社内\n2,U,東京都港区,客先常駐なし', geography, Papa);
+  assert.deepEqual(r.report.unmapped, []);
+  assert.deepEqual(r.postings.map((p) => [p.work_style, p.work_model]), [[null, 'In-house'], [null, 'In-house']]);
 });
 
 test('analytics: skill thresholds, medians, salary ordering, source stats, and filters', () => {

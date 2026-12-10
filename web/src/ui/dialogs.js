@@ -72,6 +72,22 @@ export function buildAboutDialog({ state, t }) {
       }),
       { ja: '。Japan Job Atlasが選別・簡略化して作成。', ru: '. Отобрано и упрощено Japan Job Atlas.' }[state.lang] ||
         '. Selected and simplified by Japan Job Atlas.',
+    ]),
+    el('p', {}, [
+      el('a', {
+        href: 'https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html',
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        text:
+          {
+            ja: '出典：国土数値情報（鉄道データ、2025年）（国土交通省）',
+            ru: 'Источник: MLIT, National Land Numerical Information, железные дороги (2025)',
+          }[state.lang] || 'Source: MLIT National Land Numerical Information, Railways (2025)',
+      }),
+      {
+        ja: '（CC BY 4.0）。駅と区市町村の対応表としてJapan Job Atlasが加工して作成。',
+        ru: ' (CC BY 4.0). Преобразовано Japan Job Atlas в таблицу «станция — район».',
+      }[state.lang] || ' (CC BY 4.0). Turned into a station-to-ward table by Japan Job Atlas.',
     ])
   );
 }

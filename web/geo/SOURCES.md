@@ -13,3 +13,11 @@ The unversioned requested listing currently returns the generic site page. The [
 Attribution: 「国土数値情報（湖沼データ、2005年）」（国土交通省） https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-W09-2005.html （2026年11月29日取得）を加工して作成。加工：Japan Job Atlas（湖沼の選別、簡略化、TopoJSON化）。
 
 English: Derived from MLIT National Land Numerical Information, Lakes W09 (2005), retrieved 2026-11-29. Selected, simplified and converted to TopoJSON by Japan Job Atlas. This is a visualization, not a survey product. Source has spatial and temporal limitations; see the linked agreement. The source listing records GSI approval 平27情使、第585号 for its source numerical maps.
+
+## Stations — N02 railways (retrieved 2026-12-10)
+
+`web/data/stations.json` is built by `scripts/build-stations.mjs` from the station layer of [国土数値情報 鉄道データ N02, 2025 edition](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html) (N02-25_GML.zip, data as of 2025-12-31). Licence: **CC BY 4.0** (オープンデータ, 2020 and later editions). Each station is a short line along its platform, one per operator and line; its midpoint is placed in the 2024 ward/municipality polygons (`scripts/web-cache/municipalities-2024.topo.json`). 3 of 10,234 midpoints fall just outside a simplified coastline and take the nearest area. The file keeps only station name, area code and the number of lines stopping there; it is fetched only when a file is imported, to place postings that name a station but no city or ward.
+
+Attribution: 「国土数値情報（鉄道データ、2025年）」（国土交通省） https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html （2026年12月10日取得）を加工して作成（CC BY 4.0）。加工：Japan Job Atlas（駅と区市町村の対応表）。
+
+English: Derived from MLIT National Land Numerical Information, Railways N02 (2025), retrieved 2026-12-10, licensed CC BY 4.0. Turned into a station-to-ward table by Japan Job Atlas. Station positions are the source's; ward assignment uses simplified boundaries.
