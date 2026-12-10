@@ -54,8 +54,8 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
   assert.match(publicFull, /150 postings is an upper limit, not a quota you must reach: never exceed it\./);
   assert.match(publicFull, /collect all you can find, report the real number, and never pad or loosen the settings/);
   // Balance is a soft aim: about the same from each site first, then fill up to the limit; an empty site is fine.
-  assert.match(publicFull, /Keep the dataset roughly balanced between the sites: take about the same number from each site first/);
-  assert.match(publicFull, /Reaching the limit matters more than balance\./);
+  assert.match(publicFull, /Keep the dataset roughly balanced between the sites: collect a few postings at a time from each site you can read, in turn/);
+  assert.match(publicFull, /Reaching the limit matters more than balance: never delete rows afterwards to balance\./);
   assert.match(publicFull, /If a site runs out of matching postings or cannot be used, just move on to the others; that is fine/);
   // Unavailable sites: Japan address first, then the other sites; no VPN; a report per site.
   assert.match(publicFull, /use its Japan address \(e\.g\. jp\.indeed\.com\)/);
@@ -187,9 +187,10 @@ test('agent prompt: start addresses, role scope, ads, duplicates, stop rule and 
   assert.match(occ, /- what you counted as the role, and the look-alike roles you excluded;/);
   assert.match(occ, /If I do not answer within 15 minutes, or nobody can answer \(an unattended run\)/);
   assert.match(occ, /labelled e\.g\. Sponsored, Promoted, スポンサー, 広告, PR, Pick up!, 積極採用中/);
-  assert.match(occ, /the same employer and the same job \(sites may word the title differently: compare location and duties/);
+  assert.match(occ, /or the same job, meaning the same employer \(a visible corporate number, 法人番号, recognizes it under branch names\), work location and duties/);
+  assert.match(occ, /If one copy hides the employer, count it as the same job only if the duties text is essentially the same\./);
   assert.match(occ, /Do one last duplicate check over the finished table\./);
-  assert.match(occ, /keep the row from the site listed earlier in Sites and fill its blank cells from the other copy/);
+  assert.match(occ, /Keep the copy you read in full, preferring the site listed earlier in Sites, and fill its blank cells from the other copy\./);
   assert.match(occ, /Move on once two result pages in a row bring no new in-scope posting \(repeats and out-of-scope results do not count\)/);
   assert.match(occ, /with a pause of 3–5 seconds between pages\./);
   assert.match(occ, /Do not log in or register, even at a login wall .* If a site shows you as already signed in, only read pages\./);
@@ -262,4 +263,18 @@ test('agent prompt: posting-page clarifications from the full QA run', () => {
   assert.match(p, /- LinkedIn: [^\n]*Labels follow the browser language; the job text does not\./);
   assert.match(p, /- CareerCross: [^\n]*General Requirements block [^\n]*at least the first 3,300 characters/);
   assert.match(p, /- Forkwell Jobs: [^\n]*Requirement headings vary/);
+});
+
+test('agent prompt: employer cap, used-up search terms, agency offices and the newest site notes', async () => {
+  const { employerCap } = await import('../web/src/data/agent-prompt.js');
+  assert.equal(employerCap(300), 15);
+  assert.equal(employerCap(1000), 50);
+  assert.equal(employerCap(20), 3, 'never below 3');
+  assert.equal(employerCap(''), 15, 'unset limit counts as 300');
+  const p = buildAgentPrompt({ ...base, subjectType: 'occupation', subject: 'QA engineer', sites: ['ハローワーク (Hello Work)', 'LinkedIn'], maxPostings: 300, depth: 'full' });
+  assert.match(p, /Take at most about 15 postings from one employer, and skip near-identical variants of a job you already have/);
+  assert.match(p, /If a next page shows the same cards as before, that search term is used up: try other terms\./);
+  assert.match(p, /an office or HQ address of the employer shown on the same posting \(never a recruiter's or agency's own office\)/);
+  assert.match(p, /- ハローワーク \(Hello Work\): [^\n]*Tick only フルタイム under 求人区分[^\n]*page with 次へ＞\./);
+  assert.match(p, /- LinkedIn: [^\n]*Guest search shows only about 60 cards per search: use other search terms rather than a page parameter\./);
 });

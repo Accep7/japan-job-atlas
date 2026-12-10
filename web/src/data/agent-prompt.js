@@ -31,7 +31,8 @@ TASK
 - Also match the common Japanese and English spellings of each keyword (e.g. パワーBI for Power BI, エクセル for Excel).{{/KEYWORD}}
 {{#EXCLUDE}}- Leave out postings that match any of these, even if they otherwise fit: {{EXCLUDE}}. They do not count toward the limit; say in your note how many you left out.{{/EXCLUDE}}
 - Sites: {{SITES}}.
-- Keep the dataset roughly balanced between the sites: take about the same number from each site first (the limit divided by the number of sites), then go back to the sites that still have matching postings until you reach the limit. Reaching the limit matters more than balance. If a site runs out of matching postings or cannot be used, just move on to the others; that is fine, do not fret over it.
+- Keep the dataset roughly balanced between the sites: collect a few postings at a time from each site you can read, in turn, aiming at about the limit divided by the number of those sites; then go back to the sites that still have matching postings until you reach the limit. Reaching the limit matters more than balance: never delete rows afterwards to balance. If a site runs out of matching postings or cannot be used, just move on to the others; that is fine, do not fret over it.
+- Take at most about {{EMPLOYER_CAP}} postings from one employer, and skip near-identical variants of a job you already have (same duties, only the office or level differs).
 - Some sites block or redirect visitors from outside Japan. If a site shows another country's version or redirects you, use its Japan address (e.g. jp.indeed.com) and set the location to Japan.
 - If a selected site is still not available after every way in HOW TO READ THE SITES, skip it and collect from the other sites instead. Never use a VPN or proxy to get around a block.
 - {{MAX_POSTINGS}} postings is an upper limit, not a quota you must reach: never exceed it. The settings may allow fewer matching postings (for example a short date range, a small area or a narrow role); then collect all you can find, report the real number, and never pad or loosen the settings to fill the gap. This is a long task: keep going until you reach the limit or have used up every site you can access. Do not stop after a few pages.
@@ -50,10 +51,10 @@ SITE NOTES (from earlier runs, for the sites you use)
 RULES
 - Browse like a person looking for a job: use each site's normal search with your search terms and filters, page through the results, and open postings one at a time. One page at a time, never in parallel, with a pause of 3–5 seconds between pages.
 - Fill each row from the posting's own page, not from the search-result card: cards rarely show requirements, language levels or work style. Open every posting you keep. Only if a posting page cannot be opened, fill the row from the card and list those rows in your note as card-only.
-- Before deciding a site has nothing more, try your other search terms and the next result pages. Move on once two result pages in a row bring no new in-scope posting (repeats and out-of-scope results do not count).
+- Before deciding a site has nothing more, try your other search terms and the next result pages. Move on once two result pages in a row bring no new in-scope posting (repeats and out-of-scope results do not count). If a next page shows the same cards as before, that search term is used up: try other terms.
 - Read public pages only. Do not log in or register, even at a login wall (list the site as login-only instead), do not solve captchas yourself, and do not apply, save or message. If a site shows you as already signed in, only read pages. If a captcha or human check appears later, pause and ask me as in BEFORE YOU COLLECT.
 - Full-time only: include permanent, fixed-term contract and dispatch jobs that are full-time. Skip part-time (パート, アルバイト, casual work) and freelance / 業務委託 contracts entirely: leave them out with the site's employment-type filter where there is one, and drop any you still find. They must not appear in the CSV and do not count toward the {{MAX_POSTINGS}} limit.
-- One row per posting. Remove duplicates: same link, or the same employer and the same job (sites may word the title differently: compare location and duties; a visible corporate number, 法人番号, recognizes the same employer under branch names). Do one last duplicate check over the finished table. Keep the first copy; if the same job is on two sites, keep the row from the site listed earlier in Sites and fill its blank cells from the other copy.
+- One row per posting. Remove duplicates: same link, or the same job, meaning the same employer (a visible corporate number, 法人番号, recognizes it under branch names), work location and duties, even if the sites word the title differently. If one copy hides the employer, count it as the same job only if the duties text is essentially the same. Do one last duplicate check over the finished table. Keep the copy you read in full, preferring the site listed earlier in Sites, and fill its blank cells from the other copy.
 - Copy factual fields as written in the posting (Japanese is fine); the tool converts them. Never invent data: if the posting does not say it, leave the cell blank.
 {{#FULL}}- Judgment columns follow the definitions below; if the evidence is not on the posting, leave them blank.{{/FULL}}
 - Leave out recruiters' or contact persons' names, emails and phone numbers. Company names and business work addresses are fine.
@@ -86,7 +87,7 @@ industry         employer's industry (or the client's, if an agency names or des
 company_origin   Japanese or Foreign-affiliated, only if ownership/origin is stated (e.g. 外資系); a Japanese name or address is not proof
 employment_source  who would employ the worker: Direct = the hiring company itself, including IT services (SES) firms whose own staff work at clients, and staffing companies hiring for their own office; Recruiter = a recruitment agency (人材紹介) posts it for a client company, which would be the employer, named or not; Dispatch = a staffing agency employs the worker and sends them to a client (派遣, 紹介予定派遣)
 employment_source_basis  Stated = the posting says it (e.g. 派遣, 人材紹介, 自社採用); Inferred = your judgment from other clues
-location_assumed only if location is blank or vague (e.g. 全国): an office or HQ address shown on the same posting. Never replace an explicit home-based or regional field job with HQ. Otherwise blank.
+location_assumed only if location is blank or vague (e.g. 全国): an office or HQ address of the employer shown on the same posting (never a recruiter's or agency's own office). Never replace an explicit home-based or regional field job with HQ. Otherwise blank.
                  Exception: if the posting explicitly says the job is in one city while the agency or its office is in another, location is the job city, never the agency's (for its ward, see AFTER COLLECTING).
 seniority        Junior / Mid / Senior / Manager+, judged from the title or required experience: Junior = up to 2 years required, Mid = 3–5, Senior = 6 or more or a Senior / Lead title, Manager+ = manages people; a site's own level field only breaks ties; blank if unclear
 education        minimum required education: High school / Associate / vocational / Bachelor / Master / Doctorate / None required; blank if not stated
@@ -140,8 +141,8 @@ export const SITE_ADDRESSES = {
 /** Reading tips per site, learned from test runs; only the selected sites' tips go into the prompt. */
 export const SITE_NOTES = {
   doda: 'Open each posting (求人詳細, the link ending -tab__jd/): its 募集要項 has 仕事内容, 対象となる方, 勤務地 and 給与; the list cards do not. 対象となる方 holds required experience, preferred skills and education together; transfer wording (転勤) sits near 勤務地. On a posting page "Pick up!" is a tab of the posting, not an ad. Leave out recommended blocks such as 「あなたが閲覧した求人に近い求人」.',
-  'ハローワーク (Hello Work)': 'The search is a form with no permanent link: type the free words, tick フルタイム, then open each result\'s detail page. Type letters, digits and spaces in full-width (e.g. ＱＡ　エンジニア), or the form returns 入力エラー.',
-  LinkedIn: 'Read it without signing in. Each posting page (/jobs/view/<number>) shows the full description and the job criteria (level, employment type, industry). Labels follow the browser language; the job text does not. Wait 5–9 seconds between pages. A page may come back as "too many requests" (HTTP 429): if the description still shows, use it; if not, wait a minute and retry once, then keep the card details and mark the row card-only.',
+  'ハローワーク (Hello Work)': 'The search is a form with no permanent link: type the free words, tick フルタイム, then open each result\'s detail page. Type letters, digits and spaces in full-width (e.g. ＱＡ　エンジニア), or the form returns 入力エラー. Tick only フルタイム under 求人区分 and check that other フルタイム boxes (e.g. 仕事と子育て両立求人) stay unticked. Results list newest first, 30 per page; page with 次へ＞.',
+  LinkedIn: 'Read it without signing in. Each posting page (/jobs/view/<number>) shows the full description and the job criteria (level, employment type, industry). Labels follow the browser language; the job text does not. Guest search shows only about 60 cards per search: use other search terms rather than a page parameter. Wait 5–9 seconds between pages. A page may come back as "too many requests" (HTTP 429): if the description still shows, use it; if not, wait a minute and retry once, then keep the card details and mark the row card-only.',
   Daijob: 'Pages need JavaScript: read them in a browser.',
   CareerCross: 'Search with the site\'s own search box (keyword links return 404). Put the posting page (/en/job/detail-<number>) in url, not the results page. Its General Requirements block lists minimum experience, English and Japanese level, education and visa status; menus come first, so read at least the first 3,300 characters of page text.',
   'エン転職': 'Keyword links show "no search conditions": choose the job type (職種) in the site\'s own search form.',
@@ -235,10 +236,17 @@ export function buildAgentPrompt(options) {
     SITE_NOTES: options.sites.filter((site) => SITE_NOTES[site]).map((site) => `- ${site}: ${SITE_NOTES[site]}`).join('\n'),
     PERIOD: describePeriod(options.period),
     AREA: String(options.area || '').trim() || 'all of Japan',
+    EMPLOYER_CAP: employerCap(options.maxPostings),
     MAX_POSTINGS: Number(options.maxPostings) > 0 ? Math.round(Number(options.maxPostings)) : 300,
     EXCLUDE: excludeText(options.exclude),
   };
   return fillTemplate(PROMPT_TEMPLATE, flags, values);
+}
+
+/** Most postings from one employer: about 5% of the limit (300 when unset), at least 3. */
+export function employerCap(maxPostings) {
+  const limit = Number(maxPostings) > 0 ? Math.round(Number(maxPostings)) : 300;
+  return Math.max(3, Math.round(limit * 0.05));
 }
 
 /** The user's free-text exclusions on one line, without a closing period; '' when blank. */
