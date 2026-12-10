@@ -224,9 +224,9 @@ These become the prompt's placeholders.
 | `{{SUBJECT}}` | **Job role:** one role, no commas or periods; the agent also searches its English and Japanese titles and synonyms. **Keywords:** up to 5, comma-separated; the agent includes postings that mention any of them and records which in `matched_keywords`. | none, required |
 | (not in the prompt) | **Map title**, optional: the heading once the returned file is loaded. Blank: the job role or keywords. | blank |
 | `{{SITES}}` | Job sites to search: chips for common sites, plus free text | none, required (at least one) |
-| `{{SITE_SPLIT}}` | How to divide the limit between sites: evenly, or a number per site | evenly |
 | `{{PERIOD}}` | No date filter, the last N days, or since a date | no date filter |
 | `{{AREA}}` | All of Japan, or selected prefectures | All of Japan |
+| `{{SITE_NOTES}}` | Reading tips for each selected site that has one (posting pages, search quirks, rate limits); the SITE NOTES section is left out when none of the selected sites has a tip | from the selected sites |
 | `{{MAX_POSTINGS}}` | Upper limit on postings: a whole number from 1 to 10,000 | 300, required |
 | `{{DEPTH}}` | **Basic:** sections 2–5. **Full:** also judgment columns, which takes the agent more reading. | Basic |
 | `{{EXCLUDE}}` | **Leave out**, optional free text: roles, specializations or industries to skip (e.g. system engineers in robotics, pachinko industry). Blank: no line is added to the prompt. | blank |
@@ -248,8 +248,11 @@ PURPOSE: {{PURPOSE}}
 
 HOW TO READ THE SITES
 - Start with your quickest way of reading pages, such as a text or fetch tool. If a site blocks it (403, 429, an access-denied or challenge page), returns an empty or unreadable page, or shows no results without JavaScript, switch that site to the next way below. Do not keep retrying a way that failed.
-- The next ways, in this order: the site's own search page and links instead of guessed URLs, or another public address of the same site (e.g. its Japan or mobile version); then your browser; then computer use, as a last resort.
+- Check that the results match your search terms: some sites ignore the search words in a link and return an unfiltered list that looks normal. Then use the site's own search box or job category, or scan its list for matching titles, keeping the site's order.
+- The next ways, in this order: the site's own search page and links instead of guessed URLs, or another public address of the same site (e.g. its Japan or mobile version); then your browser (if you have more than one, try each); then computer use, as a last resort.
 - Do not give up on a site until every way you have has failed. The only reasons to stop earlier are a captcha or human check that I did not complete (see BEFORE YOU COLLECT), a login wall, or a hard ban (a notice that you or your connection are banned or blocked, still shown in a real browser).
+- A block page with nothing to complete (Access Denied, 403 Forbidden, "Request blocked") is not a human check: list the site as blocked and move on.
+- If your tool refuses a click or typing on a site, do not work around it: note it and move on.
 - If a site shows a language you cannot read well, switch it to Japanese or English with the site's own language setting.
 
 BEFORE YOU COLLECT
@@ -261,15 +264,15 @@ TASK
 {{#OCCUPATION}}Collect full-time job postings in Japan for this job role: "{{SUBJECT}}".
 - Include postings whose main duties are "{{SUBJECT}}" work or an equivalent role. Search for it under its English and Japanese job titles and common synonyms (e.g. for "Data analyst": データアナリスト, 分析担当, BI analyst), and use the site's own job category where there is one.
 - Judge by the duties, not the title: exclude jobs that only mention it, support-only or administrative roles around it, and jobs where it is only a possible future assignment.
-- Before collecting, write down what counts as "{{SUBJECT}}" for this survey: a few included job titles or duties, and a few look-alike roles you will exclude (in some fields the same title means different work). Apply them the same way on every site.{{/OCCUPATION}}
+- Before collecting, write down what counts as "{{SUBJECT}}" for this survey: a few included job titles or duties, and a few look-alike roles you will exclude (e.g. for "Data analyst", exclude data entry, データ入力; in some fields the same title means different work). Apply them the same way on every site.{{/OCCUPATION}}
 {{#KEYWORD}}Collect full-time job postings in Japan that mention any of these keywords: {{KEYWORD_LIST}}.
 - Include postings that mention at least one of them anywhere in the title or description, in any role.
 - Also match the common Japanese and English spellings of each keyword (e.g. パワーBI for Power BI, エクセル for Excel).{{/KEYWORD}}
 {{#EXCLUDE}}- Leave out postings that match any of these, even if they otherwise fit: {{EXCLUDE}}. They do not count toward the limit; say in your note how many you left out.{{/EXCLUDE}}
-- Sites: {{SITES}}. Split: {{SITE_SPLIT}}.
-- Each site's share is a target, not a quota: aim for it where the site has enough matching postings. If a site has fewer, take all it has and give the rest of its share to the next selected site you can access; an unreachable share is fine, so do not stress over it.
+- Sites: {{SITES}}.
+- Keep the dataset roughly balanced between the sites: take about the same number from each site first (the limit divided by the number of sites), then go back to the sites that still have matching postings until you reach the limit. Reaching the limit matters more than balance. If a site runs out of matching postings or cannot be used, just move on to the others; that is fine, do not fret over it.
 - Some sites block or redirect visitors from outside Japan. If a site shows another country's version or redirects you, use its Japan address (e.g. jp.indeed.com) and set the location to Japan.
-- If a selected site is still not available after every way in HOW TO READ THE SITES, skip it and give its share to the next selected site you can access, in the order listed. Never use a VPN or proxy to get around a block.
+- If a selected site is still not available after every way in HOW TO READ THE SITES, skip it and collect from the other sites instead. Never use a VPN or proxy to get around a block.
 - {{MAX_POSTINGS}} postings is an upper limit, not a quota you must reach: never exceed it. The settings may allow fewer matching postings (for example a short date range, a small area or a narrow role); then collect all you can find, report the real number, and never pad or loosen the settings to fill the gap. This is a long task: keep going until you reach the limit or have used up every site you can access. Do not stop after a few pages.
 - Published: {{PERIOD}}. Work location: {{AREA}}.
 {{#DATED}}- A posting is in scope if it was first posted or last updated within this period. Use whichever date the site shows; if it shows neither, rely on the site's own date filter.{{/DATED}}
@@ -278,33 +281,39 @@ TASK
 - Skip ads, sponsored or promoted cards (labelled e.g. Sponsored, Promoted, スポンサー, 広告, PR, Pick up!, 積極採用中) and "recommended" blocks. If you cannot tell whether a card is an ad, keep it and say so in your note.
 - Note the search settings and the date you searched.
 
+{{#SITENOTES}}
+SITE NOTES (from earlier runs, for the sites you use)
+{{SITE_NOTES}}
+
+{{/SITENOTES}}
 RULES
-- Browse like a person looking for a job: use each site's normal search with your search terms and filters, page through the results, and open postings one at a time. One page at a time, never in parallel, with a pause of a few seconds between pages.
-- Before deciding a site has nothing more, try your other search terms and the next result pages. Move on once two result pages in a row bring nothing new in scope.
-- Read public pages only. Do not log in, do not solve captchas yourself, and do not apply, save or message. If a captcha or human check appears later, pause and ask me as in BEFORE YOU COLLECT.
+- Browse like a person looking for a job: use each site's normal search with your search terms and filters, page through the results, and open postings one at a time. One page at a time, never in parallel, with a pause of 3–5 seconds between pages.
+- Fill each row from the posting's own page, not from the search-result card: cards rarely show requirements, language levels or work style. Open every posting you keep. Only if a posting page cannot be opened, fill the row from the card and list those rows in your note as card-only.
+- Before deciding a site has nothing more, try your other search terms and the next result pages. Move on once two result pages in a row bring no new in-scope posting (repeats and out-of-scope results do not count).
+- Read public pages only. Do not log in or register, even at a login wall (list the site as login-only instead), do not solve captchas yourself, and do not apply, save or message. If a site shows you as already signed in, only read pages. If a captcha or human check appears later, pause and ask me as in BEFORE YOU COLLECT.
 - Full-time only: include permanent, fixed-term contract and dispatch jobs that are full-time. Skip part-time (パート, アルバイト, casual work) and freelance / 業務委託 contracts entirely: leave them out with the site's employment-type filter where there is one, and drop any you still find. They must not appear in the CSV and do not count toward the {{MAX_POSTINGS}} limit.
-- One row per posting. Remove duplicates: same link, or same employer and exactly the same title (use a visible corporate number, 法人番号, to recognize the same employer under branch names). Keep the first; if the same job is on two sites, keep it from the site listed earlier in Sites.
+- One row per posting. Remove duplicates: same link, or the same employer and the same job (sites may word the title differently: compare location and duties; a visible corporate number, 法人番号, recognizes the same employer under branch names). Do one last duplicate check over the finished table. Keep the first copy; if the same job is on two sites, keep the row from the site listed earlier in Sites and fill its blank cells from the other copy.
 - Copy factual fields as written in the posting (Japanese is fine); the tool converts them. Never invent data: if the posting does not say it, leave the cell blank.
 {{#FULL}}- Judgment columns follow the definitions below; if the evidence is not on the posting, leave them blank.{{/FULL}}
 - Leave out recruiters' or contact persons' names, emails and phone numbers. Company names and business work addresses are fine.
 
 OUTPUT: one UTF-8 CSV named jobs-{{FILE_SUBJECT}}.csv, header row first, with exactly these columns (always include every column, even if all its cells are blank):
-title            job title as posted (must not be blank)
+title            job title as posted, not a catch-copy headline above it (must not be blank)
 location         work location as stated (prefecture/city/ward/address); include the prefecture name if the posting shows it. If several, put all in this cell, main one first. Blank if not stated.
-id               the site's job ID if visible
-url              direct link to the posting; if the site has no permanent link (e.g. Hello Work), the search page you found it on, with the site's job number in id
+id               the site's job number or code if visible; blank if the link only carries the job's name (e.g. /jobs/qa-engineer)
+url              direct link to the posting, without tracking parameters; if the site has no permanent link (e.g. Hello Work), the search page you found it on, with the site's job number in id
 site             site name, e.g. ハローワーク, Daijob
-company          employer name; 非公開 if hidden
+company          employer name; for a recruiter's posting, the client employer, never the agency; 非公開 if hidden
 salary           as written, including the period and main offered amount, e.g. 年収500万円〜700万円, 月給22万円〜25万円; if hourly or daily pay also shows a monthly equivalent, include it
-experience       REQUIRED experience only, as written (e.g. 営業経験3年以上, 経験不問). Leave out preferred / あれば尚可 experience.
+experience       REQUIRED experience only, as written (e.g. 営業経験3年以上, 経験不問). Leave out preferred / あれば尚可 experience. If it gives more than one figure, copy both.
 jp_level         Japanese requirement as written, incl. JLPT if given
 en_level         English requirement as written, incl. TOEIC if given
 employment_type  as written, e.g. 正社員 / 契約社員 / 派遣
-work_style       only explicit remote / hybrid / telework / on-site wording, copied as written; blank if not stated (do not infer on-site from an address)
-skills_must      required skills or licenses, short names separated by " | ". Use ONE spelling per skill across all rows (e.g. always "Excel", never also エクセル; see AFTER COLLECTING). Keep important levels (普通自動車免許（AT限定可）). Not experience, not duties, not 不問.
+work_style       only explicit remote / hybrid / telework / on-site wording, copied as written; blank if not stated (do not infer on-site from an address; flextime and working hours are not work style)
+skills_must      required skills or licenses, short names separated by " | ". Use ONE spelling per skill across all rows (e.g. always "Excel", never also エクセル; see AFTER COLLECTING). Keep important levels (普通自動車免許（AT限定可）). Not experience, not duties, not 不問, not language certificates (they go in jp_level / en_level).
 skills_welcome   nice-to-have skills, same format
 {{#RELOCATION}}
-relocation_support Yes = the posting explicitly offers relocation or visa support to candidates moving to Japan (visa sponsorship, relocation package, moving costs, overseas applicants welcome with support); No = it explicitly offers none, or requires applicants to already live in Japan or hold the right to work here; blank if not mentioned
+relocation_support Yes = the posting explicitly offers relocation or visa support to candidates moving to Japan (visa sponsorship, relocation package, moving costs, overseas applicants welcome with support), or accepts applicants without the right to work in Japan (e.g. "No permission to work in Japan required"); No = it explicitly offers none, or requires applicants to already live in Japan or hold the right to work here; blank if not mentioned. Moving support within Japan (e.g. U・Iターン引越し支援) does not count.
 {{/RELOCATION}}
 {{#KEYWORD}}
 matched_keywords which of the keywords above the posting mentions, separated by " | " and spelled exactly as listed (e.g. {{KEYWORD_EXAMPLE}})
@@ -312,13 +321,13 @@ required_keywords which of the matched keywords are MUST requirements (必須, r
 {{/KEYWORD}}
 {{#FULL}}
 role_family      a group of similar roles within this survey (set after collecting, see AFTER COLLECTING)
-industry         employer's industry (or the client's, if an agency names it), as a broad group of your own (see AFTER COLLECTING)
+industry         employer's industry (or the client's, if an agency names or describes it), as a broad group of your own (see AFTER COLLECTING)
 company_origin   Japanese or Foreign-affiliated, only if ownership/origin is stated (e.g. 外資系); a Japanese name or address is not proof
 employment_source  who would employ the worker: Direct = the hiring company itself, including IT services (SES) firms whose own staff work at clients, and staffing companies hiring for their own office; Recruiter = a recruitment agency (人材紹介) posts it for a client company, which would be the employer, named or not; Dispatch = a staffing agency employs the worker and sends them to a client (派遣, 紹介予定派遣)
-employment_source_basis  Stated or Inferred
+employment_source_basis  Stated = the posting says it (e.g. 派遣, 人材紹介, 自社採用); Inferred = your judgment from other clues
 location_assumed only if location is blank or vague (e.g. 全国): an office or HQ address shown on the same posting. Never replace an explicit home-based or regional field job with HQ. Otherwise blank.
                  Exception: if the posting explicitly says the job is in one city while the agency or its office is in another, location is the job city, never the agency's (for its ward, see AFTER COLLECTING).
-seniority        Junior / Mid / Senior / Manager+, judged from the title or required experience; blank if unclear
+seniority        Junior / Mid / Senior / Manager+, judged from the title or required experience: Junior = up to 2 years required, Mid = 3–5, Senior = 6 or more or a Senior / Lead title, Manager+ = manages people; a site's own level field only breaks ties; blank if unclear
 education        minimum required education: High school / Associate / vocational / Bachelor / Master / Doctorate / None required; blank if not stated
 work_model       In-house / Client projects / Dispatch: the work is for the employer itself, for its clients, or on-site at a client (dispatch / SES); blank if unclear
 transfer_risk    from the posting text only. No = says no transfers (転勤なし, 転勤無) or the job is fully remote; Possible = transfers mentioned as possible (転勤あり, 転勤の可能性あり, 勤務地変更の可能性あり) or several work sites listed; High-risk = relocation expected or required (全国転勤, 転勤必須, 定期的な異動); blank if transfers are not mentioned. Never infer it from a missing or assumed location.
@@ -328,22 +337,22 @@ focus_duty        Core / Listed duty / Requirement only / Nice-to-have only: how
 {{/FULL}}
 
 AFTER COLLECTING
-- Make each skill's spelling the same across all rows (skills_must, skills_welcome).
+- Make each skill's spelling the same across all rows (skills_must, skills_welcome), and merge wording variants of one skill (e.g. Excel, MS Excel and エクセル become Excel).
 {{#FULL}}
 - role_family: define up to 12 groups of similar roles within this survey (fewer for a small survey) and label every row consistently.
 - industry: use up to 20 broad groups of your own (fewer for a small survey), the same way in every row.
-- Ward rule for location_assumed: if a job city with wards (Tokyo's 23 wards or a designated city such as Osaka, Yokohama or Nagoya) was named without a ward, put in location_assumed the ward of that city that appears most often among this survey's postings in the same city (e.g. 大阪市北区). Keep location as stated (e.g. 大阪市).
+- Ward rule for location_assumed: if a job city with wards (Tokyo's 23 wards or a designated city such as Osaka, Yokohama or Nagoya) was named without a ward (東京都 or Tokyo alone is a prefecture, not a city: the rule applies to 東京23区 / Tokyo 23 wards or a named city), put in location_assumed the ward of that city that appears most often among this survey's postings in the same city (e.g. 大阪市北区). Keep location as stated (e.g. 大阪市).
 {{/FULL}}
 
 CSV rules: quote cells that contain commas, quotes or line breaks; no extra columns; no summary rows.
 
 When done, give me the file and a short note:
-- postings per site;
+- postings per site, and any card-only rows;
 - search settings and date;
 - the search terms you used (job titles, synonyms, spellings);
 {{#OCCUPATION}}- what you counted as the role, and the look-alike roles you excluded;{{/OCCUPATION}}
 - how you read each site (text or fetch tool, browser, or computer use), and which ways failed first;
-- for each selected site you could not use: why (blocked, region-locked, login wall, captcha, or its rules) and what you did instead (which site took its share, and how many postings it added);
+- for each selected site you could not use: why (blocked, region-locked, login wall, captcha, or its rules) and what you did instead (which sites you collected more from);
 {{#PUBLIC}}- each used site's reuse conditions, with a link;
 {{/PUBLIC}}- anything you were unsure about.
 ```

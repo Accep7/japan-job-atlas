@@ -42,11 +42,6 @@ export const PROMPT_TEXT = {
       'Japan Job Atlas never collects job data itself; it only reads the file you load, and that file stays in your browser. The prompt tells your agent to browse public pages like a person looking for a job, one page at a time with pauses, pause and ask you when a site shows a captcha or human check, never log in, bypass captchas or blocks, apply or message, and leave out recruiters’ personal details.',
     sites: 'Job sites to search',
     otherSites: 'Other sites (comma-separated)',
-    split: 'How to divide the limit between sites',
-    splitEven: 'Evenly',
-    splitCustom: "Custom: a number for each site",
-    splitError: "Give each site a whole number (at least one above 0); the total can’t exceed the upper limit.",
-    splitTotal: "Total: {n} of {max}",
     periodError: "Enter a whole number of days from 1 to 3,650, or pick a date that isn’t in the future.",
     selectAll: "Select all",
     clearAll: "Clear all",
@@ -108,11 +103,6 @@ export const PROMPT_TEXT = {
       'Japan Job Atlasは自ら求人データを収集しません。読み込んだファイルを表示するだけで、そのファイルはブラウザ内に留まります。プロンプトはエージェントに、求職者と同じように公開ページを1ページずつ間隔を空けて閲覧し、CAPTCHAや人間確認が表示されたら作業を止めてあなたに確認を求め、ログイン・CAPTCHAやブロックの回避・応募・メッセージ送信をせず、採用担当者の個人情報を含めないよう指示します。',
     sites: '検索する求人サイト',
     otherSites: 'その他のサイト（カンマ区切り）',
-    split: 'サイトごとの件数配分',
-    splitEven: '均等',
-    splitCustom: "指定する：サイトごとの件数",
-    splitError: "各サイトに整数を入力してください（1つ以上は1以上）。合計は上限を超えられません。",
-    splitTotal: "合計：{n} / {max}",
     periodError: "1〜3,650の整数の日数を入力するか、未来ではない日付を選んでください。",
     selectAll: "すべて選択",
     clearAll: "すべて解除",
@@ -174,11 +164,6 @@ export const PROMPT_TEXT = {
       'Japan Job Atlas сам не собирает данные о вакансиях: он только читает загруженный вами файл, и этот файл остаётся в вашем браузере. Промпт велит агенту просматривать публичные страницы как обычный соискатель, по одной странице с паузами, останавливаться и спрашивать вас, если сайт показывает капчу или проверку на человека, никогда не входить в аккаунты, не обходить капчи и блокировки, не откликаться и не писать сообщений, а также не включать личные данные рекрутеров.',
     sites: 'Сайты для поиска',
     otherSites: 'Другие сайты (через запятую)',
-    split: 'Как распределить лимит между сайтами',
-    splitEven: 'Поровну',
-    splitCustom: "Вручную: число для каждого сайта",
-    splitError: "Укажите для каждого сайта целое число (хотя бы одно больше 0); сумма не может превышать максимум.",
-    splitTotal: "Итого: {n} из {max}",
     periodError: "Введите целое число дней от 1 до 3 650 или выберите дату не из будущего.",
     selectAll: "Выбрать все",
     clearAll: "Снять все",
@@ -214,15 +199,12 @@ export function createAgentPromptForm(root, getSubject) {
     purpose: null,
     sites: new Set(),
     otherSites: '',
-    splitMode: 'even',
-    split: '',
     periodMode: 'any',
     days: 30,
     since: '',
     area: '',
     max: '300',
     depth: 'basic',
-    splitCounts: new Map(),
     relocation: false,
     exclude: '',
   };
@@ -249,8 +231,6 @@ export function createAgentPromptForm(root, getSubject) {
       subjectType: subject.type,
       subject: subject.label,
       sites,
-      // Custom split: one number per selected site, in the order they are listed.
-      ...(form.splitMode === 'custom' ? { splitCounts: sites.map((site) => [site, form.splitCounts.get(site) ?? '']) } : {}),
       period: { mode: form.periodMode, days: form.days, since: form.since },
       area: form.area,
       maxPostings: form.max,
@@ -278,39 +258,8 @@ export function createAgentPromptForm(root, getSubject) {
 
   // The prompt and the copy button appear only once every required field is filled.
   let periodErrorEl;
-  let splitErrorEl;
-  let splitRowsEl;
   let selectAllBtn;
   const T_ = () => PROMPT_TEXT[lang];
-
-  // One number box per selected site while "Custom" is chosen.
-  const drawSplitRows = () => {
-    if (!splitRowsEl) return;
-    const sites = selectedSites();
-    splitRowsEl.hidden = form.splitMode !== 'custom';
-    splitRowsEl.replaceChildren(
-      ...sites.map((site) =>
-        el('label', { class: 'split-row' }, [
-          el('span', { text: site }),
-          el('input', {
-            type: 'text',
-            inputmode: 'numeric',
-            pattern: '[0-9]*',
-            maxlength: '5',
-            value: form.splitCounts.get(site) ?? '',
-            'aria-label': `${T_().splitCustom}: ${site}`,
-            oninput: (e) => {
-              const digits = e.target.value.replace(/\D/g, '');
-              if (digits !== e.target.value) e.target.value = digits;
-              form.splitCounts.set(site, digits);
-              refresh();
-            },
-          }),
-        ])
-      ),
-      el('p', { class: 'muted split-total' })
-    );
-  };
 
   const refresh = () => {
     if (!previewEl) return;
@@ -318,12 +267,6 @@ export function createAgentPromptForm(root, getSubject) {
     const missing = missingPromptFields(opts);
     const complete = missing.length === 0;
     if (periodErrorEl) periodErrorEl.textContent = missing.includes('period') ? T_().periodError : '';
-    if (splitErrorEl) splitErrorEl.textContent = missing.includes('split') ? T_().splitError : '';
-    const totalEl = splitRowsEl?.querySelector('.split-total');
-    if (totalEl) {
-      const total = (opts.splitCounts || []).reduce((s, [, n]) => s + (Number(n) || 0), 0);
-      totalEl.textContent = T_().splitTotal.replace('{n}', total).replace('{max}', opts.maxPostings || '—');
-    }
     if (selectAllBtn) selectAllBtn.textContent = PROMPT_SITES.every((site) => form.sites.has(site)) ? T_().clearAll : T_().selectAll;
     if (usageEl) usageEl.textContent = usageEstimate();
     previewEl.value = complete ? buildAgentPrompt(opts) : '';
@@ -427,7 +370,6 @@ export function createAgentPromptForm(root, getSubject) {
               else form.sites.add(site);
             }
             for (const box of root.querySelectorAll('.site-chips input')) box.checked = !all;
-            drawSplitRows();
             refresh();
           },
         })),
@@ -443,7 +385,6 @@ export function createAgentPromptForm(root, getSubject) {
                 onchange: (e) => {
                   if (e.target.checked) form.sites.add(site);
                   else form.sites.delete(site);
-                  drawSplitRows();
                   refresh();
                 },
               }),
@@ -459,26 +400,10 @@ export function createAgentPromptForm(root, getSubject) {
             value: form.otherSites,
             oninput: (e) => {
               form.otherSites = e.target.value;
-              drawSplitRows();
               refresh();
             },
           }),
         ]),
-      ]),
-      el('fieldset', {}, [
-        el('legend', { text: T.split }),
-        radio('prompt-split', 'even', T.splitEven, form.splitMode === 'even', () => {
-          form.splitMode = 'even';
-          drawSplitRows();
-          refresh();
-        }),
-        radio('prompt-split', 'custom', T.splitCustom, form.splitMode === 'custom', () => {
-          form.splitMode = 'custom';
-          drawSplitRows();
-          refresh();
-        }),
-        (splitRowsEl = el('div', { class: 'split-rows' })),
-        (splitErrorEl = el('p', { class: 'field-error', role: 'alert' })),
       ]),
       el('fieldset', {}, [
         el('legend', { text: T.period }),
@@ -600,7 +525,6 @@ export function createAgentPromptForm(root, getSubject) {
       outputEl,
       statusEl
     );
-    drawSplitRows();
     refresh();
   };
 

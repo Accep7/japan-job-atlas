@@ -9,7 +9,6 @@ const base = {
   subjectType: 'keyword',
   subject: 'Power BI',
   sites: ['Indeed', 'doda'],
-  split: '',
   period: { mode: 'any' },
   area: '',
   maxPostings: 300,
@@ -28,7 +27,7 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
   assert.doesNotMatch(privateBasic, /Japan Job Atlas|atlas/i, 'the prompt describes the tool instead of naming it');
   assert.doesNotMatch(privateBasic, /main duties are/);
   assert.doesNotMatch(privateBasic, /role_family/);
-  assert.match(privateBasic, /Sites: Indeed \(jp\.indeed\.com\), doda \(doda\.jp\)\. Split: evenly\./);
+  assert.match(privateBasic, /Sites: Indeed \(jp\.indeed\.com\), doda \(doda\.jp\)\.\n/);
   assert.match(privateBasic, /Published: no date filter\. Work location: all of Japan\./);
   assert.match(privateBasic, /jobs-Power-BI\.csv/);
   assert.doesNotMatch(privateBasic, /reuse conditions, with a link/);
@@ -38,7 +37,6 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
     purpose: 'public',
     subjectType: 'occupation',
     subject: 'Truck driver',
-    split: 'Indeed 100, doda 50',
     period: { mode: 'days', days: 30 },
     area: 'Hokkaido',
     maxPostings: 150,
@@ -51,16 +49,17 @@ test('agent prompt: markers follow purpose, survey type and depth; placeholders 
   assert.doesNotMatch(publicFull, /matched_keywords/);
   assert.match(publicFull, /\nrole_family {6}a group of similar roles/);
   assert.doesNotMatch(publicFull, /focus_duty/, 'keyword-only columns are left out of occupation surveys');
-  assert.match(publicFull, /Split: Indeed 100, doda 50\./);
+  assert.doesNotMatch(publicFull, /Split:|its share/, 'no per-site split or shares');
   assert.match(publicFull, /Published: the last 30 days\. Work location: Hokkaido\./);
   assert.match(publicFull, /150 postings is an upper limit, not a quota you must reach: never exceed it\./);
   assert.match(publicFull, /collect all you can find, report the real number, and never pad or loosen the settings/);
-  // Per-site shares are targets too: a site with fewer postings hands the rest to the next site.
-  assert.match(publicFull, /Each site's share is a target, not a quota: aim for it where the site has enough matching postings\./);
-  assert.match(publicFull, /give the rest of its share to the next selected site you can access; an unreachable share is fine/);
-  // Unavailable sites: Japan address first, then the next selected site; no VPN; a report per site.
+  // Balance is a soft aim: about the same from each site first, then fill up to the limit; an empty site is fine.
+  assert.match(publicFull, /Keep the dataset roughly balanced between the sites: take about the same number from each site first/);
+  assert.match(publicFull, /Reaching the limit matters more than balance\./);
+  assert.match(publicFull, /If a site runs out of matching postings or cannot be used, just move on to the others; that is fine/);
+  // Unavailable sites: Japan address first, then the other sites; no VPN; a report per site.
   assert.match(publicFull, /use its Japan address \(e\.g\. jp\.indeed\.com\)/);
-  assert.match(publicFull, /give its share to the next selected site you can access, in the order listed/);
+  assert.match(publicFull, /skip it and collect from the other sites instead\./);
   assert.match(publicFull, /Never use a VPN or proxy/);
   assert.match(publicFull, /This is a long task: keep going until you reach the limit/);
   assert.match(publicFull, /for each selected site you could not use: why .* and what you did instead/);
@@ -132,7 +131,7 @@ test('column guide and prompt form have matching EN/JA content', () => {
   assert.equal(PROMPT_TEXT.ja.publicText.length, PROMPT_TEXT.en.publicText.length);
 });
 
-test('agent prompt: date filters and custom splits must be complete; relocation is optional', async () => {
+test('agent prompt: date filters must be complete; relocation is optional', async () => {
   const { validPeriod } = await import('../web/src/data/agent-prompt.js');
   const today = new Date(Date.UTC(2026, 11, 6));
   assert.equal(validPeriod({ mode: 'any' }, today), true);
@@ -142,11 +141,7 @@ test('agent prompt: date filters and custom splits must be complete; relocation 
   for (const since of ['', '2026-02-30', '2027-01-01']) assert.equal(validPeriod({ mode: 'since', since }, today), false, since);
 
   const opts = { ...base, sites: ['Indeed', 'doda'], maxPostings: '300' };
-  assert.deepEqual(missingPromptFields({ ...opts, splitCounts: [['Indeed', '100'], ['doda', '200']] }), []);
-  assert.deepEqual(missingPromptFields({ ...opts, splitCounts: [['Indeed', '999'], ['doda', '1']] }), ['split'], 'above the limit');
-  assert.deepEqual(missingPromptFields({ ...opts, splitCounts: [['Indeed', ''], ['doda', '5']] }), ['split'], 'a site without a number');
-  assert.deepEqual(missingPromptFields({ ...opts, splitCounts: [['Indeed', '0'], ['doda', '0']] }), ['split'], 'nothing to collect');
-  assert.match(buildAgentPrompt({ ...opts, splitCounts: [['Indeed', '100'], ['doda', '200']] }), /Split: Indeed 100, doda 200\./);
+  assert.deepEqual(missingPromptFields(opts), []);
 
   const withRelocation = buildAgentPrompt({ ...opts, relocation: true });
   assert.match(withRelocation, /\nrelocation_support Yes = the posting explicitly offers relocation or visa support/);
@@ -170,7 +165,10 @@ test('site chips include the foreigner-friendly boards, and their names display 
 test('agent prompt: reading escalates from fetch tools to the browser; posted or updated dates count', () => {
   const dated = buildAgentPrompt({ ...base, period: { mode: 'days', days: 30 } });
   assert.match(dated, /HOW TO READ THE SITES\n- Start with your quickest way of reading pages, such as a text or fetch tool\./);
-  assert.match(dated, /then your browser; then computer use, as a last resort\./);
+  assert.match(dated, /then your browser \(if you have more than one, try each\); then computer use, as a last resort\./);
+  assert.match(dated, /Check that the results match your search terms: some sites ignore the search words in a link/);
+  assert.match(dated, /A block page with nothing to complete \(Access Denied, 403 Forbidden, "Request blocked"\) is not a human check/);
+  assert.match(dated, /If your tool refuses a click or typing on a site, do not work around it: note it and move on\./);
   assert.match(dated, /Do not give up on a site until every way you have has failed\./);
   assert.match(dated, /switch it to Japanese or English with the site's own language setting/);
   assert.doesNotMatch(dated, /stop using it and tell me/);
@@ -189,8 +187,20 @@ test('agent prompt: start addresses, role scope, ads, duplicates, stop rule and 
   assert.match(occ, /- what you counted as the role, and the look-alike roles you excluded;/);
   assert.match(occ, /If I do not answer within 15 minutes, or nobody can answer \(an unattended run\)/);
   assert.match(occ, /labelled e\.g\. Sponsored, Promoted, スポンサー, 広告, PR, Pick up!, 積極採用中/);
-  assert.match(occ, /if the same job is on two sites, keep it from the site listed earlier in Sites/);
-  assert.match(occ, /Move on once two result pages in a row bring nothing new in scope/);
+  assert.match(occ, /the same employer and the same job \(sites may word the title differently: compare location and duties/);
+  assert.match(occ, /Do one last duplicate check over the finished table\./);
+  assert.match(occ, /keep the row from the site listed earlier in Sites and fill its blank cells from the other copy/);
+  assert.match(occ, /Move on once two result pages in a row bring no new in-scope posting \(repeats and out-of-scope results do not count\)/);
+  assert.match(occ, /with a pause of 3–5 seconds between pages\./);
+  assert.match(occ, /Do not log in or register, even at a login wall .* If a site shows you as already signed in, only read pages\./);
+  assert.match(occ, /exclude data entry, データ入力/);
+  assert.match(occ, /employment_source_basis {2}Stated = the posting says it/);
+  assert.match(occ, /If it gives more than one figure, copy both\./);
+  assert.match(occ, /not language certificates \(they go in jp_level \/ en_level\)/);
+  assert.match(occ, /direct link to the posting, without tracking parameters;/);
+  assert.match(occ, /東京都 or Tokyo alone is a prefecture, not a city/);
+  assert.match(occ, /Junior = up to 2 years required, Mid = 3–5, Senior = 6 or more or a Senior \/ Lead title, Manager\+ = manages people/);
+  assert.match(buildAgentPrompt({ ...base, relocation: true }), /Moving support within Japan \(e\.g\. U・Iターン引越し支援\) does not count\./);
   assert.match(occ, /Skip results outside the role or the settings: they do not count/);
   assert.match(occ, /the search page you found it on, with the site's job number in id/);
   assert.match(occ, /\nAFTER COLLECTING\n- Make each skill's spelling the same across all rows/);
@@ -219,4 +229,37 @@ test('prompt form: model recommendations exist in every language, one list each'
   const lengths = ['en', 'ja', 'ru'].map((lang) => PROMPT_TEXT[lang].models?.length);
   assert.deepEqual(lengths, [5, 5, 5]);
   assert.match(PROMPT_TEXT.en.models[0], /Claude Sonnet at medium effort/);
+});
+
+test('agent prompt: site notes only for the selected sites; rows come from posting pages', async () => {
+  const { SITE_NOTES, PROMPT_SITES } = await import('../web/src/data/agent-prompt.js');
+  for (const site of Object.keys(SITE_NOTES)) assert.ok(PROMPT_SITES.includes(site), `${site} is a known site`);
+  const withNotes = buildAgentPrompt({ ...base, sites: ['Indeed', 'doda', 'Forkwell Jobs'] });
+  assert.match(withNotes, /\n\nSITE NOTES \(from earlier runs, for the sites you use\)\n- doda: Open each posting/);
+  assert.match(withNotes, /\n- Forkwell Jobs: Posting pages are built with JavaScript/);
+  assert.doesNotMatch(withNotes, /- LinkedIn: Read it without signing in/, 'unselected sites add no notes');
+  assert.match(withNotes, /Forkwell Jobs: [^\n]*q\[freeword\]\.\n\nRULES\n/);
+  const without = buildAgentPrompt({ ...base, sites: ['Indeed'] });
+  assert.doesNotMatch(without, /SITE NOTES/);
+  assert.match(without, /searched\.\n\nRULES\n/);
+  for (const prompt of [withNotes, without]) {
+    assert.match(prompt, /Fill each row from the posting's own page, not from the search-result card/);
+    assert.match(prompt, /list those rows in your note as card-only/);
+    assert.match(prompt, /\nid {15}the site's job number or code if visible; blank if the link only carries the job's name/);
+    assert.match(prompt, /- postings per site, and any card-only rows;/);
+  }
+});
+
+test('agent prompt: posting-page clarifications from the full QA run', () => {
+  const p = buildAgentPrompt({ ...base, subjectType: 'occupation', subject: 'QA engineer', sites: ['doda', 'LinkedIn', 'CareerCross', 'Forkwell Jobs'], depth: 'full', relocation: true });
+  assert.match(p, /\ntitle {12}job title as posted, not a catch-copy headline above it \(must not be blank\)/);
+  assert.match(p, /flextime and working hours are not work style/);
+  assert.match(p, /\ncompany {10}employer name; for a recruiter's posting, the client employer, never the agency; 非公開 if hidden/);
+  assert.match(p, /or accepts applicants without the right to work in Japan \(e\.g\. "No permission to work in Japan required"\)/);
+  assert.match(p, /merge wording variants of one skill \(e\.g\. Excel, MS Excel and エクセル become Excel\)/);
+  assert.match(p, /a site's own level field only breaks ties/);
+  assert.match(p, /- doda: [^\n]*対象となる方 holds required experience, preferred skills and education together/);
+  assert.match(p, /- LinkedIn: [^\n]*Labels follow the browser language; the job text does not\./);
+  assert.match(p, /- CareerCross: [^\n]*General Requirements block [^\n]*at least the first 3,300 characters/);
+  assert.match(p, /- Forkwell Jobs: [^\n]*Requirement headings vary/);
 });

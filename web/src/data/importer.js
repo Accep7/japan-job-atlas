@@ -527,7 +527,7 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
 
   const seenKeys = new Set();
   const seenIds = new Set();
-  const seenUrls = new Set();
+  const seenUrls = new Map(); // link -> IDs seen with it (null = a row with no ID)
   const postings = [];
   const skills = [];
 
@@ -552,18 +552,21 @@ export function importSingleCsv(csvText, geography, Papa, { maxRows = MAX_IMPORT
     if (employment.unknown) track(unmapped, 'employment_type', employmentRaw);
 
     // Repeats are skipped, not fatal: the same site and ID (IDs are only unique within one site),
-    // or the same link. The first row wins; the load report counts the rest.
+    // or the same link. A shared link with different IDs is not a repeat: sites without permanent
+    // links (Hello Work) give the search page as the link and the job number as the ID.
+    // The first row wins; the load report counts the rest.
     const idRaw = get(rawRow, 'id') || get(rawRow, 'key');
     const site = get(rawRow, 'site');
     const urlRaw = get(rawRow, 'url');
     const idKey = idRaw ? `${fold(site || '')}|${idRaw}` : null;
     const urlKey = urlRaw ? urlRaw.trim().replace(/#.*$/, '').replace(/\/+$/, '') : null;
-    if ((idKey && seenIds.has(idKey)) || (urlKey && seenUrls.has(urlKey))) {
+    const urlIds = urlKey ? seenUrls.get(urlKey) : null;
+    if ((idKey && seenIds.has(idKey)) || (urlIds && (!idKey || urlIds.has(null)))) {
       report.duplicates += 1;
       return;
     }
     if (idKey) seenIds.add(idKey);
-    if (urlKey) seenUrls.add(urlKey);
+    if (urlKey) seenUrls.set(urlKey, (urlIds || new Set()).add(idKey));
     let key = idRaw || urlRaw || `row-${rowNum}`;
     if (seenKeys.has(key)) key = `${site || 'row'}:${key}`;
     if (seenKeys.has(key)) key = `${key}#${rowNum}`;

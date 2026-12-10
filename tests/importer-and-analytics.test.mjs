@@ -525,13 +525,28 @@ test('repeats are skipped, not fatal: IDs count per site, the same link is a rep
     'Cross-source Tokyo,東京都港区,123,https://example.com/a/123,Board A',
     'Cross-source Osaka,大阪府大阪市北区,123,https://example.com/b/123,Board B',
     'Same site and ID,Tokyo,123,https://example.com/a/999,Board A',
-    'Same link again,Tokyo,124,https://example.com/a/123/,Board A',
+    'Same link again,Tokyo,,https://example.com/a/123/,Board A',
   ].join('\n');
   const { postings, errors, report } = importSingleCsv(csv, geography, Papa);
   assert.deepEqual(errors, []);
   assert.deepEqual(postings.map((p) => p.title), ['Cross-source Tokyo', 'Cross-source Osaka']);
   assert.equal(report.duplicates, 2);
   assert.equal(new Set(postings.map((p) => p.key)).size, 2, 'posting keys stay unique');
+});
+
+test('a shared search-page link with different job numbers is not a repeat (Hello Work)', () => {
+  const search = 'https://www.example.go.jp/kensaku/search.do';
+  const csv = [
+    'title,location,id,url,site',
+    `Tester A,神奈川県横浜市西区,1000-1,${search},ハローワーク`,
+    `Tester B,福岡県福岡市博多区,1000-2,${search},ハローワーク`,
+    `Tester A again,神奈川県横浜市西区,1000-1,${search},ハローワーク`,
+    `No number,東京都港区,,${search},ハローワーク`,
+  ].join('\n');
+  const { postings, errors, report } = importSingleCsv(csv, geography, Papa);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(postings.map((p) => p.title), ['Tester A', 'Tester B']);
+  assert.equal(report.duplicates, 2, 'same job number, and a link with no number, are still repeats');
 });
 
 test('Shift_JIS files from Japanese Excel are decoded; UTF-8 stays as is', async () => {
